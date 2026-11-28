@@ -663,3 +663,24 @@ test('every Workshop level names what it teaches, and the big achievements count
   assert.equal(ACH.find((a) => a.id === 'all-levels').goal, LEVELS.length);
   assert.equal(ACH.find((a) => a.id === 'stars-90').goal, LEVELS.length * 3);
 });
+
+test('a challenge link carries the bar to beat, cleaned, and compares fairly', async () => {
+  const { encodeMachine, decodeMachine } = await import('../games/contraption/js/share.js');
+  const { compare, cleanChallenge } = await import('../games/contraption/js/challenge.js');
+  const l = LEVELS.find((x) => x.id === 'catapult');
+  const code = await encodeMachine(l.id, l.solution, { from: 'Sam', time: 2.2913, parts: 2 });
+  const back = await decodeMachine(code);
+  assert.deepEqual(back.challenge, { from: 'Sam', time: 2.29, parts: 2 });
+  assert.equal(back.parts.length, l.solution.length);
+  // a plain share has no challenge
+  assert.equal((await decodeMachine(await encodeMachine(l.id, l.solution))).challenge, null);
+  // junk in a link is refused or cleaned
+  assert.equal(cleanChallenge({ t: -1, k: 2 }), null);
+  assert.equal(cleanChallenge({ t: 2, k: 0 }), null);
+  assert.equal(cleanChallenge({ f: '<script>x', t: 2, k: 1 }).from, 'scriptx');
+  // fewer parts wins; then faster; near-equal times tie
+  assert.equal(compare({ parts: 2, time: 9 }, { parts: 3, time: 1 }), 1);
+  assert.equal(compare({ parts: 3, time: 1 }, { parts: 2, time: 9 }), -1);
+  assert.equal(compare({ parts: 2, time: 2.0 }, { parts: 2, time: 2.5 }), 1);
+  assert.equal(compare({ parts: 2, time: 2.31 }, { parts: 2, time: 2.29 }), 0);
+});

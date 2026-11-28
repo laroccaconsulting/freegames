@@ -2,6 +2,15 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-20',
+    title: 'Challenge a friend',
+    items: [
+      'Solved a level? Menu, Challenge a friend: it sends a link, not a spoiler.',
+      'Your friend watches your machine run with its parts hidden, then tries to beat it: fewer parts, or the same parts and faster.',
+      'Their result says who won, with Send it back, and lets them see your machine once they have solved it.',
+    ],
+  },
+  {
     id: '2026-12-19',
     title: 'Learn as you go',
     items: [

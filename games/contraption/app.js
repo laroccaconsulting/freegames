@@ -15,9 +15,10 @@ import { CHANGES } from './js/changes.js';
 import * as ED from './js/editor.js';
 import { unwrap, renameIn } from './js/chips.js';
 import { LESSONS } from './js/lessons.js';
+import { compare, who, numbers } from './js/challenge.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
-import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, key, moverMotion, gearR } from './js/machine.js';
+import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, simulate, key, moverMotion, gearR } from './js/machine.js';
 import { View, PALETTES, drawHandle } from './js/render.js';
 import { drawScene, drawPart, machineLayout, centre } from './js/draw.js';
 import { starsFor, scoreFor, record, isOpen, isSolved, chapterOpen, chapterDone, totalStars, nextLevel, unlockedParts } from './js/progress.js';
@@ -968,6 +969,7 @@ function startRun() {
 // deterministic, so it is exactly the run you just saw), at half speed. It
 // counts as nothing: no try, no score, no dialog at the end.
 let replaying = false;
+let watching = null; // a friend's challenge run: { parts, layout, challenge, reveal }
 let speedBefore = 1;
 function replay() {
   stopRun();
@@ -995,6 +997,7 @@ function setSpeed(v) {
 }
 
 function stopRun() {
+  watching = null;
   if (replaying) {
     replaying = false;
     setSpeed(speedBefore);
@@ -1018,7 +1021,8 @@ function stepRun(dt) {
     if (run.status !== 'running') break;
   }
   $('r-clock').textContent = fmt(run.time);
-  if (run.maxThrow > 12) ach.unlock('long-throw');
+  if (run.maxThrow > 12 && !watching && !replaying) ach.unlock('long-throw');
+  if (watching && run.status !== 'running') return endWatch();
   if (replaying && run.status !== 'running') return endReplay();
   if (run.status === 'win') onWin();
   else if (run.status === 'fail') onFail();
@@ -1044,6 +1048,24 @@ function onFail() {
   announce(run.reason);
   failTimer = 1.4;
   updateHud();
+}
+
+// On the result: how this run compares with a friend's challenge, and a way to send one.
+function challengeBlock(win) {
+  if (level.custom || !LEVELS.includes(level)) return null;
+  const c = challengeFor(level.id);
+  const send = (label) => el('button', { class: 'btn', onclick: (e) => e.target.closest('dialog').closeWith('challenge') }, label);
+  if (!c) return el('div', { class: 'challenge-row' }, send('Challenge a friend'));
+  const mine = { parts: win.parts, time: win.time };
+  const r = compare(mine, c);
+  return el(
+    'div',
+    { class: 'lesson' },
+    el('small', {}, 'Challenge'),
+    el('b', {}, r > 0 ? `You beat ${who(c)}!` : r === 0 ? `A tie with ${who(c)}` : `${who(c)} is still ahead`),
+    el('p', {}, `You: ${numbers(mine)}. ${who(c)}: ${numbers(c)}.`),
+    el('div', { class: 'challenge-row' }, send('Send it back'), el('button', { class: 'btn', onclick: (e) => e.target.closest('dialog').closeWith('theirs') }, `See ${who(c)}'s machine`)),
+  );
 }
 
 function onWin() {
@@ -1098,6 +1120,7 @@ async function results({ stars, score, win, before }) {
     'div',
     {},
     el('p', { class: 'result-stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
+    challengeBlock(win),
     LESSONS[level.id] ? el('div', { class: 'lesson' }, el('small', {}, 'What you learned'), el('b', {}, LESSONS[level.id][0]), el('p', {}, LESSONS[level.id][1])) : null,
     el(
       'dl',
@@ -1120,7 +1143,11 @@ async function results({ stars, score, win, before }) {
     body,
     actions: [{ label: 'Replay', value: 'replay' }, { label: 'Levels', value: 'levels' }, ...(next ? [{ label: 'Next', value: 'next', primary: true }] : [])],
   });
-  if (v === 'next' && next) openLevel(next);
+  if (v === 'challenge') {
+    stopRun();
+    shareChallenge();
+  } else if (v === 'theirs') watchMachine(challengeFor(level.id), true);
+  else if (v === 'next' && next) openLevel(next);
   else if (v === 'levels') {
     stopRun();
     show('levels');
@@ -1229,7 +1256,7 @@ async function playMenu() {
     actions: [
       ...(sandbox ? [] : [{ label: 'Level card', value: 'card' }]),
       ...(sandbox ? [{ label: 'Make a chip', value: 'chip' }, { label: 'My chips', value: 'chips' }] : []),
-      { label: 'Share link', value: 'share' },
+      { label: sandbox || level.custom ? 'Share link' : 'Challenge a friend', value: 'share' },
       { label: 'Save to file', value: 'save' },
       { label: 'Open file', value: 'open' },
       { label: 'Clear machine', value: 'clear' },
@@ -1287,14 +1314,43 @@ const shareLevelId = () => (sandbox ? 'sandbox' : level.id);
 
 async function shareMachine() {
   if (!parts.length) return toast('Build something first.');
+  if (!sandbox && !level.custom && LEVELS.includes(level)) return shareChallenge();
   const code = await encodeMachine(shareLevelId(), parts);
   const url = `${location.origin}${location.pathname}#m=${code}`;
-  const title = sandbox ? `My Contraption: ${level.name}` : `My Contraption for ${numberOf(level)} ${level.name}`;
+  sendLink(sandbox ? `My Contraption: ${level.name}` : `My Contraption for ${numberOf(level)} ${level.name}`, '', url, 'Link copied. Anyone who opens it gets your machine.');
+}
+
+// ---------- challenges ----------
+
+const challengeFor = (id) => store.get('challenges', {})[id] || null;
+
+// Send this level's machine as a challenge: the friend sees the run, not the parts.
+async function shareChallenge() {
+  const res = simulate(level, parts);
+  if (res.status !== 'win') return toast('Solve it first: a challenge has to be a machine that works.');
+  if (!store.get('nameAsked')) {
+    const field = el('input', { maxlength: 20, value: store.get('name', ''), 'aria-label': 'Your name', autocomplete: 'nickname', style: 'font:inherit;width:100%' });
+    const v = await openDialog({
+      title: 'Challenge a friend',
+      body: el('div', {}, el('p', {}, 'They watch your machine run with its parts hidden, then try to beat it: fewer parts, or the same parts and faster.'), el('label', { class: 'field' }, el('span', { class: 'field-label' }, 'Your name on challenges (optional)'), field), el('p', { class: 'muted small' }, 'It goes only into the links you send.')),
+      actions: [{ label: 'Cancel', value: null }, { label: 'Make the link', value: 'ok', primary: true }],
+    });
+    if (v !== 'ok') return;
+    store.set('name', field.value.trim().slice(0, 20));
+    store.set('nameAsked', true);
+  }
+  const c = { from: store.get('name', ''), time: res.time, parts: parts.length };
+  const code = await encodeMachine(level.id, parts, c);
+  const url = `${location.origin}${location.pathname}#m=${code}`;
+  sendLink(`Can you beat my machine for ${numberOf(level)} ${level.name}?`, `Mine: ${numbers(c)}. My parts stay hidden until you solve it.`, url, 'Challenge link copied. Send it to a friend.');
+}
+
+async function sendLink(title, text, url, copied) {
   try {
-    if (navigator.share) await navigator.share({ title, url });
+    if (navigator.share) await navigator.share({ title, text, url });
     else {
       await navigator.clipboard.writeText(url);
-      toast('Link copied. Anyone who opens it gets your machine.');
+      toast(copied);
     }
   } catch {
     // the share sheet was closed; show the link so it can be copied by hand
@@ -1327,9 +1383,55 @@ function openFile() {
   input.click();
 }
 
+// A challenge link: open its level (locked or not), keep the bar to beat,
+// and show the friend's run with their parts hidden.
+function arriveChallenge(lvl, shared) {
+  const c = { ...shared.challenge, machine: shared.parts };
+  store.set('challenges', { ...store.get('challenges', {}), [lvl.id]: c });
+  openLevel(lvl, { card: false });
+  watchMachine(c, false);
+}
+
+function watchMachine(c, reveal) {
+  stopRun();
+  const theirs = c.machine.map((p, i) => ({ ...p, id: `w${i}` }));
+  watching = { parts: theirs, layout: machineLayout([...(level.fixed || []), ...theirs]), challenge: c, reveal };
+  mode = 'run';
+  run = makeRun(level, theirs, { sandbox });
+  follow = true;
+  acc = 0;
+  failTimer = 0;
+  selected = null;
+  renderInspector();
+  updateTray();
+  show('play');
+  toast(reveal ? `${who(c)}'s machine` : `${who(c)}'s run. Their parts are hidden: how did they do it?`, { position: 'top', duration: 2800 });
+}
+
+async function endWatch() {
+  const w = watching;
+  watching = null;
+  setTimeout(() => mode === 'run' && !watching && stopRun(), 900);
+  if (w.reveal) return;
+  const c = w.challenge;
+  const v = await openDialog({
+    title: 'Your turn',
+    body: el(
+      'div',
+      {},
+      el('p', {}, el('b', {}, `${who(c)}: ${numbers(c)}`), ` on ${numberOf(level)} · ${level.name}.`),
+      el('p', {}, level.goalText),
+      el('p', { class: 'muted small' }, 'Fewer parts wins; with the same parts, the faster machine. You can see their machine once you have solved it.'),
+    ),
+    actions: [{ label: 'Watch again', value: 'again' }, { label: 'Build mine', value: 'build', primary: true }],
+  });
+  if (v === 'again') watchMachine(c, false);
+}
+
 async function loadShared(shared, from = 'link') {
   const lvl = levelById(shared.level);
   if (!lvl || !shared.parts.length) return toast('That machine could not be opened.');
+  if (shared.challenge && LEVELS.includes(lvl)) return arriveChallenge(lvl, shared);
   const v = await openDialog({
     title: from === 'link' ? 'A shared machine' : 'Open machine',
     body: el(
@@ -1980,7 +2082,8 @@ function placeGoalStrip() {
   const s = Math.min((rect.w - 12) / level.w, (rect.h - 12) / level.h);
   if (rect.h - level.h * s < GOAL_ROOM || s < MIN_CELL) return;
   const st = level.stars;
-  strip.replaceChildren(el('p', {}, level.goalText), st ? el('small', {}, `★★ ${st.parts} part${st.parts === 1 ? '' : 's'} or fewer · ★★★ also within ${st.time} s`) : null);
+  const c = challengeFor(level.id);
+  strip.replaceChildren(el('p', {}, level.goalText), st ? el('small', {}, `★★ ${st.parts} part${st.parts === 1 ? '' : 's'} or fewer · ★★★ also within ${st.time} s`) : null, c ? el('small', {}, el('b', {}, `Beat ${who(c)}: ${numbers(c)}`)) : null);
   strip.style.top = `${$('hud').getBoundingClientRect().bottom + 10}px`;
   strip.hidden = false;
 }
@@ -2025,16 +2128,16 @@ function draw(now) {
   }
   if (screen !== 'play' || !level) return;
   const moverPose = (i) => moverMotion(level.movers[i])(0);
-  drawScene(view, pal(), level, parts, {
+  drawScene(view, pal(), level, watching ? (watching.reveal ? watching.parts : []) : parts, {
     mode,
     run,
-    layout,
+    layout: watching ? watching.layout : layout,
     time: t,
     selected,
     problems: mode === 'build' ? problemMap : null,
     ghost: mode === 'build' ? ghost : null,
     ghostBad: ghost ? !!problemOf(ghost, allParts()) : false,
-    paths: settings.get('trails') && mode === 'build' && lastPaths ? lastPaths : null,
+    paths: watching && !watching.reveal ? run?.paths : settings.get('trails') && mode === 'build' && lastPaths ? lastPaths : null,
     hintParts: mode === 'build' ? hintParts : null,
     ratios: settings.get('ratios'),
     moverPose,
