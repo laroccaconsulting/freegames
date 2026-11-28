@@ -16,6 +16,7 @@ import * as ED from './js/editor.js';
 import { unwrap, renameIn } from './js/chips.js';
 import { LESSONS } from './js/lessons.js';
 import { compare, who, numbers } from './js/challenge.js';
+import { repairJob, dayKey, streak } from './js/repair.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
 import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, simulate, key, moverMotion, gearR } from './js/machine.js';
@@ -182,6 +183,9 @@ function startTitle() {
   $('t-sandbox').classList.toggle('locked', !sbOpen);
   $('t-editor').classList.toggle('locked', !sbOpen);
   $('t-sandbox').setAttribute('aria-label', sbOpen ? 'Sandbox' : 'Sandbox, locked');
+  const done = store.get('repairs', {});
+  const days = streak(done);
+  $('t-repair-sub').textContent = done[dayKey()] ? `Done today${days > 1 ? ` · ${days}-day streak` : ''}` : days ? `${days}-day streak: keep it going` : 'A new broken machine every day';
   demo = null;
   nextDemo();
   const returning = Object.keys(progress).length || stats.runs;
@@ -1051,6 +1055,32 @@ function onFail() {
 }
 
 // On the result: how this run compares with a friend's challenge, and a way to send one.
+// ---------- daily repair ----------
+
+function openRepair() {
+  const job = repairJob();
+  if (!job) return toast('No repair job today. Try the Gallery.');
+  openLevel(job);
+}
+
+// On the result of a daily repair: the streak, and what the machine is.
+function repairBlock() {
+  if (!level.repair) return null;
+  const done = { ...store.get('repairs', {}), [level.repair.day]: true };
+  store.set('repairs', done);
+  ach.unlock('repair-first');
+  const n = streak(done);
+  ach.at('repair-week', n);
+  return el(
+    'div',
+    { class: 'lesson' },
+    el('small', {}, 'Daily repair'),
+    el('b', {}, n > 1 ? `Fixed! ${n} days in a row` : 'Fixed!'),
+    el('p', {}, level.note),
+    el('p', { class: 'muted small' }, 'A different machine breaks tomorrow.'),
+  );
+}
+
 function challengeBlock(win) {
   if (level.custom || !LEVELS.includes(level)) return null;
   const c = challengeFor(level.id);
@@ -1121,6 +1151,7 @@ async function results({ stars, score, win, before }) {
     {},
     el('p', { class: 'result-stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
     challengeBlock(win),
+    repairBlock(),
     LESSONS[level.id] ? el('div', { class: 'lesson' }, el('small', {}, 'What you learned'), el('b', {}, LESSONS[level.id][0]), el('p', {}, LESSONS[level.id][1])) : null,
     el(
       'dl',
@@ -2083,7 +2114,7 @@ function placeGoalStrip() {
   if (rect.h - level.h * s < GOAL_ROOM || s < MIN_CELL) return;
   const st = level.stars;
   const c = challengeFor(level.id);
-  strip.replaceChildren(el('p', {}, level.goalText), st ? el('small', {}, `★★ ${st.parts} part${st.parts === 1 ? '' : 's'} or fewer · ★★★ also within ${st.time} s`) : null, c ? el('small', {}, el('b', {}, `Beat ${who(c)}: ${numbers(c)}`)) : null);
+  strip.replaceChildren(...[el('p', {}, level.goalText), st ? el('small', {}, `★★ ${st.parts} part${st.parts === 1 ? '' : 's'} or fewer · ★★★ also within ${st.time} s`) : null, c ? el('small', {}, el('b', {}, `Beat ${who(c)}: ${numbers(c)}`)) : null].filter(Boolean));
   strip.style.top = `${$('hud').getBoundingClientRect().bottom + 10}px`;
   strip.hidden = false;
 }
@@ -2239,6 +2270,7 @@ $('t-continue').addEventListener('click', () => {
   openLevel(last && !isSolved(progress, last.id) ? last : next);
 });
 $('t-levels').addEventListener('click', () => show('levels'));
+$('t-repair').addEventListener('click', openRepair);
 $('t-sandbox').addEventListener('click', () => {
   if (!chapterDone(progress, 0)) return toast('The sandbox opens when you finish chapter 1, Slopes.');
   openLevel(SANDBOX, { card: false });

@@ -2,6 +2,15 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-21',
+    title: 'Daily repair',
+    items: [
+      'A new broken machine every day, on the title screen: a Gallery machine with a part or two taken out. Put it back together.',
+      'The same job for everyone that day, so you can compare notes. Keep a streak going.',
+      'Two new achievements: Handy and On call.',
+    ],
+  },
+  {
     id: '2026-12-20',
     title: 'Challenge a friend',
     items: [

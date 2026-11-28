@@ -684,3 +684,27 @@ test('a challenge link carries the bar to beat, cleaned, and compares fairly', a
   assert.equal(compare({ parts: 2, time: 2.0 }, { parts: 2, time: 2.5 }), 1);
   assert.equal(compare({ parts: 2, time: 2.31 }, { parts: 2, time: 2.29 }), 0);
 });
+
+test('the daily repair is a real break, fixable with what the tray holds, the same for everyone that day', async () => {
+  const { repairJob, streak, POOL } = await import('../games/contraption/js/repair.js');
+  const { simulate } = await import('../games/contraption/js/machine.js');
+  assert.ok(POOL.length >= 10);
+  const seen = new Set();
+  for (let i = 0; i < 14; i++) {
+    const key = `2027-01-${String(1 + i).padStart(2, '0')}`;
+    const job = repairJob(key);
+    assert.ok(job, `${key} has a job`);
+    assert.deepEqual(repairJob(key).solution, job.solution, 'same job all day');
+    seen.add(job.repair.machine);
+    assert.notEqual(simulate(job, []).status, 'win', `${key}: broken as given`);
+    const fixed = simulate(job, job.solution.map((p, k) => ({ id: `x${k}`, ...p })));
+    assert.equal(fixed.status, 'win', `${key}: the taken parts fix it`);
+    assert.ok(fixed.time <= job.stars.time, `${key}: three stars are reachable`);
+    const tray = Object.values(job.parts).reduce((a, b) => a + b, 0);
+    assert.equal(tray, job.solution.length);
+  }
+  assert.ok(seen.size >= 10, 'days go round the pool');
+  assert.equal(streak({ '2027-01-03': true, '2027-01-02': true, '2027-01-01': true }, '2027-01-03'), 3);
+  assert.equal(streak({ '2027-01-02': true, '2027-01-01': true }, '2027-01-03'), 2, 'today not done yet keeps the streak');
+  assert.equal(streak({ '2027-01-01': true }, '2027-01-03'), 0);
+});

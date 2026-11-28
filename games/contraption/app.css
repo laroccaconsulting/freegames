@@ -1033,3 +1033,15 @@ dialog select {
   gap: 8px;
   margin: 8px 0 4px;
 }
+
+.repair-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.repair-btn small {
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
