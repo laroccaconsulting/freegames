@@ -2,6 +2,11 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-22',
+    title: 'A first repair',
+    items: ['New players now start by mending a machine: one ramp sets off four seesaws and five balls, then on to level 1.'],
+  },
+  {
     id: '2026-12-21',
     title: 'Daily repair',
     items: [

@@ -708,3 +708,19 @@ test('the daily repair is a real break, fixable with what the tray holds, the sa
   assert.equal(streak({ '2027-01-02': true, '2027-01-01': true }, '2027-01-03'), 2, 'today not done yet keeps the streak');
   assert.equal(streak({ '2027-01-01': true }, '2027-01-03'), 0);
 });
+
+test('the first repair: nothing built fails, and any sensible ramp under the ball sets off the whole cascade', async () => {
+  const { PROLOGUE } = await import('../games/contraption/js/prologue.js');
+  const { simulate, problems } = await import('../games/contraption/js/machine.js');
+  assert.notEqual(simulate(PROLOGUE, []).status, 'win', 'it needs the ramp');
+  let tried = 0;
+  for (const b of [[2, 2], [3, 2], [4, 2], [4, 3], [5, 3], [3, 3]]) {
+    const ramp = [{ id: 'r', type: 'ramp', a: [1, 1], b }];
+    assert.equal(problems(PROLOGUE, ramp).size, 0);
+    assert.equal(simulate(PROLOGUE, ramp).status, 'win', `ramp to ${b}`);
+    tried++;
+  }
+  const best = simulate(PROLOGUE, PROLOGUE.solution.map((p) => ({ id: 's', ...p })));
+  assert.ok(best.time <= PROLOGUE.stars.time);
+  assert.equal(tried, 6);
+});

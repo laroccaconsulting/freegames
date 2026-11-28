@@ -17,6 +17,7 @@ import { unwrap, renameIn } from './js/chips.js';
 import { LESSONS } from './js/lessons.js';
 import { compare, who, numbers } from './js/challenge.js';
 import { repairJob, dayKey, streak } from './js/repair.js';
+import { PROLOGUE } from './js/prologue.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
 import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, simulate, key, moverMotion, gearR } from './js/machine.js';
@@ -1111,6 +1112,7 @@ function onWin() {
     }, 650);
     return;
   }
+  if (level.prologue) store.set('prologueDone', true);
   if (sandbox) {
     toast('Delivered!', { position: 'top' });
     failTimer = 2;
@@ -1143,7 +1145,7 @@ function onWin() {
 async function results({ stars, score, win, before }) {
   const best = (v, b, lower = true) => (b == null ? '' : lower ? (v < b - 1e-9 ? ' · best!' : '') : v > b ? ' · best!' : '');
   const i = indexOf(level);
-  const next = level.custom ? null : LEVELS[i + 1];
+  const next = level.prologue ? LEVELS[0] : level.custom ? null : LEVELS[i + 1];
   const chapterFinished = !level.custom && chapterDone(progress, level.chapter) && (!before.solved || !LEVELS.filter((l) => l.chapter === level.chapter).every((l) => l === level || before));
   const newCh = next && next.chapter !== level.chapter && !before.solved;
   const body = el(
@@ -1152,7 +1154,7 @@ async function results({ stars, score, win, before }) {
     el('p', { class: 'result-stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
     challengeBlock(win),
     repairBlock(),
-    LESSONS[level.id] ? el('div', { class: 'lesson' }, el('small', {}, 'What you learned'), el('b', {}, LESSONS[level.id][0]), el('p', {}, LESSONS[level.id][1])) : null,
+    (LESSONS[level.id] || level.lesson) ? el('div', { class: 'lesson' }, el('small', {}, 'What you learned'), el('b', {}, (LESSONS[level.id] || level.lesson)[0]), el('p', {}, (LESSONS[level.id] || level.lesson)[1])) : null,
     el(
       'dl',
       { class: 'result-rows' },
@@ -2265,6 +2267,8 @@ function frame(now) {
 // ---------- wiring ----------
 
 $('t-continue').addEventListener('click', () => {
+  // a brand-new player starts by mending a machine
+  if (!store.get('prologueDone') && !LEVELS.some((l) => isSolved(progress, l.id))) return openLevel(PROLOGUE);
   const last = levelById(store.get('last'));
   const next = nextLevel(progress);
   openLevel(last && !isSolved(progress, last.id) ? last : next);

@@ -697,10 +697,15 @@ Hooks that tie them together:
 
 Phases (each shipped on its own):
 
-1. Quick wins: achievement targets (50 levels, 150 stars), the board fills
-   a phone screen, an empty run is not a try, "What you learned" cards.
-2. Hooks: challenge links, Repair job of the day, a repair as the first
-   lesson.
+1. ✅ Quick wins: achievement targets (50 levels, 150 stars), the goal and
+   star targets above the board on a tall screen, an empty run is not a
+   try, "What you learned" cards (`js/lessons.js`).
+2. ✅ Hooks: challenge links (`js/challenge.js`; the run is shown with the
+   parts hidden, the bar sits in the goal strip, the result compares and
+   offers Send it back), Daily repair (`js/repair.js`: 15 Gallery machines
+   that deliver, a stride through them by date, each job checked broken
+   and fixable by running it), and a first repair before level 1
+   (`js/prologue.js`: four latched seesaws, one missing ramp).
 3. Great Machine prototype: room 1 (slopes and levers), four or five
    stages with hopper handoffs, the map screen and the room run. Play-test
    before going on.
