@@ -2,6 +2,16 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-19',
+    title: 'Learn as you go',
+    items: [
+      'Every level now ends with What you learned: the idea it used, named and explained in a line or two.',
+      'On a phone, the goal and what each star needs sit above the board.',
+      'Running an empty board no longer counts as a try.',
+      'Master builder and Perfectionist now count all 50 levels and all 150 stars.',
+    ],
+  },
+  {
     id: '2026-12-18',
     title: 'Chips you can open',
     items: [

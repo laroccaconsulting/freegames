@@ -89,6 +89,11 @@ The short list for the next sessions. Details are in the waves below.
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)
 - **Seasons**: winter, spring and summer looks alongside Hallows (see "Seasons (planned)")
+- **Contraption: the Great Machine** (`docs/contraption.md` §15): the 50
+  levels become the Workshop (lessons with "What you learned" cards), a
+  new main campaign is one long machine built from the player's own
+  answers, plus challenge links and a daily repair job from the Gallery.
+  Five phases, quick wins first
 - **Contraption, toward real machines**: the long-term plan is in
   `docs/contraption.md` §12–14 (signal layer with NAND, delay and pixels;
   chips; a mechanical clock and a digital clock as capstones; machines and

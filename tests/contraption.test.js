@@ -651,3 +651,15 @@ test('every showpiece machine does what its note says', async () => {
     assert.equal(m.verify(run, s), null, `${m.id}`);
   }
 });
+
+test('every Workshop level names what it teaches, and the big achievements count every level', async () => {
+  const { LESSONS } = await import('../games/contraption/js/lessons.js');
+  const { default: ACH } = await import('../games/contraption/achievements.js');
+  for (const l of LEVELS) {
+    const lesson = LESSONS[l.id];
+    assert.ok(lesson && lesson[0] && lesson[1], `${l.id} has a lesson`);
+  }
+  assert.deepEqual(Object.keys(LESSONS).filter((id) => !LEVELS.some((l) => l.id === id)), [], 'no lessons for missing levels');
+  assert.equal(ACH.find((a) => a.id === 'all-levels').goal, LEVELS.length);
+  assert.equal(ACH.find((a) => a.id === 'stars-90').goal, LEVELS.length * 3);
+});

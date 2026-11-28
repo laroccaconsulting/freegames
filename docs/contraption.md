@@ -656,3 +656,55 @@ judges fairness and fun before merge.
    each tipping onto a stop so its ball rolls off onto the next.
 8. More mechanical parts as levels call for them: ratchet, pendulum,
    cam, springs, rope and pulley.
+
+## 15. The Great Machine: hook, connection and replay (plan)
+
+A fresh review (fun 6/10, replayability 4/10, education 7/10) found the
+puzzles reward one exact answer (38 of 50 levels give exactly the parts the
+answer needs), levels are isolated rooms, a shared link spoils the level it
+holds, and failures say *that* something failed but not *why*. The fix keeps
+every existing level and turns the game into three connected places:
+
+- **The Workshop** (the 50 levels as they are, renamed from Levels): short
+  lessons, one idea each, with stars. Each lesson ends with a "What you
+  learned" card naming the principle (inclined plane, mechanical
+  advantage, gear ratio, NAND…). Lessons unlock parts, as now.
+- **The Great Machine** (the main game): one long machine through ten
+  rooms (kitchen, workshop, clock tower…) that ends by doing something
+  silly and visible. Each stage is a gap in it, needing parts from a
+  Workshop chapter ("Needs gears: learn them in the Workshop"), with spare
+  parts and any answer that works. The player's own answers are installed
+  in the machine. Stages hand off through a fixed hopper and gate (parts
+  that exist), so each stage starts the same however the last one ended.
+  Finishing a room runs the whole room end to end with the camera on the
+  ball; the full machine runs all ten. Scoring adds flair (parts used,
+  air time, a long chain), so a showy answer is celebrated, not punished.
+- **The Gallery** (as now) plus **Repair job of the day**: a verified
+  Gallery machine with one to three parts taken out by a seed from the
+  date; its own `verify` checks the repair. Daily play with no new content
+  and no server.
+
+Hooks that tie them together:
+
+- **Challenge links**: sharing a solution sends a challenge, not a spoiler.
+  The link opens straight into watching the sender's machine run, then
+  "Your turn" with their parts hidden and their numbers as the bar; the
+  result compares the two and offers "Send it back".
+- **The first minute**: the game opens on a machine mid-run; the first
+  lesson is a repair (a long chain reaction stopped at one gap).
+- **Failure that teaches**: where it went wrong, one line of physics,
+  and an empty board's run is not a try. Signals can be probed in a run.
+
+Phases (each shipped on its own):
+
+1. Quick wins: achievement targets (50 levels, 150 stars), the board fills
+   a phone screen, an empty run is not a try, "What you learned" cards.
+2. Hooks: challenge links, Repair job of the day, a repair as the first
+   lesson.
+3. Great Machine prototype: room 1 (slopes and levers), four or five
+   stages with hopper handoffs, the map screen and the room run. Play-test
+   before going on.
+4. Rooms 2–10 and flair scoring; the Workshop renamed and linked from each
+   stage.
+5. Education depth: failure explanations, signal probes, stepping-stone
+   Memory lessons, "Try this" experiments on Gallery machines.

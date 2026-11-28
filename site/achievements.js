@@ -365,14 +365,14 @@ export default {
     {
       "id": "all-levels",
       "title": "Master builder",
-      "desc": "Solve thirty levels.",
-      "goal": 30
+      "desc": "Solve all fifty levels.",
+      "goal": 50
     },
     {
       "id": "stars-90",
       "title": "Perfectionist",
-      "desc": "Collect all ninety stars.",
-      "goal": 90
+      "desc": "Collect all 150 stars.",
+      "goal": 150
     },
     {
       "id": "long-throw",
