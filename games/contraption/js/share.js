@@ -5,6 +5,7 @@
 // keep opening after the format grows.
 import { FORMAT, fromSave } from './format.js';
 import { ENGINE } from './physics.js';
+import { cleanChallenge } from './challenge.js';
 
 export const b64url = (bytes) => {
   let s = '';
@@ -21,15 +22,19 @@ export async function pipe(bytes, stream) {
   return new Uint8Array(await out.arrayBuffer());
 }
 
-/** Pack a machine (and the level it is for) into a short string. */
-export async function encodeMachine(levelId, parts) {
+/**
+ * Pack a machine (and the level it is for) into a short string. With a
+ * challenge ({ from, time, parts }) the link is a bar to beat.
+ */
+export async function encodeMachine(levelId, parts, challenge = null) {
   const data = { v: FORMAT, e: ENGINE, l: levelId, p: parts.map(({ id, fixed, ...p }) => p) };
+  if (challenge) data.c = { f: challenge.from || '', t: challenge.time, k: challenge.parts };
   const json = new TextEncoder().encode(JSON.stringify(data));
   if (typeof CompressionStream === 'undefined') return `j${b64url(json)}`;
   return `z${b64url(await pipe(json, new CompressionStream('deflate-raw')))}`;
 }
 
-/** Unpack a string from encodeMachine: { level, engine, parts } or null if it is not one. */
+/** Unpack a string from encodeMachine: { level, engine, parts, challenge } or null if it is not one. */
 export async function decodeMachine(str) {
   try {
     const kind = str[0];
@@ -38,7 +43,7 @@ export async function decodeMachine(str) {
     else if (kind !== 'j') return null;
     const data = JSON.parse(new TextDecoder().decode(bytes));
     const { parts, engine } = fromSave({ v: data.v, engine: data.e, parts: data.p });
-    return { level: String(data.l), engine, parts: parts.map((p, i) => ({ ...p, id: `s${i}` })) };
+    return { level: String(data.l), engine, parts: parts.map((p, i) => ({ ...p, id: `s${i}` })), challenge: cleanChallenge(data.c) };
   } catch {
     return null;
   }

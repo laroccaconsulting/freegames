@@ -1026,3 +1026,10 @@ dialog select {
   margin-top: 4px;
   color: var(--text-muted);
 }
+
+.challenge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
