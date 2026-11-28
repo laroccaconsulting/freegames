@@ -93,7 +93,8 @@ The short list for the next sessions. Details are in the waves below.
   levels become the Workshop (lessons with "What you learned" cards), a
   new main campaign is one long machine built from the player's own
   answers, plus challenge links and a daily repair job from the Gallery.
-  Five phases, quick wins first
+  Phases 1–4 done (ten rooms, forty stages); next: drawn room finales,
+  flair scoring, and phase 5 (failure explanations, signal probes)
 - **Contraption, toward real machines**: the long-term plan is in
   `docs/contraption.md` §12–14 (signal layer with NAND, delay and pixels;
   chips; a mechanical clock and a digital clock as capstones; machines and

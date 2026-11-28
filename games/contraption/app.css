@@ -1134,3 +1134,10 @@ dialog select {
 @media (prefers-reduced-motion: reduce) {
   .room-end.ring { animation: none; }
 }
+
+.great-top {
+  margin: 0 0 12px;
+}
+.great-top p {
+  margin: 0;
+}

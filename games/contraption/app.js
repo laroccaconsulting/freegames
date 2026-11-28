@@ -1138,7 +1138,9 @@ function renderGreat() {
   const w = Math.min(560, (body.clientWidth || innerWidth) - 32);
   const built = ROOMS.flatMap((r) => r.stages).filter(installed).length;
   $('great-count').textContent = `${built} / ${ROOMS.flatMap((r) => r.stages).length}`;
+  const all = ROOMS.every(roomDone);
   body.replaceChildren(
+    el('div', { class: 'great-top' }, all ? el('button', { class: 'btn btn-primary btn-wide', onclick: () => runRoom(ROOMS[0], ROOMS.slice(1)) }, 'Run the whole machine') : el('p', { class: 'muted small' }, 'Build every stage of every room, then run the whole machine from top to bottom.')),
     ...ROOMS.map((r, ri) => {
       // a room opens when the one before it is finished
       const roomOpen = ri === 0 || roomDone(ROOMS[ri - 1]);
@@ -1175,9 +1177,9 @@ function renderGreat() {
 }
 
 // Run a room: each stage's installed machine in turn, in its own card.
-function runRoom(r) {
+function runRoom(r, after = []) {
   if (!r.el) renderGreat();
-  roomRun = { room: r, i: -1, run: null, acc: 0, last: performance.now() };
+  roomRun = { room: r, after, i: -1, run: null, acc: 0, last: performance.now() };
   $(`finale-${r.id}`).textContent = '';
   nextRoomStage();
   requestAnimationFrame(roomFrame);
@@ -1224,6 +1226,7 @@ function roomFrame(now) {
 
 function finishRoom() {
   const r = roomRun.room;
+  const after = roomRun.after || [];
   roomRun = null;
   const end = $(`finale-${r.id}`);
   end.textContent = r.icon;
@@ -1233,6 +1236,9 @@ function finishRoom() {
   end.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
   sfx.win();
   toast(r.finale, { position: 'top' });
+  // running the whole machine: on to the next room
+  if (after.length) setTimeout(() => screen === 'great' && !roomRun && runRoom(after[0], after.slice(1)), 1600);
+  else if (r === ROOMS[ROOMS.length - 1] && ROOMS.every(roomDone)) ach.unlock('great-machine');
 }
 
 // ---------- daily repair ----------
