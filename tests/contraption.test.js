@@ -743,3 +743,25 @@ test('every Great Machine stage needs building, and its reference machine delive
     r.stages.forEach((s, i) => assert.equal(nextStage(s), r.stages[i + 1] || null));
   }
 });
+
+test('Great Machine rooms follow the difficulty rules in docs/contraption.md section 16', async () => {
+  const { ROOMS, DRAFT_ROOMS } = await import('../games/contraption/js/great.js');
+  const { simulate } = await import('../games/contraption/js/machine.js');
+  const BEATS = ['introduce', 'develop', 'twist', 'payoff'];
+  const known = new Set();
+  let lastPayoff = Infinity;
+  for (const r of ROOMS) {
+    assert.deepEqual(r.stages.map((s) => s.beat), BEATS, `${r.id}: four beats in order`);
+    const intro = r.stages[0];
+    for (const t of Object.keys(intro.parts)) assert.ok(r.idea.includes(t) || known.has(t), `${r.id}: the introduce stage only uses this room's idea and earlier ones (${t})`);
+    assert.ok(r.idea.some((t) => intro.parts[t]), `${r.id}: the introduce stage uses the idea`);
+    assert.ok(intro.solution.length <= lastPayoff, `${r.id}: sawtooth, the room starts no harder than the last one ended`);
+    lastPayoff = r.stages[3].solution.length;
+    r.idea.forEach((t) => known.add(t));
+  }
+  // drafts must still be sound stages
+  for (const s of DRAFT_ROOMS.flatMap((r) => r.stages)) {
+    assert.notEqual(simulate(s, []).status, 'win', `${s.id}: not solved empty`);
+    assert.equal(simulate(s, s.solution.map((p, i) => ({ id: `r${i}`, ...p }))).status, 'win', `${s.id}: reference delivers`);
+  }
+});
