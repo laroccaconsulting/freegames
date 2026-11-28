@@ -36,6 +36,7 @@
         <p class="title-stars" id="title-stars"></p>
         <div class="title-actions">
           <button class="btn btn-primary btn-big" id="t-continue">Start</button>
+          <button class="btn btn-wide repair-btn" id="t-great">The Great Machine<small id="t-great-sub"></small></button>
           <button class="btn btn-wide repair-btn" id="t-repair">Daily repair<small id="t-repair-sub"></small></button>
           <button class="btn" id="t-levels">Levels</button>
           <button class="btn" id="t-sandbox">Sandbox</button>
@@ -57,6 +58,15 @@
     </section>
 
     <!-- Gallery -->
+    <section class="screen levels-screen great-screen" id="great" hidden aria-label="The Great Machine">
+      <header class="bar">
+        <button class="hud-btn" id="m-back" aria-label="Back to the title">‹ Back</button>
+        <h2>The Great Machine</h2>
+        <span class="bar-stars" id="great-count"></span>
+      </header>
+      <div class="great-body" id="great-body"></div>
+    </section>
+
     <section class="screen levels-screen gallery-screen" id="gallery" hidden aria-label="Gallery">
       <header class="bar">
         <button class="hud-btn" id="g-back" aria-label="Back to the title">‹ Back</button>

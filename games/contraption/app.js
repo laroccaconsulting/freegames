@@ -18,6 +18,7 @@ import { LESSONS } from './js/lessons.js';
 import { compare, who, numbers } from './js/challenge.js';
 import { repairJob, dayKey, streak } from './js/repair.js';
 import { PROLOGUE } from './js/prologue.js';
+import { ROOMS, nextStage, roomOf } from './js/great.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
 import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, simulate, key, moverMotion, gearR } from './js/machine.js';
@@ -164,6 +165,8 @@ function show(name) {
   $('title').hidden = name !== 'title';
   $('levels').hidden = name !== 'levels';
   $('gallery').hidden = name !== 'gallery';
+  $('great').hidden = name !== 'great';
+  if (name !== 'great') roomRun = null;
   $('hud').hidden = name !== 'play';
   if (name !== 'play') $('goal-strip').hidden = true;
   $('dock').hidden = name !== 'play' || mode !== 'build';
@@ -171,6 +174,7 @@ function show(name) {
   if (name === 'title') startTitle();
   if (name === 'levels') renderLevels();
   if (name === 'gallery') renderGallery();
+  if (name === 'great') renderGreat();
   layoutView();
   dirty = true;
 }
@@ -185,6 +189,9 @@ function startTitle() {
   $('t-editor').classList.toggle('locked', !sbOpen);
   $('t-sandbox').setAttribute('aria-label', sbOpen ? 'Sandbox' : 'Sandbox, locked');
   const done = store.get('repairs', {});
+  const all = ROOMS.flatMap((r) => r.stages);
+  const builtN = all.filter((st) => store.get(`installed:${st.id}`, null)).length;
+  $('t-great-sub').textContent = builtN ? `${builtN} of ${all.length} stages built` : 'Build one long machine, stage by stage';
   const days = streak(done);
   $('t-repair-sub').textContent = done[dayKey()] ? `Done today${days > 1 ? ` · ${days}-day streak` : ''}` : days ? `${days}-day streak: keep it going` : 'A new broken machine every day';
   demo = null;
@@ -351,6 +358,18 @@ function partsRow(entries) {
   );
 }
 
+// On a Great Machine stage: parts the player has not met yet, and where the Workshop teaches them.
+function workshopPointers() {
+  const known = unlockedParts(progress);
+  return Object.keys(level.parts || {})
+    .filter((t) => !known.has(t))
+    .map((t) => {
+      const lesson = LEVELS.find((l) => l.parts?.[t]);
+      const ch = lesson ? CHAPTERS[lesson.chapter] : null;
+      return el('p', { class: 'muted small' }, `New to you: ${PART_INFO[t].name}. ${PART_INFO[t].blurb}${ch ? ` Learn it in Levels, chapter ${lesson.chapter + 1}: ${ch.name}.` : ''}`);
+    });
+}
+
 async function levelCard() {
   const ch = CHAPTERS[level.chapter];
   // a part is introduced on the first level that offers it
@@ -363,6 +382,7 @@ async function levelCard() {
     {},
     ...newParts.map((t) => el('div', { class: 'intro' }, iconCanvas(t, 72, 56), el('div', {}, el('p', {}, el('b', {}, `New: ${PART_INFO[t].name}. `), PART_INFO[t].blurb), el('p', {}, PART_INFO[t].physics), el('small', {}, `Tip: ${PART_INFO[t].tip}`)))),
     el('p', { class: 'card-goal' }, level.goalText),
+    ...(level.great ? workshopPointers() : []),
     partsRow(PART_TYPES.filter((t) => level.parts[t]).map((t) => [t, level.parts[t]])),
     el(
       'ul',
@@ -988,6 +1008,7 @@ function startRun() {
 // deterministic, so it is exactly the run you just saw), at half speed. It
 // counts as nothing: no try, no score, no dialog at the end.
 let replaying = false;
+let roomRun = null; // a Great Machine room running: { room, i, run, acc, last }
 let watching = null; // a friend's challenge run: { parts, layout, challenge, reveal }
 let speedBefore = 1;
 function replay() {
@@ -1070,6 +1091,148 @@ function onFail() {
 }
 
 // On the result: how this run compares with a friend's challenge, and a way to send one.
+// ---------- the Great Machine ----------
+// A room is a column of stage cards joined by pipes. A solved stage keeps
+// the machine that solved it ("installed"); running the room runs each
+// installed stage in turn, in its own card, and the page follows the ball.
+
+const installed = (s) => store.get(`installed:${s.id}`, null);
+const roomDone = (r) => r.stages.every((s) => installed(s));
+
+function greatBlock() {
+  if (!level.great) return null;
+  store.set(`installed:${level.id}`, parts.map(({ id, ...p }) => p));
+  const r = roomOf(level);
+  const left = r.stages.filter((s) => !installed(s)).length;
+  return el(
+    'div',
+    { class: 'lesson' },
+    el('small', {}, r.name),
+    el('b', {}, 'Installed in the Great Machine'),
+    el('p', {}, left ? `${left} more stage${left === 1 ? '' : 's'} to build in this room.` : 'Every stage is built. Run the room to watch your whole machine go.'),
+  );
+}
+
+function stageCanvas(s, w) {
+  const h = Math.round((w * s.h) / s.w);
+  const c = el('canvas', { class: 'stage-canvas', width: w * 2, height: h * 2, 'aria-hidden': 'true' });
+  c.style.aspectRatio = `${s.w} / ${s.h}`;
+  c.paint = (run = null) => {
+    const v = new View(c);
+    v.dpr = 2;
+    v.w = w;
+    v.h = h;
+    v.fit(s.w, s.h, { x: 0, y: 0, w, h }, 2);
+    const ps = (installed(s) || []).map((p, i) => ({ id: `i${i}`, ...p }));
+    try {
+      drawScene(v, pal(), s, ps, run ? { mode: 'run', run, layout: c.layout || (c.layout = machineLayout([...(s.fixed || []), ...ps])), pegs: false, paths: run.paths } : { mode: 'build', pegs: false });
+    } catch {
+      /* a drawing is a nicety */
+    }
+  };
+  return c;
+}
+
+function renderGreat() {
+  const body = $('great-body');
+  const w = Math.min(560, (body.clientWidth || innerWidth) - 32);
+  const built = ROOMS.flatMap((r) => r.stages).filter(installed).length;
+  $('great-count').textContent = `${built} / ${ROOMS.flatMap((r) => r.stages).length}`;
+  body.replaceChildren(
+    ...ROOMS.map((r) => {
+      const cards = r.stages.map((s, i) => {
+        const done = installed(s);
+        const open = i === 0 || installed(r.stages[i - 1]);
+        const rec = progress[s.id];
+        const c = stageCanvas(s, w);
+        const card = el(
+          'button',
+          { class: `stage-card ${done ? 'done' : ''} ${open ? '' : 'locked'}`, 'aria-label': `Stage ${i + 1}, ${s.name}${done ? ', built' : open ? '' : ', locked'}`, onclick: () => (open ? openLevel(s) : toast('Build the stage above first: the ball comes from there.')) },
+          el('span', { class: 'stage-head' }, el('b', {}, `${i + 1} · ${s.name}`), el('small', {}, done ? `Built · ${rec?.stars ? starText(rec.stars) : ''}` : open ? 'Tap to build' : 'Locked')),
+          c,
+        );
+        card.canvas = c;
+        return card;
+      });
+      const col = [];
+      cards.forEach((card, i) => {
+        if (i) col.push(el('div', { class: 'pipe', 'aria-hidden': 'true' }));
+        col.push(card);
+      });
+      const done = roomDone(r);
+      const runBtn = el('button', { class: `btn ${done ? 'btn-primary' : ''} btn-wide`, disabled: !done, onclick: () => runRoom(r) }, done ? 'Run the room' : `Build all ${r.stages.length} stages to run the room`);
+      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, r.name), el('p', {}, r.blurb)), ...col, el('div', { class: 'pipe end', 'aria-hidden': 'true' }), el('div', { class: 'room-end', id: `finale-${r.id}` }, done ? '🔔' : ''), runBtn);
+      room.cards = cards;
+      r.el = room;
+      return room;
+    }),
+  );
+  requestAnimationFrame(() => {
+    for (const r of ROOMS) for (const card of r.el.cards) card.canvas.paint();
+  });
+}
+
+// Run a room: each stage's installed machine in turn, in its own card.
+function runRoom(r) {
+  if (!r.el) renderGreat();
+  roomRun = { room: r, i: -1, run: null, acc: 0, last: performance.now() };
+  $(`finale-${r.id}`).textContent = '';
+  nextRoomStage();
+  requestAnimationFrame(roomFrame);
+}
+
+function nextRoomStage() {
+  const rr = roomRun;
+  rr.i++;
+  const s = rr.room.stages[rr.i];
+  if (!s) return finishRoom();
+  const card = rr.room.el.cards[rr.i];
+  card.canvas.layout = null;
+  rr.run = makeRun(s, (installed(s) || []).map((p, i) => ({ id: `i${i}`, ...p })));
+  rr.acc = 0;
+  card.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  sfx.start();
+}
+
+function roomFrame(now) {
+  const rr = roomRun;
+  if (!rr || screen !== 'great') return;
+  const dt = Math.min(0.05, (now - rr.last) / 1000);
+  rr.last = now;
+  if (rr.run) {
+    rr.acc += dt;
+    while (rr.acc >= DT && rr.run.status === 'running') {
+      rr.run.tick();
+      rr.acc -= DT;
+    }
+    rr.room.el.cards[rr.i].canvas.paint(rr.run);
+    if (rr.run.status !== 'running') {
+      const ok = rr.run.status === 'win';
+      rr.run = null;
+      if (!ok) {
+        toast(`Stage ${rr.i + 1} did not deliver. Open it and fix it.`, { position: 'top' });
+        roomRun = null;
+        return;
+      }
+      setTimeout(() => roomRun === rr && nextRoomStage(), 350);
+    }
+  }
+  if (roomRun === rr && rr.i < rr.room.stages.length) requestAnimationFrame(roomFrame);
+}
+
+function finishRoom() {
+  const r = roomRun.room;
+  roomRun = null;
+  const end = $(`finale-${r.id}`);
+  end.textContent = '🔔';
+  end.classList.remove('ring');
+  void end.offsetWidth;
+  end.classList.add('ring');
+  end.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  sfx.win();
+  toast(r.finale, { position: 'top' });
+}
+
 // ---------- daily repair ----------
 
 function openRepair() {
@@ -1159,7 +1322,7 @@ function onWin() {
 async function results({ stars, score, win, before }) {
   const best = (v, b, lower = true) => (b == null ? '' : lower ? (v < b - 1e-9 ? ' · best!' : '') : v > b ? ' · best!' : '');
   const i = indexOf(level);
-  const next = level.prologue ? LEVELS[0] : level.custom ? null : LEVELS[i + 1];
+  const next = level.prologue ? LEVELS[0] : level.great ? nextStage(level) : level.custom ? null : LEVELS[i + 1];
   const chapterFinished = !level.custom && chapterDone(progress, level.chapter) && (!before.solved || !LEVELS.filter((l) => l.chapter === level.chapter).every((l) => l === level || before));
   const newCh = next && next.chapter !== level.chapter && !before.solved;
   const body = el(
@@ -1168,6 +1331,7 @@ async function results({ stars, score, win, before }) {
     el('p', { class: 'result-stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
     challengeBlock(win),
     repairBlock(),
+    greatBlock(),
     (LESSONS[level.id] || level.lesson) ? el('div', { class: 'lesson' }, el('small', {}, 'What you learned'), el('b', {}, (LESSONS[level.id] || level.lesson)[0]), el('p', {}, (LESSONS[level.id] || level.lesson)[1])) : null,
     el(
       'dl',
@@ -1188,12 +1352,24 @@ async function results({ stars, score, win, before }) {
   const v = await openDialog({
     title: stars === 3 ? 'Perfect machine' : 'Delivered',
     body,
-    actions: [{ label: 'Replay', value: 'replay' }, { label: 'Levels', value: 'levels' }, ...(next ? [{ label: 'Next', value: 'next', primary: true }] : [])],
+    actions: [
+      { label: 'Replay', value: 'replay' },
+      { label: level.great ? 'Machine' : 'Levels', value: 'levels' },
+      ...(next ? [{ label: level.great ? 'Next stage' : 'Next', value: 'next', primary: true }] : level.great && roomDone(roomOf(level)) ? [{ label: 'Run the room', value: 'room', primary: true }] : []),
+    ],
   });
   if (v === 'challenge') {
     stopRun();
     shareChallenge();
   } else if (v === 'theirs') watchMachine(challengeFor(level.id), true);
+  else if (v === 'room') {
+    stopRun();
+    show('great');
+    runRoom(roomOf(level));
+  } else if (v === 'levels' && level.great) {
+    stopRun();
+    show('great');
+  }
   else if (v === 'next' && next) openLevel(next);
   else if (v === 'levels') {
     stopRun();
@@ -2169,7 +2345,7 @@ function draw(now) {
     drawScene(view, pal(), demo.level, demo.level.solution, { mode: 'run', run: demo.run, layout: demo.layout, time: t, pegs: false });
     return;
   }
-  if (screen === 'levels') {
+  if (screen === 'levels' || screen === 'great') {
     view.begin(pal());
     return;
   }
@@ -2289,6 +2465,8 @@ $('t-continue').addEventListener('click', () => {
 });
 $('t-levels').addEventListener('click', () => show('levels'));
 $('t-repair').addEventListener('click', openRepair);
+$('t-great').addEventListener('click', () => show('great'));
+$('m-back').addEventListener('click', () => show('title'));
 $('t-sandbox').addEventListener('click', () => {
   if (!chapterDone(progress, 0)) return toast('The sandbox opens when you finish chapter 1, Slopes.');
   openLevel(SANDBOX, { card: false });
@@ -2305,6 +2483,8 @@ $('l-back').addEventListener('click', () => show('title'));
 $('h-back').addEventListener('click', () => {
   stopRun();
   if (level?.id?.startsWith('gallery:')) return show('gallery');
+  if (level?.great) return show('great');
+  if (level?.repair || level?.prologue) return show('title');
   if (level?.fixedEditor) return doneFixed();
   if (level?.fromEditor) return openEditor();
   if (editing) {
