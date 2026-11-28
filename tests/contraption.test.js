@@ -754,7 +754,8 @@ test('Great Machine rooms follow the difficulty rules in docs/contraption.md sec
     assert.deepEqual(r.stages.map((s) => s.beat), BEATS, `${r.id}: four beats in order`);
     const intro = r.stages[0];
     for (const t of Object.keys(intro.parts)) assert.ok(r.idea.includes(t) || known.has(t), `${r.id}: the introduce stage only uses this room's idea and earlier ones (${t})`);
-    assert.ok(r.idea.some((t) => intro.parts[t]), `${r.id}: the introduce stage uses the idea`);
+    // the idea is offered, or built in for the player to work with
+    assert.ok(r.idea.some((t) => intro.parts[t] || intro.fixed.some((f) => f.type === t)), `${r.id}: the introduce stage uses the idea`);
     assert.ok(intro.solution.length <= lastPayoff, `${r.id}: sawtooth, the room starts no harder than the last one ended`);
     lastPayoff = r.stages[3].solution.length;
     r.idea.forEach((t) => known.add(t));

@@ -757,7 +757,9 @@ Sources, and what each one says that we use:
 The rules that follow (the tests check the ones marked ✓):
 
 1. ✓ **One new idea per room**, named in `idea`, and the introduce stage
-   uses only it and ideas from earlier rooms.
+   uses only it and ideas from earlier rooms. The idea may be offered or
+   built in for the player to work with (a fixed motor to lay a belt from,
+   a fixed NAND to wire into), which keeps the first answer to one part.
 2. ✓ **Four beats per room, in order**: introduce (the idea alone, easy),
    develop (the idea pushed further), twist (the idea used an unexpected
    way), payoff (a showier stage that is not harder: a victory lap).
@@ -836,3 +838,16 @@ the ball cannot hold a switch, so it opens a trapdoor that drops a crate
 on a plate, and the crate holds the belt on; each wire alone fails),
 Relay (payoff: two waiting belts, the first already wired; one wire wakes
 the second as the ball arrives).
+
+Room 8, The logic lab (NAND and delay): logic is about signals, so these
+stages have lamp goals (`signalGoal`) rather than a cup; the ball is the
+input, coming home to a pocket watched by a vertical beam (a plate
+flickers as the ball settles, and the flicker counted as blinks). Upside
+down (introduce: NOT, one wire from the beam into a NAND already wired to
+the lamp), Heartbeat (develop: a NAND fed back through a delay blinks;
+without the loop it blinks once), Blink when home (twist: the clock ticks
+from the start; the beam holds it still until the ball is home, and a
+second NAND turns the held-on output dark), Light show (payoff: all built
+but the start wire). An AND stage was tried and dropped: balls that come
+to rest only ever switch inputs on, so AND and the later input alone light
+at the same moment, and nothing tells them apart.
