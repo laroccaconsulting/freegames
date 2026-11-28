@@ -797,3 +797,13 @@ smooth belt over spikes), Lift (develop: 206 answers, every one cleated,
 so the stage teaches cleats), Backwards (twist: 56 answers, all with the
 motor reversed), Escalator (payoff: the lift and chutes are built, the
 player adds the motor; either drum works, turning the right way).
+
+Room 4, The gear room (gears): Remote drive (introduce: one gear links a
+fixed motor to the belt), Gear up (develop: the motor is fixed 3 cells
+below the drum, so the pair must add to 30 teeth; only 20 on the motor
+and 10 on the drum throws far enough, 1:1 and 1:2 fall short), Same way
+round (twist: an idler between two fixed gears), Gear train (payoff: one
+gear on the motor sets a whole train spinning). Gears mesh only at exact
+spacings, so gear stages have few, exact answers by nature; rule 7's
+"several answers" is relaxed for them, and the spare gear is still there
+to experiment with.
