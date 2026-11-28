@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-26',
+    title: 'The Great Machine: room 2',
+    items: [
+      'The seesaw shop: four stages of levers, opening once the workshop floor is finished.',
+      'Catch and tip, Two tips, Turnaround (no ramps allowed), and Cascade, where one lever sets off two waiting seesaws.',
+    ],
+  },
+  {
     id: '2026-12-25',
     title: 'Room 1, rebuilt',
     items: [
