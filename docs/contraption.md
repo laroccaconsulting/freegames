@@ -789,3 +789,11 @@ drops the ball onto two latched seesaws with balls waiting; over 200
 one-lever answers, so it is a victory lap). A latched lever as a bridge
 was tried for the twist and dropped: a ball rolling onto a lever's end
 counts as a hit, so a latch only holds what starts the run resting on it.
+
+Room 3, The conveyor line (belts and motors, one idea since a belt needs
+a motor), opens when room 2 is finished: Carry it (introduce: the motor
+is fixed in place so the answer is one part, keeping the sawtooth; a level
+smooth belt over spikes), Lift (develop: 206 answers, every one cleated,
+so the stage teaches cleats), Backwards (twist: 56 answers, all with the
+motor reversed), Escalator (payoff: the lift and chutes are built, the
+player adds the motor; either drum works, turning the right way).
