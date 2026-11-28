@@ -720,3 +720,64 @@ Phases (each shipped on its own):
    stage.
 5. Education depth: failure explanations, signal probes, stepping-stone
    Memory lessons, "Try this" experiments on Gallery machines.
+
+## 16. Difficulty: how the Great Machine ramps
+
+Sources, and what each one says that we use:
+
+- **Flow** (Csikszentmihalyi; Jenova Chen, *Flow in Games*, 2006, and
+  "Flow in Games (and Everything Else)", CACM 2007): challenge above skill
+  makes anxiety, below it boredom; players need some control over the
+  challenge to stay in their own flow zone.
+- **Four-step stage design** (Koichi Hayashida on *Super Mario 3D World*,
+  after kishōtenketsu; Game Maker's Toolkit, 2015): each stage takes one
+  idea through introduction, development, a twist, and a conclusion.
+- **Choice, novelty and suspense** (Lomas, Koedinger et al., "Is
+  Difficulty Overrated?", CHI 2017, 20,000+ sessions): moderate difficulty
+  motivates when players choose it, but when difficulty is assigned the
+  easiest is most motivating; moderate novelty works best. Their advice:
+  early play should minimise difficulty and offer moderate novelty.
+- **Smooth curves** (Sarkar and Cooper, "Transforming Game Difficulty
+  Curves using Function Composition", CHI 2019, about 400 players of the
+  puzzle game *Paradox*): players stayed longer on a smoothly rising
+  curve than on one held at easy.
+- **Pacing** (Valve on *Portal*): each chamber teaches one key aspect of a
+  mechanic while still challenging; playtesters tired of many complex
+  chambers in a row. Schell's *Art of Game Design* describes the same need
+  as tension and release.
+- **Open-ended solutions** (Zachtronics, *SpaceChem* and *Opus Magnum*):
+  a first working solution is easy; the lasting fun is improving it and
+  comparing with others.
+- Background: Linehan et al., "Learning curves: analysing pace and
+  challenge in four successful puzzle games" (CHI PLAY 2014: *Portal*,
+  *Portal 2*, *Braid*, *Lemmings*) measured pace with behaviour-analysis
+  metrics; its full text was not reachable when this was written, so no
+  claim here rests on it.
+
+The rules that follow (the tests check the ones marked ✓):
+
+1. ✓ **One new idea per room**, named in `idea`, and the introduce stage
+   uses only it and ideas from earlier rooms.
+2. ✓ **Four beats per room, in order**: introduce (the idea alone, easy),
+   develop (the idea pushed further), twist (the idea used an unexpected
+   way), payoff (a showier stage that is not harder: a victory lap).
+3. ✓ **Sawtooth, not a straight climb**: a room's introduce stage needs no
+   more parts than the last room's payoff; difficulty rises within a room
+   and relaxes at the start of the next.
+4. ✓ **Spare parts and any answer**: every stage offers more parts than
+   its reference needs, so the first working machine comes easily (flow,
+   Zachtronics); stars and challenge links are the optional, chosen
+   difficulty (Lomas: chosen difficulty motivates).
+5. **Gentle start**: room 1 is ramps only and every stage has a one- or
+   two-part answer (Lomas: minimise early difficulty).
+6. **Novelty in moderation**: a new part arrives at most once per room,
+   and a stage that needs a part the player has not met says which Levels
+   chapter teaches it.
+7. **Verified by search before it ships**: a stage must fail empty and
+   have several distinct answers found by `scripts`-style search (the
+   reference is only one of them).
+
+Room 1 now follows this: Stairs (introduce), Over the wall (develop),
+Back under (twist: the ball turns round), Switchback (payoff: the longest
+path, one or two ramps). Catch and tip moved to room 2, The seesaw shop
+(levers), which is held back in `DRAFT_ROOMS` until its four stages exist.
