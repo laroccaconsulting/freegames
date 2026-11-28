@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-02',
+    title: 'The Great Machine: room 9',
+    items: [
+      'The memory room: four stages of toggles, opening once the logic lab is finished.',
+      'Remember, Set and reset, Lights out, and Night shift, where one remembered flash keeps a belt running.',
+    ],
+  },
+  {
     id: '2027-01-01',
     title: 'The Great Machine: room 8',
     items: [
