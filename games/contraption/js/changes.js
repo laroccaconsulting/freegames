@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-31',
+    title: 'The Great Machine: room 7',
+    items: [
+      'The signal box: four stages of sensors and wires, opening once the bounce house is finished.',
+      'Trapdoor, Switch it on, Hand-off (let a crate hold the switch), and Relay.',
+    ],
+  },
+  {
     id: '2026-12-30',
     title: 'The Great Machine: room 6',
     items: [
