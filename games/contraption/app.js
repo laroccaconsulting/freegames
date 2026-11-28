@@ -1150,7 +1150,7 @@ function renderGreat() {
         const card = el(
           'button',
           { class: `stage-card ${done ? 'done' : ''} ${open ? '' : 'locked'}`, 'aria-label': `Stage ${i + 1}, ${s.name}${done ? ', built' : open ? '' : ', locked'}`, onclick: () => (open ? openLevel(s) : toast(roomOpen ? 'Build the stage above first: the ball comes from there.' : `Finish ${ROOMS[ri - 1].name} first.`)) },
-          el('span', { class: 'stage-head' }, el('b', {}, `${i + 1} · ${s.name}`), el('small', {}, done ? `Built · ${rec?.stars ? starText(rec.stars) : ''}` : open ? 'Tap to build' : 'Locked')),
+          el('span', { class: 'stage-head' }, el('b', {}, `${i + 1} · ${s.name}`), el('small', {}, done ? (rec?.stars ? `Built · ${starText(rec.stars)}` : 'Built') : open ? 'Tap to build' : 'Locked')),
           c,
         );
         card.canvas = c;
