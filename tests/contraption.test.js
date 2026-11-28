@@ -724,3 +724,22 @@ test('the first repair: nothing built fails, and any sensible ramp under the bal
   assert.ok(best.time <= PROLOGUE.stars.time);
   assert.equal(tried, 6);
 });
+
+test('every Great Machine stage needs building, and its reference machine delivers in three-star time', async () => {
+  const { ROOMS, STAGES, nextStage } = await import('../games/contraption/js/great.js');
+  const { simulate, problems } = await import('../games/contraption/js/machine.js');
+  assert.equal(new Set(STAGES.map((s) => s.id)).size, STAGES.length, 'stage ids are unique (they are save keys)');
+  for (const s of STAGES) {
+    assert.notEqual(simulate(s, []).status, 'win', `${s.id}: not solved empty`);
+    const ref = s.solution.map((p, i) => ({ id: `r${i}`, ...p }));
+    assert.equal(problems(s, ref).size, 0, `${s.id}: reference fits`);
+    const r = simulate(s, ref);
+    assert.equal(r.status, 'win', `${s.id}: reference delivers`);
+    assert.ok(r.time <= s.stars.time, `${s.id}: three stars reachable`);
+    assert.ok(Object.values(s.parts).reduce((a, b) => a + b, 0) > s.solution.length, `${s.id}: spare parts`);
+    assert.ok(s.lesson && s.hint && s.goalText);
+  }
+  for (const r of ROOMS) {
+    r.stages.forEach((s, i) => assert.equal(nextStage(s), r.stages[i + 1] || null));
+  }
+});

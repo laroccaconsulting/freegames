@@ -2,6 +2,16 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-24',
+    title: 'The Great Machine: room 1',
+    items: [
+      'A new way to play, on the title screen: build one long machine, stage by stage, from your own answers.',
+      'Room 1, The workshop floor: four stages of ramps and levers. Each one you solve is installed, and the ball drops by pipe from one stage into the next.',
+      'Build all four, then Run the room and watch your whole machine go, down to the bell.',
+      'Stages have spare parts, and any machine that works counts.',
+    ],
+  },
+  {
     id: '2026-12-23',
     title: 'Reach the part underneath',
     items: [

@@ -706,9 +706,16 @@ Phases (each shipped on its own):
    that deliver, a stride through them by date, each job checked broken
    and fixable by running it), and a first repair before level 1
    (`js/prologue.js`: four latched seesaws, one missing ramp).
-3. Great Machine prototype: room 1 (slopes and levers), four or five
-   stages with hopper handoffs, the map screen and the room run. Play-test
-   before going on.
+3. ✅ Great Machine prototype (`js/great.js`): room 1, The workshop floor,
+   four 16×12 stages (Stairs, Over the wall, Catch and tip, Back under).
+   Built as a column, not a strip: on a phone the stages stack down the
+   page joined by pipes, and the ball falls from each exit into the next.
+   Every stage starts the same way (the ball rolling off a fixed ramp at
+   the top left), so instead of hoppers the room run simply runs each
+   installed stage in turn in its own card, and the page follows the ball;
+   fair and deterministic with no engine change. A won stage stores the
+   winning machine as `installed:<id>`. Stage cards say which Workshop
+   chapter teaches a part the player has not met. Play-test before going on.
 4. Rooms 2–10 and flair scoring; the Workshop renamed and linked from each
    stage.
 5. Education depth: failure explanations, signal probes, stepping-stone
