@@ -851,3 +851,14 @@ second NAND turns the held-on output dark), Light show (payoff: all built
 but the start wire). An AND stage was tried and dropped: balls that come
 to rest only ever switch inputs on, so AND and the later input alone light
 at the same moment, and nothing tells them apart.
+
+Room 9, The memory room (toggle pixels): the ball now passes two sensors,
+a vertical beam just after the way in (on 0.66 to 0.82 s) and the home
+beam (on from 1.05 s). Remember (introduce: no pocket, so only the flash
+can light the toggle), Set and reset (develop: the flash sets it, home
+clears it through the toggle's second pin), Lights out (twist: memory then
+NOT; a NAND alone relights when the flash ends), Night shift (payoff: the
+toggle keeps a waiting belt running for the ball; a plain wire from the
+beam also works, slowly, at 6.3 s against 3 s). Counting was tried and
+dropped: two events from two different sensors make "count to two" the
+same as "the second sensor", and one ball passes each sensor once.

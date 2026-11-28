@@ -24,6 +24,8 @@ const BALL = { type: 'ball', x: 1.6, y: +(2.3 - 0.55 / Math.cos(Math.atan(0.5)) 
 // settles), and a clock of a NAND fed back through a delay.
 const POCKET = [[4.9, 8.4, 0.3, 2.6], [6.8, 8.4, 0.3, 2.6]];
 const HOME = { id: 'home', type: 'beam', a: [6, 8], b: [6, 11] };
+// a beam the ball flashes past just after the way in
+const TOP = { id: 'top', type: 'beam', a: [4, 1], b: [4, 4] };
 const CLOCK = [
   { id: 'n1', type: 'nand', p: [10, 5] },
   { id: 'd', type: 'delay', p: [10, 8], wait: 0.5 },
@@ -714,6 +716,87 @@ export const ROOMS = [
         lesson: ['Control', 'One small signal, a whole show. Big machines are mostly logic deciding when the moving parts move.'],
       },
     ].map((s, i) => stage('logic', i, s)),
+  },
+  {
+    id: 'memory',
+    name: 'The memory room',
+    blurb: 'Toggles: remember a moment, and put it to work.',
+    finale: 'Hush. The night light stays on.',
+    icon: '🌙',
+    idea: ['pixel'],
+    stages: [
+      {
+        id: 'gm-memory-1',
+        beat: 'introduce',
+        name: 'Remember',
+        goalText: 'The ball flashes past the beam at the top, once. Keep the lamp lit afterwards.',
+        walls: [[0, 11, 16, 1], [15.6, 0, 0.4, 11]],
+        signalGoal: { lamp: 'lamp', darkUntil: 0.5, hold: 2 },
+        fixed: [TOP, { id: 'lamp', type: 'pixel', p: [12, 4], mode: 'toggle' }],
+        parts: { wire: 2 },
+        stars: { parts: 1, time: 3.2 },
+        hint: 'The lamp is a toggle: it flips each time its signal comes on, and stays. Wire the top beam to it.',
+        solution: [{ type: 'wire', a: [4, 1], b: [12, 4] }],
+        lesson: ['Memory', 'A toggle flips on a signal and stays flipped. One moment becomes a lasting state: one bit of memory.'],
+      },
+      {
+        id: 'gm-memory-2',
+        beat: 'develop',
+        name: 'Set and reset',
+        goalText: 'Light the lamp as the ball passes the top beam, and put it out when the ball comes home.',
+        walls: [[0, 11, 16, 1], ...POCKET],
+        signalGoal: { lamp: 'lamp', darkUntil: 0.5, hold: 0.25, darkHold: 2 },
+        fixed: [TOP, HOME, { id: 'lamp', type: 'pixel', p: [12, 4], mode: 'toggle' }],
+        parts: { wire: 3 },
+        stars: { parts: 2, time: 3.6 },
+        hint: 'A toggle has a second pin on the peg just below it: while that is on, the toggle is cleared. Top beam to the toggle, home beam to its clear pin.',
+        solution: [
+          { type: 'wire', a: [4, 1], b: [12, 4] },
+          { type: 'wire', a: [6, 8], b: [12, 5] },
+        ],
+        lesson: ['Set and reset', 'One input turns the memory on, another clears it. This flip-flop is inside every computer.'],
+      },
+      {
+        id: 'gm-memory-3',
+        beat: 'twist',
+        name: 'Lights out',
+        goalText: 'The lamp starts lit. Once the ball flashes past the top beam, the lamp must go dark for good.',
+        walls: [[0, 11, 16, 1], [15.6, 0, 0.4, 11]],
+        signalGoal: { lamp: 'lamp', hold: 0.5, darkHold: 2 },
+        fixed: [TOP, { id: 'lamp', type: 'pixel', p: [13, 4], mode: 'lamp' }],
+        parts: { pixel: 2, nand: 2, wire: 4 },
+        stars: { parts: 5, time: 3.3 },
+        hint: 'Remember the flash with a toggle, then turn the toggle upside down with a NAND before the lamp.',
+        solution: [
+          { type: 'pixel', p: [9, 4], mode: 'toggle' },
+          { type: 'nand', p: [11, 4] },
+          { type: 'wire', a: [4, 1], b: [9, 4] },
+          { type: 'wire', a: [9, 4], b: [11, 4] },
+          { type: 'wire', a: [11, 4], b: [13, 4] },
+        ],
+        lesson: ['Memory and logic', 'Memory holds what happened; logic decides what that means. Together they make every program.'],
+      },
+      {
+        id: 'gm-memory-4',
+        beat: 'payoff',
+        name: 'Night shift',
+        goalText: 'The belt waits for a signal, and the toggle keeps it running. Let the ball switch it on as it passes.',
+        danger: [[0, 10.5, 12.5, 0.5]],
+        goal: { x: 12.5, y: 8.5, w: 3, h: 2.5, cup: true },
+        fixed: [
+          TOP,
+          { id: 'belt', type: 'conveyor', a: [3, 8], b: [12, 8] },
+          { id: 'm', type: 'motor', p: [3, 8], dir: 1, switched: true },
+          { id: 't', type: 'pixel', p: [8, 4], mode: 'toggle' },
+          { id: 'f1', type: 'wire', a: [8, 4], b: [3, 8] },
+        ],
+        parts: { wire: 2 },
+        stars: { parts: 1, time: 3.6 },
+        hint: 'Wire the top beam to the toggle: one flash, and the belt runs for good.',
+        solution: [{ type: 'wire', a: [4, 1], b: [8, 4] }],
+        lesson: ['Remembering to act', 'A flash that is remembered keeps the machine going long after it has passed.'],
+      },
+    ].map((s, i) => stage('memory', i, s)),
   },
 ];
 
