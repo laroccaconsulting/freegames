@@ -432,6 +432,11 @@ export default {
       "title": "On call",
       "desc": "Finish a daily repair seven days in a row.",
       "goal": 7
+    },
+    {
+      "id": "great-machine",
+      "title": "The Great Machine",
+      "desc": "Build every room of the Great Machine and run it to the end."
     }
   ],
   "corridors": [

@@ -2,6 +2,15 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-03',
+    title: 'The Great Machine is complete',
+    items: [
+      'Room 10, The grand hall: curves and springs, ending with Curtain call.',
+      'Build all ten rooms, then Run the whole machine: forty stages of your own, top to bottom.',
+      'New achievement: The Great Machine.',
+    ],
+  },
+  {
     id: '2027-01-02',
     title: 'The Great Machine: room 9',
     items: [

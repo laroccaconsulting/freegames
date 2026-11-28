@@ -716,8 +716,9 @@ Phases (each shipped on its own):
    fair and deterministic with no engine change. A won stage stores the
    winning machine as `installed:<id>`. Stage cards say which Workshop
    chapter teaches a part the player has not met. Play-test before going on.
-4. Rooms 2–10 and flair scoring; the Workshop renamed and linked from each
-   stage.
+4. ✅ Rooms 2–10 (each opening when the last is finished, built to §16);
+   each stage names the Levels chapter for parts the player has not met.
+   Still to do: flair scoring, and drawn finales in place of emoji.
 5. Education depth: failure explanations, signal probes, stepping-stone
    Memory lessons, "Try this" experiments on Gallery machines.
 
@@ -862,3 +863,15 @@ toggle keeps a waiting belt running for the ball; a plain wire from the
 beam also works, slowly, at 6.3 s against 3 s). Counting was tried and
 dropped: two events from two different sensors make "count to two" the
 same as "the second sensor", and one ball passes each sensor once.
+
+Room 10, The grand hall (curves and springs): Bend (introduce: 227 curve
+answers over spikes and a post), Up on the shelf (develop: keep the
+ball's height to land in a cup on a shelf; 72 answers), Spring (twist: a
+spring waiting a second throws the ball out of a pit, over a tall wall;
+the plunger catches the ball just as it arrives), Curtain call (payoff:
+that spring is built in, and one of 426 curves catches the ball as it
+comes down). With every room built, "Run the whole machine" plays all ten
+rooms from top to bottom; finishing it earns the achievement The Great
+Machine.
+
+Phase 4 is done: ten rooms, forty stages.
