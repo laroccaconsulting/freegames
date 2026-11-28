@@ -19,6 +19,18 @@ const ENTRY = { id: 'in', type: 'ramp', a: [1, 2], b: [3, 3] };
 const BALL = { type: 'ball', x: 1.6, y: +(2.3 - 0.55 / Math.cos(Math.atan(0.5)) - 0.02).toFixed(3) };
 
 // Stage ids are save keys (installed machines, stars): fixed, never reused.
+// The logic rooms' pieces: a pocket the ball comes home to, a beam that
+// sees it there (steadier than a plate, which flickers as the ball
+// settles), and a clock of a NAND fed back through a delay.
+const POCKET = [[4.9, 8.4, 0.3, 2.6], [6.8, 8.4, 0.3, 2.6]];
+const HOME = { id: 'home', type: 'beam', a: [6, 8], b: [6, 11] };
+const CLOCK = [
+  { id: 'n1', type: 'nand', p: [10, 5] },
+  { id: 'd', type: 'delay', p: [10, 8], wait: 0.5 },
+  { id: 'f1', type: 'wire', a: [10, 5], b: [10, 8] },
+  { id: 'f2', type: 'wire', a: [10, 8], b: [10, 5] },
+];
+
 function stage(room, i, s) {
   return {
     id: s.id,
@@ -612,6 +624,96 @@ export const ROOMS = [
         lesson: ['Chain reaction', 'Each stage switches on the next as the ball arrives. Long machines are built from little handovers like this.'],
       },
     ].map((s, i) => stage('signals', i, s)),
+  },
+  {
+    id: 'logic',
+    name: 'The logic lab',
+    blurb: 'NAND gates: turn signals upside down, and make a clock.',
+    finale: 'Blink, blink: the sign lights up.',
+    icon: '💡',
+    idea: ['nand', 'delay'],
+    stages: [
+      {
+        id: 'gm-logic-1',
+        beat: 'introduce',
+        name: 'Upside down',
+        goalText: 'The lamp is lit. Make it go dark once the ball is home in the pocket, and stay dark.',
+        walls: [[0, 11, 16, 1], ...POCKET],
+        signalGoal: { lamp: 'lamp', hold: 0.8, darkHold: 2 },
+        fixed: [
+          HOME,
+          { id: 'n1', type: 'nand', p: [11, 4] },
+          { id: 'lamp', type: 'pixel', p: [14, 4], mode: 'lamp' },
+          { id: 'w0', type: 'wire', a: [11, 4], b: [14, 4] },
+        ],
+        parts: { wire: 2 },
+        stars: { parts: 1, time: 4.5 },
+        hint: 'A NAND is on unless all its inputs are on. Wire the beam in the pocket into the NAND: when the ball is home, the NAND turns off.',
+        solution: [{ type: 'wire', a: [6, 8], b: [11, 4] }],
+        lesson: ['NOT', 'A NAND with one input turns it upside down: on becomes off, off becomes on.'],
+      },
+      {
+        id: 'gm-logic-2',
+        beat: 'develop',
+        name: 'Heartbeat',
+        goalText: 'Make the lamp blink three times. Nothing here needs the ball: it is all signals.',
+        signalGoal: { lamp: 'lamp', blinks: 3 },
+        fixed: [
+          { id: 'd', type: 'delay', p: [10, 8], wait: 0.5 },
+          { id: 'lamp', type: 'pixel', p: [13, 5], mode: 'lamp' },
+        ],
+        parts: { nand: 2, wire: 4 },
+        stars: { parts: 4, time: 2.6 },
+        hint: 'A NAND whose output comes back to its input through the delay keeps flipping. Wire NAND to delay, delay to NAND, and NAND to the lamp.',
+        solution: [
+          { type: 'nand', p: [10, 5] },
+          { type: 'wire', a: [10, 5], b: [10, 8] },
+          { type: 'wire', a: [10, 8], b: [10, 5] },
+          { type: 'wire', a: [10, 5], b: [13, 5] },
+        ],
+        lesson: ['Oscillators', 'A NOT that hears itself a moment late flips for ever. That is the tick inside every clock.'],
+      },
+      {
+        id: 'gm-logic-3',
+        beat: 'twist',
+        name: 'Blink when home',
+        goalText: 'The clock is built, but it ticks from the start. Keep the lamp dark until the ball is home, then blink three times.',
+        walls: [[0, 11, 16, 1], ...POCKET],
+        signalGoal: { lamp: 'lamp', darkUntil: 1, blinks: 3 },
+        fixed: [HOME, ...CLOCK, { id: 'lamp', type: 'pixel', p: [14, 5], mode: 'lamp' }],
+        parts: { nand: 2, wire: 4 },
+        stars: { parts: 4, time: 3.8 },
+        hint: 'Wire the pocket\'s beam into the clock\'s NAND: with the ball away it holds still, on. Then turn that upside down with a second NAND before the lamp.',
+        solution: [
+          { type: 'wire', a: [6, 8], b: [10, 5] },
+          { type: 'nand', p: [12, 3] },
+          { type: 'wire', a: [10, 5], b: [12, 3] },
+          { type: 'wire', a: [12, 3], b: [14, 5] },
+        ],
+        lesson: ['Gating', 'A second input can hold a clock still until it is needed. Logic decides when things happen.'],
+      },
+      {
+        id: 'gm-logic-4',
+        beat: 'payoff',
+        name: 'Light show',
+        goalText: 'Everything is wired except the start. Let the ball switch on the show.',
+        walls: [[0, 11, 16, 1], ...POCKET],
+        signalGoal: { lamp: 'lamp', darkUntil: 1, blinks: 5 },
+        fixed: [
+          HOME,
+          ...CLOCK,
+          { id: 'n2', type: 'nand', p: [12, 3] },
+          { id: 'f3', type: 'wire', a: [10, 5], b: [12, 3] },
+          { id: 'lamp', type: 'pixel', p: [14, 5], mode: 'lamp' },
+          { id: 'f4', type: 'wire', a: [12, 3], b: [14, 5] },
+        ],
+        parts: { wire: 2 },
+        stars: { parts: 1, time: 6 },
+        hint: 'Wire the pocket\'s beam into the clock\'s NAND.',
+        solution: [{ type: 'wire', a: [6, 8], b: [10, 5] }],
+        lesson: ['Control', 'One small signal, a whole show. Big machines are mostly logic deciding when the moving parts move.'],
+      },
+    ].map((s, i) => stage('logic', i, s)),
   },
 ];
 
