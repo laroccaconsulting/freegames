@@ -777,7 +777,15 @@ The rules that follow (the tests check the ones marked ✓):
    have several distinct answers found by `scripts`-style search (the
    reference is only one of them).
 
-Room 1 now follows this: Stairs (introduce), Over the wall (develop),
-Back under (twist: the ball turns round), Switchback (payoff: the longest
-path, one or two ramps). Catch and tip moved to room 2, The seesaw shop
-(levers), which is held back in `DRAFT_ROOMS` until its four stages exist.
+Room 1, The workshop floor (ramps): Stairs (introduce), Over the wall
+(develop), Back under (twist: the ball turns round), Switchback (payoff:
+the longest path, one or two ramps).
+
+Room 2, The seesaw shop (levers), opens when room 1 is finished: Catch and
+tip (introduce), Two tips (develop: the search found twelve answers that
+need both levers, so the stage asks for what it says), Turnaround (twist:
+no ramps, a lever sends the ball backwards), Cascade (payoff: one lever
+drops the ball onto two latched seesaws with balls waiting; over 200
+one-lever answers, so it is a victory lap). A latched lever as a bridge
+was tried for the twist and dropped: a ball rolling onto a lever's end
+counts as a hit, so a latch only holds what starts the run resting on it.

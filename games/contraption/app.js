@@ -1139,15 +1139,17 @@ function renderGreat() {
   const built = ROOMS.flatMap((r) => r.stages).filter(installed).length;
   $('great-count').textContent = `${built} / ${ROOMS.flatMap((r) => r.stages).length}`;
   body.replaceChildren(
-    ...ROOMS.map((r) => {
+    ...ROOMS.map((r, ri) => {
+      // a room opens when the one before it is finished
+      const roomOpen = ri === 0 || roomDone(ROOMS[ri - 1]);
       const cards = r.stages.map((s, i) => {
         const done = installed(s);
-        const open = i === 0 || installed(r.stages[i - 1]);
+        const open = roomOpen && (i === 0 || installed(r.stages[i - 1]));
         const rec = progress[s.id];
         const c = stageCanvas(s, w);
         const card = el(
           'button',
-          { class: `stage-card ${done ? 'done' : ''} ${open ? '' : 'locked'}`, 'aria-label': `Stage ${i + 1}, ${s.name}${done ? ', built' : open ? '' : ', locked'}`, onclick: () => (open ? openLevel(s) : toast('Build the stage above first: the ball comes from there.')) },
+          { class: `stage-card ${done ? 'done' : ''} ${open ? '' : 'locked'}`, 'aria-label': `Stage ${i + 1}, ${s.name}${done ? ', built' : open ? '' : ', locked'}`, onclick: () => (open ? openLevel(s) : toast(roomOpen ? 'Build the stage above first: the ball comes from there.' : `Finish ${ROOMS[ri - 1].name} first.`)) },
           el('span', { class: 'stage-head' }, el('b', {}, `${i + 1} · ${s.name}`), el('small', {}, done ? `Built · ${rec?.stars ? starText(rec.stars) : ''}` : open ? 'Tap to build' : 'Locked')),
           c,
         );
@@ -1161,7 +1163,7 @@ function renderGreat() {
       });
       const done = roomDone(r);
       const runBtn = el('button', { class: `btn ${done ? 'btn-primary' : ''} btn-wide`, disabled: !done, onclick: () => runRoom(r) }, done ? 'Run the room' : `Build all ${r.stages.length} stages to run the room`);
-      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, r.name), el('p', {}, r.blurb)), ...col, el('div', { class: 'pipe end', 'aria-hidden': 'true' }), el('div', { class: 'room-end', id: `finale-${r.id}` }, done ? '🔔' : ''), runBtn);
+      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, `${ri + 1} · ${r.name}`), el('p', {}, roomOpen ? r.blurb : `${r.blurb} Opens when ${ROOMS[ri - 1].name} is finished.`)), ...col, el('div', { class: 'pipe end', 'aria-hidden': 'true' }), el('div', { class: 'room-end', id: `finale-${r.id}` }, done ? r.icon : ''), runBtn);
       room.cards = cards;
       r.el = room;
       return room;
@@ -1224,7 +1226,7 @@ function finishRoom() {
   const r = roomRun.room;
   roomRun = null;
   const end = $(`finale-${r.id}`);
-  end.textContent = '🔔';
+  end.textContent = r.icon;
   end.classList.remove('ring');
   void end.offsetWidth;
   end.classList.add('ring');

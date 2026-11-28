@@ -29,7 +29,7 @@ function stage(room, i, s) {
     h: H,
     timeLimit: 12,
     walls: [[0, 11, 16, 1]],
-    items: [BALL],
+    items: [BALL, ...(s.extraItems || [])],
     ...s,
     fixed: [ENTRY, ...(s.fixed || [])],
   };
@@ -41,6 +41,7 @@ export const ROOMS = [
     name: 'The workshop floor',
     blurb: 'Ramps: get the ball down to the bell.',
     finale: 'Ding! The bell rings.',
+    icon: '🔔',
     idea: ['ramp'],
     stages: [
       {
@@ -103,15 +104,12 @@ export const ROOMS = [
       },
     ].map((s, i) => stage('floor', i, s)),
   },
-];
-
-// Rooms still being built: checked by the tests, not shown in the game.
-export const DRAFT_ROOMS = [
   {
     id: 'seesaw',
     name: 'The seesaw shop',
     blurb: 'Levers: catch, tip and throw.',
     finale: 'Clang! The gong sounds.',
+    icon: '🥁',
     idea: ['lever'],
     stages: [
       {
@@ -128,9 +126,66 @@ export const DRAFT_ROOMS = [
         solution: [{ type: 'lever', p: [6, 8], angle: 30, l1: 3, l2: 3 }],
         lesson: ['Levers', 'A lever holds still until something lands on it, then turns on its peg and passes the push along.'],
       },
+      {
+        id: 'gm-seesaw-2',
+        beat: 'develop',
+        name: 'Two tips',
+        goalText: 'The cup is too far for one lever. Hand the ball from lever to lever, over the post.',
+        noBuild: [[0, 0, 16, 4]],
+        walls: [[0, 11, 16, 1], [8, 7, 0.5, 4]],
+        danger: [[0, 10.5, 12.5, 0.5]],
+        goal: { x: 13, y: 8.5, w: 2.5, h: 2.5, cup: true },
+        parts: { lever: 3 },
+        stars: { parts: 2, time: 2.7 },
+        hint: 'Two levers tilted down to the right, the second lower and further on, each tipping the ball onto the next.',
+        solution: [
+          { type: 'lever', p: [6, 6], angle: 15, l1: 3, l2: 4 },
+          { type: 'lever', p: [10, 7], angle: 15, l1: 3, l2: 4 },
+        ],
+        lesson: ['Hand-offs', 'Each lever only has to reach the next one. Long machines are short moves passed along.'],
+      },
+      {
+        id: 'gm-seesaw-3',
+        beat: 'twist',
+        name: 'Turnaround',
+        goalText: 'The cup is back under the way in, and there are no ramps. Make a lever send the ball back.',
+        walls: [[0, 11, 16, 1], [0, 6.5, 4.5, 0.5], [12, 3, 0.5, 8]],
+        danger: [[5, 10.5, 7, 0.5]],
+        goal: { x: 0.5, y: 8.5, w: 3.5, h: 2.5, cup: true },
+        parts: { lever: 2 },
+        stars: { parts: 1, time: 3 },
+        hint: 'A lever tilted down to the left, where the ball lands, tips it back under the shelf.',
+        solution: [{ type: 'lever', p: [6, 7], angle: -30, l1: 2, l2: 4 }],
+        lesson: ['Which way it tips', 'A lever sends the ball the way its low end points. Tilt it the other way and the push goes backwards.'],
+      },
+      {
+        id: 'gm-seesaw-4',
+        beat: 'payoff',
+        name: 'Cascade',
+        goalText: 'Two seesaws are latched, each with a ball waiting. Set them off.',
+        walls: [[0, 11, 16, 1], [7.8, 5.9, 0.6, 0.4], [10.8, 8.9, 0.6, 0.4]],
+        danger: [[0, 10.5, 12, 0.5]],
+        fixed: [
+          { id: 's1', type: 'lever', p: [6, 5], angle: 0, l1: 1, l2: 3, latch: true },
+          { id: 's2', type: 'lever', p: [9, 8], angle: 0, l1: 1, l2: 3, latch: true },
+        ],
+        extraItems: [
+          { type: 'ball', x: 8.55, y: 4.44, deliver: false },
+          { type: 'ball', x: 11.55, y: 7.44, deliver: false },
+        ],
+        goal: { x: 12.5, y: 8.5, w: 3.4, h: 2.5, cup: true },
+        parts: { lever: 2 },
+        stars: { parts: 1, time: 3.5 },
+        hint: 'A lever just under the way in, tilted down to the right, drops the ball hard onto the first seesaw.',
+        solution: [{ type: 'lever', p: [2, 4], angle: -30, l1: 0.5, l2: 3 }],
+        lesson: ['Stored energy', 'Each waiting ball held a little stored energy. One small push let it all go: that is a chain reaction.'],
+      },
     ].map((s, i) => stage('seesaw', i, s)),
   },
 ];
+
+// Rooms still being built: checked by the tests, not shown in the game.
+export const DRAFT_ROOMS = [];
 
 export const STAGES = ROOMS.flatMap((r) => r.stages);
 export const stageById = (id) => STAGES.find((s) => s.id === id) || null;
