@@ -14,6 +14,7 @@ import { GALLERY, SUBMIT, CATEGORIES } from './js/gallery.js';
 import { CHANGES } from './js/changes.js';
 import * as ED from './js/editor.js';
 import { unwrap, renameIn } from './js/chips.js';
+import { LESSONS } from './js/lessons.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
 import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, key, moverMotion, gearR } from './js/machine.js';
@@ -161,6 +162,7 @@ function show(name) {
   $('levels').hidden = name !== 'levels';
   $('gallery').hidden = name !== 'gallery';
   $('hud').hidden = name !== 'play';
+  if (name !== 'play') $('goal-strip').hidden = true;
   $('dock').hidden = name !== 'play' || mode !== 'build';
   $('runbar').hidden = name !== 'play' || mode !== 'run';
   if (name === 'title') startTitle();
@@ -1023,6 +1025,14 @@ function stepRun(dt) {
 }
 
 function onFail() {
+  // a run with nothing built is a look, not a try
+  if (!sandbox && !parts.length) {
+    sfx.fail();
+    toast(`${run.reason}. Nothing built yet: drag a part from the tray onto the pegs.`, { position: 'top' });
+    announce(run.reason);
+    failTimer = 1.4;
+    return;
+  }
   stats.fails++;
   store.set('stats', stats);
   ach.add('persistence');
@@ -1088,6 +1098,7 @@ async function results({ stars, score, win, before }) {
     'div',
     {},
     el('p', { class: 'result-stars', 'aria-label': `${stars} of 3 stars` }, starText(stars)),
+    LESSONS[level.id] ? el('div', { class: 'lesson' }, el('small', {}, 'What you learned'), el('b', {}, LESSONS[level.id][0]), el('p', {}, LESSONS[level.id][1])) : null,
     el(
       'dl',
       { class: 'result-rows' },
@@ -1852,7 +1863,8 @@ function boardRect() {
     return { x: 0, y: top, w: view.w, h: Math.max(80, card.top - top - 4) };
   }
   if (screen !== 'play') return { x: 0, y: 0, w: view.w, h: view.h };
-  const top = $('hud').getBoundingClientRect().bottom;
+  const strip = $('goal-strip');
+  const top = strip.hidden ? $('hud').getBoundingClientRect().bottom : strip.getBoundingClientRect().bottom + 4;
   const bottomEl = mode === 'run' ? $('runbar') : $('dock');
   const bottom = bottomEl.hidden ? view.h : bottomEl.getBoundingClientRect().top;
   return { x: 0, y: top, w: view.w, h: Math.max(80, bottom - top) };
@@ -1956,9 +1968,27 @@ function minimapTap(sx, sy) {
   return true;
 }
 
+// The goal above the board: only on the play screen of a level, and only
+// when the board leaves the room for it (a tall phone).
+const GOAL_ROOM = 120;
+function placeGoalStrip() {
+  const strip = $('goal-strip');
+  const want = screen === 'play' && level && !sandbox && !editing && !level.fixedEditor && level.goalText;
+  strip.hidden = true;
+  if (!want) return;
+  const rect = boardRect();
+  const s = Math.min((rect.w - 12) / level.w, (rect.h - 12) / level.h);
+  if (rect.h - level.h * s < GOAL_ROOM || s < MIN_CELL) return;
+  const st = level.stars;
+  strip.replaceChildren(el('p', {}, level.goalText), st ? el('small', {}, `★★ ${st.parts} part${st.parts === 1 ? '' : 's'} or fewer · ★★★ also within ${st.time} s`) : null);
+  strip.style.top = `${$('hud').getBoundingClientRect().bottom + 10}px`;
+  strip.hidden = false;
+}
+
 function layoutView() {
   view.resize();
   if (screen === 'play' && level) {
+    placeGoalStrip();
     if (userView) Object.assign(view, userView);
     else {
       const rect = boardRect();
