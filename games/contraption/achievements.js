@@ -22,4 +22,6 @@ export default [
   { id: 'logic-done', title: 'Logician', desc: 'Finish the Logic chapter.' },
   { id: 'memory-done', title: 'Counting machine', desc: 'Finish the Memory chapter.' },
   { id: 'machines-done', title: 'Rube Goldberg', desc: 'Finish the Machines chapter.' },
+  { id: 'repair-first', title: 'Handy', desc: 'Finish a daily repair.' },
+  { id: 'repair-week', title: 'On call', desc: 'Finish a daily repair seven days in a row.', goal: 7 },
 ];
