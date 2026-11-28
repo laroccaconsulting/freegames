@@ -655,19 +655,21 @@ function partDistance(part, wx, wy) {
   return PARTS[part.type].distance(part, wx, wy);
 }
 
-function hitPart(wx, wy) {
+// Every part within reach of a tap, in the order taps should reach them:
+// the top drawn layer first (a motor before the lever and gear on its peg,
+// the front gear before the back one), nearest first within a layer.
+// Tapping the same spot again steps down this list.
+const drawnRank = (p) => (PARTS[p.type].layer ?? 0) + (p.type === 'gear' && p.plane ? 0.5 : 0);
+function hitParts(wx, wy) {
   const tol = Math.max(0.35, 14 / view.s);
-  let best = null;
-  let bd = tol;
-  for (const p of parts) {
-    const d = partDistance(p, wx, wy);
-    if (d < bd) {
-      bd = d;
-      best = p;
-    }
-  }
-  return best;
+  return parts
+    .map((p) => ({ p, d: partDistance(p, wx, wy) }))
+    .filter((h) => h.d < tol)
+    .sort((a, b) => drawnRank(b.p) - drawnRank(a.p) || a.d - b.d)
+    .map((h) => h.p);
 }
+let pileHere = null; // { ids, i }: the parts under the last tap, for "1 of 3 here"
+
 
 function handlesOf(part) {
   return part ? PARTS[part.type].handles(part) : [];
@@ -733,12 +735,15 @@ canvas.addEventListener('pointerdown', (e) => {
     drag = { kind: 'handle', ...h, moved: false };
     return;
   }
-  const part = hitPart(wx, wy);
+  const pile = hitParts(wx, wy);
+  // keep the selected part if it is under the finger, so it can be dragged; a tap (no drag) steps to the next one
+  const part = pile.find((p) => p.id === selected) || pile[0];
   if (part) {
     const wasSelected = selected === part.id;
+    pileHere = pile.length > 1 ? { ids: pile.map((p) => p.id), i: pile.indexOf(part) } : null;
     selected = part.id;
     pushUndo();
-    drag = { kind: 'move', part, start: [wx, wy], orig: JSON.parse(JSON.stringify(part)), moved: false, wasSelected };
+    drag = { kind: 'move', part, start: [wx, wy], orig: JSON.parse(JSON.stringify(part)), moved: false, wasSelected, pile };
     renderInspector();
     dirty = true;
     return;
@@ -847,6 +852,14 @@ function endPointer(e) {
     const [wx, wy] = view.toWorld(sx, sy);
     linkTap(wx, wy);
   } else if (d.kind === 'handle' || d.kind === 'move') {
+    // tapping the selected part again: the next one down at that spot
+    if (d.kind === 'move' && !d.moved && d.wasSelected && d.pile?.length > 1) {
+      const i = (d.pile.indexOf(d.part) + 1) % d.pile.length;
+      selected = d.pile[i].id;
+      pileHere = { ids: d.pile.map((p) => p.id), i };
+      sounds.flip?.();
+      renderInspector();
+    }
     if (!d.moved) undoStack.pop();
     else sounds.place();
     $('d-undo').disabled = !undoStack.length;
@@ -904,7 +917,8 @@ function renderInspector() {
   }
   const info = PART_INFO[part.type];
   const why = problemMap.get(part.id);
-  const what = el('div', { class: 'what' }, el('b', {}, part.type === 'chip' ? `Chip ${part.def.name}` : info.name), why ? el('small', { class: 'problem' }, `⚠ ${why}`) : el('small', {}, hintFor(part)));
+  const pileNote = pileHere && pileHere.ids.includes(part.id) && pileHere.ids.every((id) => parts.some((p) => p.id === id)) ? el('span', { class: 'pile' }, ` · ${pileHere.ids.indexOf(part.id) + 1} of ${pileHere.ids.length} here, tap again for the next`) : null;
+  const what = el('div', { class: 'what' }, el('b', {}, part.type === 'chip' ? `Chip ${part.def.name}` : info.name, pileNote), why ? el('small', { class: 'problem' }, `⚠ ${why}`) : el('small', {}, hintFor(part)));
   const controls = (PARTS[part.type].controls?.(part) || []).map((c) => {
     if (c.kind === 'choice') return group(c.options.map(([v, lab, aria]) => el('button', { class: c.value === v ? 'on' : '', 'aria-label': aria, onclick: () => edit(part, { [c.field]: v }) }, lab)));
     if (c.kind === 'stepper') {

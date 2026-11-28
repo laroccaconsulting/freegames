@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-23',
+    title: 'Reach the part underneath',
+    items: [
+      'Parts on the same spot: tap again to step down to the next one (a motor, then its lever, then its gear). The panel says "1 of 3 here".',
+      'A tap picks the part drawn on top first, and dragging moves whichever one is selected.',
+    ],
+  },
+  {
     id: '2026-12-22',
     title: 'A first repair',
     items: ['New players now start by mending a machine: one ramp sets off four seesaws and five balls, then on to level 1.'],

@@ -1045,3 +1045,9 @@ dialog select {
   font-size: 0.75rem;
   color: var(--text-muted);
 }
+
+.what .pile {
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
