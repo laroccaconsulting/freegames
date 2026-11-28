@@ -807,3 +807,10 @@ gear on the motor sets a whole train spinning). Gears mesh only at exact
 spacings, so gear stages have few, exact answers by nature; rule 7's
 "several answers" is relaxed for them, and the spare gear is still there
 to experiment with.
+
+Room 5, The chain shop (chains): Long reach (introduce: one chain from a
+corner motor to the belt), Two belts (develop: one chain alone leaves the
+ball stuck on the other belt), Flip it (twist: the motor turns the wrong
+way and a chain keeps direction, so a chain alone fails; a meshed gear
+reverses it, then a chain carries it), Chain lift (payoff: one chain from
+the corner motor drives the cleated lift).

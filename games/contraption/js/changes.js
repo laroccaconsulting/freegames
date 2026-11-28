@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2026-12-29',
+    title: 'The Great Machine: room 5',
+    items: [
+      'The chain shop: four stages of chains, opening once the gear room is finished.',
+      'Long reach, Two belts, Flip it (a chain keeps direction, a gear reverses it), and Chain lift.',
+    ],
+  },
+  {
     id: '2026-12-28',
     title: 'The Great Machine: room 4',
     items: [
