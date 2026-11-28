@@ -823,3 +823,16 @@ bouncer alone fails), Up and over (twist: bouncers lift, two quick
 bounces step the ball up to a shelf; each alone fails), Bounce house
 (payoff: two fixed pads hop the ball home; the winning ball touches all
 three pads).
+
+Room 7, The signal box (beams, plates and wires: one idea, sensing): a
+motor that waits runs only while its signal is on, and here the ball
+itself must be delivered, so the stages lean on one-shot trapdoors and on
+things that stay put. Trapdoor (introduce: one wire from a fixed beam to
+a trapdoor's hinge; the flap blocked against any wall in its swing, so the
+goal is an open pocket whose right side the hanging flap and a low wall
+close), Switch it on (develop: beam and wire start a waiting belt; any
+nudge sets the ball rolling, 195 beam placements work), Hand-off (twist:
+the ball cannot hold a switch, so it opens a trapdoor that drops a crate
+on a plate, and the crate holds the belt on; each wire alone fails),
+Relay (payoff: two waiting belts, the first already wired; one wire wakes
+the second as the ball arrives).
