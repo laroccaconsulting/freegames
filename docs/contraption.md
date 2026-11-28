@@ -814,3 +814,12 @@ ball stuck on the other belt), Flip it (twist: the motor turns the wrong
 way and a chain keeps direction, so a chain alone fails; a meshed gear
 reverses it, then a chain carries it), Chain lift (payoff: one chain from
 the corner motor drives the cleated lift).
+
+Room 6, The bounce house (bouncers): a bounce gives back about 85% of the
+speed, so a ball rises to roughly 70% of its drop; walls and shelves are
+set below that. Spring (introduce: 40 one-bouncer answers over a low
+wall), Double bounce (develop: over a post, then under a roof; each
+bouncer alone fails), Up and over (twist: bouncers lift, two quick
+bounces step the ball up to a shelf; each alone fails), Bounce house
+(payoff: two fixed pads hop the ball home; the winning ball touches all
+three pads).
