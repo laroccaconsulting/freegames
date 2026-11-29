@@ -2,6 +2,11 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-09',
+    title: 'The chain shop, rebuilt',
+    items: ['Room 5 joins the machine. You fit the gears the chains run on: Two belts takes four parts now.'],
+  },
+  {
     id: '2027-01-08',
     title: 'The gear room, rebuilt',
     items: [
