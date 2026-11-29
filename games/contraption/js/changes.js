@@ -2,6 +2,15 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-06',
+    title: 'The seesaw shop, rebuilt',
+    items: [
+      'Room 2 now joins room 1 into one machine: the ball drops from the workshop floor straight into the seesaw shop.',
+      'Harder: Turnaround needs two levers, and in Cascade you set the latched seesaws under the waiting balls yourself.',
+      'The new boards start fresh, so build room 2 again.',
+    ],
+  },
+  {
     id: '2027-01-05',
     title: 'Drawn finales',
     items: [

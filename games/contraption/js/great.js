@@ -57,11 +57,12 @@ export function mirrorStage(s) {
   if (s.goal) out.goal = { ...s.goal, x: W - s.goal.x - s.goal.w };
   for (const k of ['fixed', 'solution']) if (s[k]) out[k] = s[k].map(mirrorPart);
   if (s.extraItems) out.extraItems = s.extraItems.map((it) => ({ ...it, x: mx(it.x) }));
+  if (s.exitAt != null) out.exitAt = mx(s.exitAt);
   return out;
 }
 
 /** Where the ball leaves a stage: the middle of its exit cup (null for a lamp stage). */
-export const exitX = (s) => (s.goal ? s.goal.x + s.goal.w / 2 : null);
+export const exitX = (s) => (s.goal ? s.goal.x + s.goal.w / 2 : s.exitAt ?? null);
 /** Where the ball comes in: the x of the ball on the way in. */
 export const entryX = (s) => s.items[0].x;
 
@@ -82,7 +83,7 @@ function stage(room, i, s) {
   };
 }
 
-export const ROOMS = [
+const RAW_ROOMS = [
   {
     id: 'floor',
     name: 'The workshop floor',
@@ -106,9 +107,8 @@ export const ROOMS = [
         solution: [{ type: 'ramp', a: [2, 3], b: [10, 5] }],
         lesson: ['Inclined plane', 'A gentle slope keeps the ball moving without letting it fall: it trades height for distance.'],
       },
-      // drawn right to left, so it starts under the first stage's exit
-      // (a new id: the old left-to-right stage was gm-floor-2)
-      mirrorStage({
+      // drawn right to left when linked (a new id: the old left-to-right stage was gm-floor-2)
+      {
         id: 'gm-floor-2r',
         beat: 'develop',
         name: 'Over the wall',
@@ -121,7 +121,7 @@ export const ROOMS = [
         hint: 'Keep the ball high: a ramp from just under the way in, ending a little above the top of the wall, throws it over.',
         solution: [{ type: 'ramp', a: [2, 3], b: [9, 5] }],
         lesson: ['Projectiles', 'Off the end of a ramp the ball flies in an arc. Where the ramp ends sets where the arc starts.'],
-      }),
+      },
       {
         id: 'gm-floor-4',
         beat: 'twist',
@@ -145,15 +145,12 @@ export const ROOMS = [
         danger: [[0, 10.5, 11, 0.5]],
         goal: { x: 12, y: 8.5, w: 3.5, h: 2.5, cup: true },
         parts: { ramp: 3 },
-        stars: { parts: 2, time: 4.6 },
+        stars: { parts: 1, time: 4.6 },
         hint: 'Let the ball drop off the left end of the shelf, then catch it below with a ramp running down to the right, under the shelf.',
-        solution: [
-          { type: 'ramp', a: [5, 2], b: [9, 3] },
-          { type: 'ramp', a: [3, 6], b: [11, 8] },
-        ],
+        solution: [{ type: 'ramp', a: [2, 6], b: [11, 8] }],
         lesson: ['Planning a path', 'The ball can only go down, but down can wind back and forth. Big machines are many small slopes in a row.'],
       },
-    ].map((s, i) => stage('floor', i, s)),
+    ],
   },
   {
     id: 'seesaw',
@@ -162,9 +159,10 @@ export const ROOMS = [
     finale: 'Clang! The gong sounds.',
     icon: 'gong',
     idea: ['lever'],
+    linked: true,
     stages: [
       {
-        id: 'gm-floor-3',
+        id: 'gm2-seesaw-1',
         beat: 'introduce',
         name: 'Catch and tip',
         goalText: 'You cannot build near the top. Catch the falling ball lower down and send it to the cup.',
@@ -178,7 +176,7 @@ export const ROOMS = [
         lesson: ['Levers', 'A lever holds still until something lands on it, then turns on its peg and passes the push along.'],
       },
       {
-        id: 'gm-seesaw-2',
+        id: 'gm2-seesaw-2',
         beat: 'develop',
         name: 'Two tips',
         goalText: 'The cup is too far for one lever. Hand the ball from lever to lever, over the post.',
@@ -196,42 +194,47 @@ export const ROOMS = [
         lesson: ['Hand-offs', 'Each lever only has to reach the next one. Long machines are short moves passed along.'],
       },
       {
-        id: 'gm-seesaw-3',
+        id: 'gm2-seesaw-3',
         beat: 'twist',
         name: 'Turnaround',
-        goalText: 'The cup is back under the way in, and there are no ramps. Make a lever send the ball back.',
+        goalText: 'The cup is back under the way in, and there is nowhere to build where the ball lands.',
         walls: [[0, 11, 16, 1], [0, 6.5, 4.5, 0.5], [12, 3, 0.5, 8]],
         danger: [[5, 10.5, 7, 0.5]],
+        noBuild: [[5, 6, 7, 5]],
         goal: { x: 0.5, y: 8.5, w: 3.5, h: 2.5, cup: true },
-        parts: { lever: 2 },
-        stars: { parts: 1, time: 3 },
-        hint: 'A lever tilted down to the left, where the ball lands, tips it back under the shelf.',
-        solution: [{ type: 'lever', p: [6, 7], angle: -30, l1: 2, l2: 4 }],
+        parts: { lever: 3 },
+        stars: { parts: 2, time: 3.8 },
+        hint: 'Catch the ball high, before the empty patch, and tip it back towards the wall on the left; a second lever there turns it down under the shelf.',
+        solution: [
+          { type: 'lever', p: [6, 4], angle: 15, l1: 2, l2: 4 },
+          { type: 'lever', p: [2, 6], angle: 0, l1: 2, l2: 2 },
+        ],
         lesson: ['Which way it tips', 'A lever sends the ball the way its low end points. Tilt it the other way and the push goes backwards.'],
       },
       {
-        id: 'gm-seesaw-4',
+        id: 'gm2-seesaw-4',
         beat: 'payoff',
         name: 'Cascade',
-        goalText: 'Two seesaws are latched, each with a ball waiting. Set them off.',
+        goalText: 'Two balls hang in the air, waiting for something to rest on. Catch them, then set them all off.',
         walls: [[0, 11, 16, 1], [7.8, 5.9, 0.6, 0.4], [10.8, 8.9, 0.6, 0.4]],
-        danger: [[0, 10.5, 12, 0.5]],
-        fixed: [
-          { id: 's1', type: 'lever', p: [6, 5], angle: 0, l1: 1, l2: 3, latch: true },
-          { id: 's2', type: 'lever', p: [9, 8], angle: 0, l1: 1, l2: 3, latch: true },
-        ],
+        danger: [[0, 10.5, 12, 0.5], [10.8, 8.7, 0.6, 0.2]],
+
         extraItems: [
           { type: 'ball', x: 8.55, y: 4.44, deliver: false },
           { type: 'ball', x: 11.55, y: 7.44, deliver: false },
         ],
         goal: { x: 12.5, y: 8.5, w: 3.4, h: 2.5, cup: true },
-        parts: { lever: 2 },
-        stars: { parts: 1, time: 3.5 },
-        hint: 'A lever just under the way in, tilted down to the right, drops the ball hard onto the first seesaw.',
-        solution: [{ type: 'lever', p: [2, 4], angle: -30, l1: 0.5, l2: 3 }],
+        parts: { lever: 4 },
+        stars: { parts: 3, time: 3.5 },
+        hint: 'A latched lever holds a ball until something lands on it hard. Put one, level and latched, under each waiting ball, then drop your ball onto the first.',
+        solution: [
+          { type: 'lever', p: [6, 5], angle: 0, l1: 1, l2: 3, latch: true },
+          { type: 'lever', p: [9, 8], angle: 0, l1: 1, l2: 3, latch: true },
+          { type: 'lever', p: [2, 4], angle: -30, l1: 0.5, l2: 3 },
+        ],
         lesson: ['Stored energy', 'Each waiting ball held a little stored energy. One small push let it all go: that is a chain reaction.'],
       },
-    ].map((s, i) => stage('seesaw', i, s)),
+    ],
   },
   {
     id: 'belts',
@@ -307,7 +310,7 @@ export const ROOMS = [
         solution: [{ type: 'motor', p: [4, 10], dir: 1 }],
         lesson: ['Machines that lift', 'A long lift is only a belt and a motor. Pushed a little at a time, the ball climbs the whole board.'],
       },
-    ].map((s, i) => stage('belts', i, s)),
+    ],
   },
   {
     id: 'gears',
@@ -394,7 +397,7 @@ export const ROOMS = [
         solution: [{ type: 'gear', p: [13, 4], teeth: 10 }],
         lesson: ['Gear trains', 'Gears in a row pass the turning along, each one the other way. A clock is a train like this, only longer.'],
       },
-    ].map((s, i) => stage('gears', i, s)),
+    ],
   },
   {
     id: 'chains',
@@ -491,7 +494,7 @@ export const ROOMS = [
         solution: [{ type: 'chain', a: [13, 1], b: [9, 3] }],
         lesson: ['Transmission', 'Motor, gear, chain, gear, belt: power can pass through many parts before it does the work.'],
       },
-    ].map((s, i) => stage('chains', i, s)),
+    ],
   },
   {
     id: 'bounce',
@@ -567,7 +570,7 @@ export const ROOMS = [
         solution: [{ type: 'bouncer', a: [2, 6], b: [5, 6] }],
         lesson: ['Chain of bounces', 'Each pad passes the ball on with a little less height. Line them up and they hop it all the way home.'],
       },
-    ].map((s, i) => stage('bounce', i, s)),
+    ],
   },
   {
     id: 'signals',
@@ -662,7 +665,7 @@ export const ROOMS = [
         solution: [{ type: 'wire', a: [9, 8], b: [9, 9] }],
         lesson: ['Chain reaction', 'Each stage switches on the next as the ball arrives. Long machines are built from little handovers like this.'],
       },
-    ].map((s, i) => stage('signals', i, s)),
+    ],
   },
   {
     id: 'logic',
@@ -752,7 +755,7 @@ export const ROOMS = [
         solution: [{ type: 'wire', a: [6, 8], b: [10, 5] }],
         lesson: ['Control', 'One small signal, a whole show. Big machines are mostly logic deciding when the moving parts move.'],
       },
-    ].map((s, i) => stage('logic', i, s)),
+    ],
   },
   {
     id: 'memory',
@@ -833,7 +836,7 @@ export const ROOMS = [
         solution: [{ type: 'wire', a: [4, 1], b: [8, 4] }],
         lesson: ['Remembering to act', 'A flash that is remembered keeps the machine going long after it has passed.'],
       },
-    ].map((s, i) => stage('memory', i, s)),
+    ],
   },
   {
     id: 'grand',
@@ -899,9 +902,32 @@ export const ROOMS = [
         solution: [{ type: 'curve', a: [8, 3], b: [10, 5], bend: -0.5 }],
         lesson: ['The whole machine', 'Ramps, levers, belts, gears, chains, bounces, signals, logic, memory and springs: every Rube Goldberg machine is these, handing on to each other.'],
       },
-    ].map((s, i) => stage('grand', i, s)),
+    ],
   },
 ];
+
+// Put the rooms together. Every stage is written entering at the top
+// left; in a linked room each stage is drawn the other way round whenever
+// the ball arrives from the right, so each exit sits over the next way in,
+// and the last exit of a linked room over the first way in of the next.
+function linkRooms(raw) {
+  let side = 'left';
+  return raw.map((r) => {
+    if (!r.linked) {
+      side = 'left';
+      return { ...r, stages: r.stages.map((d, i) => stage(r.id, i, d)) };
+    }
+    const stages = r.stages.map((d, i) => {
+      const s = stage(r.id, i, side === 'right' ? mirrorStage(d) : d);
+      const x = exitX(s);
+      side = x == null || x > W / 2 ? 'right' : 'left';
+      return s;
+    });
+    return { ...r, stages };
+  });
+}
+
+export const ROOMS = linkRooms(RAW_ROOMS);
 
 // Rooms still being built: checked by the tests, not shown in the game.
 export const DRAFT_ROOMS = [];

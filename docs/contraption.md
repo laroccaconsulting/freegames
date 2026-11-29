@@ -903,3 +903,35 @@ If this reads as one machine in play, rooms 2–10 follow: re-lay their
 stages to zig-zag, re-verify each, give the lamp rooms a real exit (the
 logic decides when a trapdoor or gate lets the ball through), and chain
 the last exit of each room into the first entry of the next.
+### 15.2 Harder, and linked all the way (rooms 2–10)
+
+Play-testing found the Great Machine too easy: almost every stage was one
+or two parts added to a machine already built, goals named the answer,
+and difficulty reset to one part in every room. The research behind §16
+was misapplied: "keep early play easy" (Lomas) is about the first minutes,
+not every room, and a curve that never rises loses players (Sarkar and
+Cooper). The fixes, room by room, with each room also linked (§15.1):
+
+- **A rising floor.** The fewest parts an answer needs, by room: the first
+  stage 1,1,2,2,2,2,2,2,2,2; the develop and twist stages
+  1,2,2,3,3,3,3,3,4,4; the finale at least the first stage's. Still a
+  sawtooth (each room starts easier than it ended), around a rising line.
+- **You build the machine.** Parts I had built in are now the player's.
+- **Every part counts.** Take any one part out of the reference answer
+  and it fails (tested), so no stage is solved by a part that does
+  nothing.
+- **Few answers, not hundreds.** `scripts/contraption/stage-lab.mjs`
+  reports, for a stage, empty, reference, whether every part is needed,
+  and single-part answers from a sweep; stages past the first have none.
+- **Goals say what, not how;** the how is in the hint.
+- **Linking is automatic.** Stages are written entering at the top left;
+  in a linked room `linkRooms` mirrors a stage when the ball arrives from
+  the right, and a linked room's last exit feeds the next one's first way
+  in (tested). Rooms not yet rebuilt keep their old boards and ids.
+
+Room 2, The seesaw shop (new ids `gm2-seesaw-*`): Catch and tip (1 lever),
+Two tips (2), Turnaround (2: the ball lands on a no-build patch, so it is
+caught high and turned down under the shelf; the search found only a
+couple of two-lever answers and no single ones), Cascade (3: you set two
+latched seesaws under balls hanging in the air; spikes on the second
+seesaw's stop mean it cannot be skipped).
