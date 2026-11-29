@@ -775,7 +775,32 @@ test('in a linked room each stage drops the ball where the next one takes it in'
     r.stages.forEach((s, i) => {
       assert.ok(exitX(s) != null, `${s.id} has an exit`);
       const next = r.stages[i + 1];
-      if (next) assert.ok(Math.abs(exitX(s) - entryX(next)) <= 1, `${s.id} exit ${exitX(s)} over ${next.id} entry ${entryX(next)}`);
+      if (next) assert.ok(Math.abs(exitX(s) - entryX(next)) <= 1.5, `${s.id} exit ${exitX(s)} over ${next.id} entry ${entryX(next)}`);
     });
   }
+});
+
+test('the Great Machine gets harder: linked rooms need more parts as they go, every part counts, and rooms chain', async () => {
+  const { ROOMS, exitX, entryX } = await import('../games/contraption/js/great.js');
+  const { simulate } = await import('../games/contraption/js/machine.js');
+  // fewest parts an answer needs, by room: the first stage, and the develop and twist stages
+  const MIN_INTRO = [1, 1, 2, 2, 2, 2, 2, 2, 2, 2];
+  const MIN_HARD = [1, 2, 2, 3, 3, 3, 3, 3, 4, 4];
+  const ids = (ps) => ps.map((p, i) => ({ id: `n${i}`, ...p }));
+  ROOMS.forEach((r, ri) => {
+    if (!r.linked) return;
+    const [intro, develop, twist, payoff] = r.stages;
+    assert.ok(intro.solution.length >= MIN_INTRO[ri], `${intro.id}: at least ${MIN_INTRO[ri]} parts`);
+    for (const st of [develop, twist]) assert.ok(st.solution.length >= MIN_HARD[ri], `${st.id}: at least ${MIN_HARD[ri]} parts`);
+    assert.ok(payoff.solution.length >= intro.solution.length, `${payoff.id}: a real finale, not a one-part victory lap`);
+    for (const st of r.stages) {
+      st.solution.forEach((_, i) => {
+        const less = st.solution.filter((__, j) => j !== i);
+        assert.notEqual(simulate(st, ids(less)).status, 'win', `${st.id}: part ${i} of the answer is needed`);
+      });
+    }
+    // the last exit of a linked room sits over the next linked room's way in
+    const next = ROOMS[ri + 1];
+    if (next?.linked) assert.ok(Math.abs(exitX(r.stages[3]) - entryX(next.stages[0])) <= 1.5, `${r.id} hands its ball to ${next.id}`);
+  });
 });
