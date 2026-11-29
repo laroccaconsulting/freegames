@@ -977,3 +977,9 @@ exit (`exitAt`), with a beam there seeing it home (on from about 1.8 s);
 the logic sits up top, clear of the chute. Upside down (2: both wires),
 Heartbeat (4), Blink when home (4), Light show (3: the clock's loop and
 the start wire).
+Room 9, The memory room (`gm2-memory-*`): the same chute and far pocket
+as room 8. Remember (3: toggle and two wires to a fixed lamp), Set and
+reset (4: toggle, set, clear and lamp wires), Lights out (5: toggle,
+NAND, three wires; no beam in the pocket, so the home signal cannot be
+inverted instead), Night shift (3: toggle and two wires; the time limit is
+5 s, since a plain pulse wire also gets there, at 6.3 s).
