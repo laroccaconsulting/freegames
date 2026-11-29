@@ -21,6 +21,7 @@
 // site/achievements.js for the games list.
 
 import { el, openDialog, toast } from './ui.js';
+import { icon } from './icons.js';
 
 export const KEY = 'freegames:achievements';
 
@@ -86,7 +87,7 @@ export function makeAchievements(slug, defs, { button = true } = {}) {
     queueMicrotask(() => {
       const titles = pending;
       pending = [];
-      toast(`🏆 ${titles.length > 1 ? `${titles.length} achievements: ` : ''}${titles.join(', ')}`, { duration: 3400, action: { label: 'View', onClick: () => api.open() } });
+      toast(el('span', { class: 'ach-toast' }, icon('trophy', { size: 16 }), `${titles.length > 1 ? `${titles.length} achievements: ` : ''}${titles.join(', ')}`), { duration: 3400, action: { label: 'View', onClick: () => api.open() } });
       try {
         navigator.vibrate?.([20, 40, 20]);
       } catch {
@@ -126,7 +127,7 @@ export function makeAchievements(slug, defs, { button = true } = {}) {
         return el(
           'li',
           { class: `ach-item${when ? ' got' : ''}` },
-          el('span', { class: 'ach-medal', 'aria-hidden': 'true' }, when ? '🏆' : hidden ? '?' : '🔒'),
+          el('span', { class: 'ach-medal', 'aria-hidden': 'true' }, when ? icon('trophy', { size: 22 }) : hidden ? '?' : icon('lock', { size: 20 })),
           el(
             'span',
             { class: 'ach-text' },

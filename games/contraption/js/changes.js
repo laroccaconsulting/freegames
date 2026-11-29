@@ -2,6 +2,15 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-05',
+    title: 'Drawn finales',
+    items: [
+      'Each room of the Great Machine now ends with a drawing in ink: a bell that swings, a gong that shudders, a fan that spins, a flag that runs up its pole and more.',
+      'Before a room is built, its finale shows faintly, so you can see what you are working towards.',
+      'Achievements use a drawn trophy and lock instead of colour emoji.',
+    ],
+  },
+  {
     id: '2027-01-04',
     title: 'Room 1 is one machine',
     items: [

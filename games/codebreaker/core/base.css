@@ -794,6 +794,17 @@ dialog.closing::backdrop {
 .ach-item.got .ach-medal {
   filter: none;
 }
+.ach-medal .icon {
+  display: block;
+}
+.ach-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ach-toast .icon {
+  flex: none;
+}
 .ach-text {
   display: grid;
   gap: 2px;
