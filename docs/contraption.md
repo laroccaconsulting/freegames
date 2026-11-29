@@ -982,4 +982,11 @@ as room 8. Remember (3: toggle and two wires to a fixed lamp), Set and
 reset (4: toggle, set, clear and lamp wires), Lights out (5: toggle,
 NAND, three wires; no beam in the pocket, so the home signal cannot be
 inverted instead), Night shift (3: toggle and two wires; the time limit is
-5 s, since a plain pulse wire also gets there, at 6.3 s).
+5 s, since a plain pulse wire also gets there, at 6.3 s).Room 10, The grand finale (`gm2-grand-*`): a pit with a spiked floor and
+the cup over a wall on the far side. Spring and catch (2: a delayed spring
+and a curve; no building in the top corner, where a sideways spring could
+blast the ball straight over), Signal spring (4: beam, wire, spring and
+curve; the spring has no delay, so it must be triggered), Grand lift (5:
+cleated lift, two gears, chain and curve; no-build patches around the
+ball's fall stop a single curve from flicking it under the wall), Curtain
+call (2: the beam and wire are fixed, you place the spring and curve).
