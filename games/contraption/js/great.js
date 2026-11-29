@@ -33,7 +33,40 @@ const CLOCK = [
   { id: 'f2', type: 'wire', a: [10, 8], b: [10, 5] },
 ];
 
+// A stage drawn the other way round (it enters at the top right and the
+// ball runs right to left), so exits and entries can zig-zag down a room
+// like a marble run: each stage's exit sits over the next one's way in.
+const mx = (x) => W - x;
+const mpt = (q) => [mx(q[0]), q[1]];
+const mrect = ([x, y, w, h]) => [W - x - w, y, w, h];
+function mirrorPart(p) {
+  const q = { ...p };
+  if (p.p) q.p = mpt(p.p);
+  if (p.a) q.a = mpt(p.a);
+  if (p.b) q.b = mpt(p.b);
+  if (p.type === 'curve') [q.a, q.b] = [q.b, q.a];
+  if (p.type === 'lever') [q.angle, q.l1, q.l2] = [-(p.angle || 0), p.l2, p.l1];
+  if (p.type === 'motor') q.dir = -(p.dir || 1);
+  if (p.type === 'spring') q.dir = { 0: 180, 180: 0 }[p.dir] ?? p.dir;
+  if (p.type === 'trapdoor') q.side = -(p.side ?? 1);
+  return q;
+}
+export function mirrorStage(s) {
+  const out = { ...s, enter: 'right' };
+  for (const k of ['walls', 'danger', 'noBuild']) if (s[k]) out[k] = s[k].map(mrect);
+  if (s.goal) out.goal = { ...s.goal, x: W - s.goal.x - s.goal.w };
+  for (const k of ['fixed', 'solution']) if (s[k]) out[k] = s[k].map(mirrorPart);
+  if (s.extraItems) out.extraItems = s.extraItems.map((it) => ({ ...it, x: mx(it.x) }));
+  return out;
+}
+
+/** Where the ball leaves a stage: the middle of its exit cup (null for a lamp stage). */
+export const exitX = (s) => (s.goal ? s.goal.x + s.goal.w / 2 : null);
+/** Where the ball comes in: the x of the ball on the way in. */
+export const entryX = (s) => s.items[0].x;
+
 function stage(room, i, s) {
+  const right = s.enter === 'right';
   return {
     id: s.id,
     chapter: -1,
@@ -43,9 +76,9 @@ function stage(room, i, s) {
     h: H,
     timeLimit: 12,
     walls: [[0, 11, 16, 1]],
-    items: [BALL, ...(s.extraItems || [])],
+    items: [right ? { ...BALL, x: mx(BALL.x) } : BALL, ...(s.extraItems || [])],
     ...s,
-    fixed: [ENTRY, ...(s.fixed || [])],
+    fixed: [right ? mirrorPart(ENTRY) : ENTRY, ...(s.fixed || [])],
   };
 }
 
@@ -55,6 +88,8 @@ export const ROOMS = [
     name: 'The workshop floor',
     blurb: 'Ramps: get the ball down to the bell.',
     finale: 'Ding! The bell rings.',
+    // linked: each exit sits over the next stage's way in, one ball all the way down
+    linked: true,
     icon: '🔔',
     idea: ['ramp'],
     stages: [
@@ -71,8 +106,10 @@ export const ROOMS = [
         solution: [{ type: 'ramp', a: [2, 3], b: [10, 5] }],
         lesson: ['Inclined plane', 'A gentle slope keeps the ball moving without letting it fall: it trades height for distance.'],
       },
-      {
-        id: 'gm-floor-2',
+      // drawn right to left, so it starts under the first stage's exit
+      // (a new id: the old left-to-right stage was gm-floor-2)
+      mirrorStage({
+        id: 'gm-floor-2r',
         beat: 'develop',
         name: 'Over the wall',
         goalText: 'Clear the wall and land in the exit cup.',
@@ -84,7 +121,7 @@ export const ROOMS = [
         hint: 'Keep the ball high: a ramp from just under the way in, ending a little above the top of the wall, throws it over.',
         solution: [{ type: 'ramp', a: [2, 3], b: [9, 5] }],
         lesson: ['Projectiles', 'Off the end of a ramp the ball flies in an arc. Where the ramp ends sets where the arc starts.'],
-      },
+      }),
       {
         id: 'gm-floor-4',
         beat: 'twist',

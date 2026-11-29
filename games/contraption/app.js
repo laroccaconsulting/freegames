@@ -18,7 +18,7 @@ import { LESSONS } from './js/lessons.js';
 import { compare, who, numbers } from './js/challenge.js';
 import { repairJob, dayKey, streak } from './js/repair.js';
 import { PROLOGUE } from './js/prologue.js';
-import { ROOMS, nextStage, roomOf } from './js/great.js';
+import { ROOMS, nextStage, roomOf, exitX, entryX } from './js/great.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
 import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, simulate, key, moverMotion, gearR } from './js/machine.js';
@@ -1117,7 +1117,8 @@ function stageCanvas(s, w) {
   const h = Math.round((w * s.h) / s.w);
   const c = el('canvas', { class: 'stage-canvas', width: w * 2, height: h * 2, 'aria-hidden': 'true' });
   c.style.aspectRatio = `${s.w} / ${s.h}`;
-  c.paint = (run = null) => {
+  // noBall: draw the stage waiting for its ball, which has not come down the pipe yet (or has gone on)
+  c.paint = (run = null, noBall = false) => {
     const v = new View(c);
     v.dpr = 2;
     v.w = w;
@@ -1125,12 +1126,50 @@ function stageCanvas(s, w) {
     v.fit(s.w, s.h, { x: 0, y: 0, w, h }, 2);
     const ps = (installed(s) || []).map((p, i) => ({ id: `i${i}`, ...p }));
     try {
-      drawScene(v, pal(), s, ps, run ? { mode: 'run', run, layout: c.layout || (c.layout = machineLayout([...(s.fixed || []), ...ps])), pegs: false, paths: run.paths } : { mode: 'build', pegs: false });
+      drawScene(v, pal(), noBall && !run ? { ...s, items: s.items.slice(1) } : s, ps, run ? { mode: 'run', run, layout: c.layout || (c.layout = machineLayout([...(s.fixed || []), ...ps])), pegs: false, paths: run.paths } : { mode: 'build', pegs: false });
     } catch {
       /* a drawing is a nicety */
     }
   };
   return c;
+}
+
+// A pipe from where the ball leaves one stage to where it comes into the
+// next (or to the room's finale), drawn as a tube, with a ball that runs
+// down it when the machine hands over.
+const SVGNS = 'http://www.w3.org/2000/svg';
+function pipeEl(fromX, toX, w, end = false) {
+  const h = end ? 22 : 34;
+  const svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('class', `pipe-svg ${end ? 'end' : ''}`);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const x0 = (fromX / 16) * w;
+  const x1 = (toX / 16) * w;
+  const d = `M ${x0} 0 C ${x0} ${h * 0.55}, ${x1} ${h * 0.45}, ${x1} ${h}`;
+  for (const [cls, width] of [['pipe-wall', 13], ['pipe-bore', 8]]) {
+    const path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', cls);
+    path.setAttribute('stroke-width', width);
+    svg.append(path);
+  }
+  const ball = document.createElementNS(SVGNS, 'circle');
+  ball.setAttribute('r', 4.5);
+  ball.setAttribute('class', 'pipe-ball');
+  const move = document.createElementNS(SVGNS, 'animateMotion');
+  move.setAttribute('dur', '0.38s');
+  move.setAttribute('begin', 'indefinite');
+  move.setAttribute('fill', 'freeze');
+  move.setAttribute('path', d);
+  ball.append(move);
+  svg.append(ball);
+  svg.flow = () => {
+    ball.style.opacity = 1;
+    move.beginElement?.();
+    setTimeout(() => (ball.style.opacity = 0), 420);
+  };
+  return svg;
 }
 
 function renderGreat() {
@@ -1158,15 +1197,25 @@ function renderGreat() {
         card.canvas = c;
         return card;
       });
+      // each stage's exit sits over the next one's way in: the pipes join them
       const col = [];
+      const pipes = [];
+      const at = (x) => (x == null ? 8 : x);
       cards.forEach((card, i) => {
-        if (i) col.push(el('div', { class: 'pipe', 'aria-hidden': 'true' }));
+        if (i) {
+          const pipe = pipeEl(at(exitX(r.stages[i - 1])), at(entryX(r.stages[i])), w);
+          pipes.push(pipe);
+          col.push(pipe);
+        }
         col.push(card);
       });
+      const endPipe = pipeEl(at(exitX(r.stages[r.stages.length - 1])), 8, w, true);
+      pipes.push(endPipe);
       const done = roomDone(r);
       const runBtn = el('button', { class: `btn ${done ? 'btn-primary' : ''} btn-wide`, disabled: !done, onclick: () => runRoom(r) }, done ? 'Run the room' : `Build all ${r.stages.length} stages to run the room`);
-      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, `${ri + 1} · ${r.name}`), el('p', {}, roomOpen ? r.blurb : `${r.blurb} Opens when ${ROOMS[ri - 1].name} is finished.`)), ...col, el('div', { class: 'pipe end', 'aria-hidden': 'true' }), el('div', { class: 'room-end', id: `finale-${r.id}` }, done ? r.icon : ''), runBtn);
+      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, `${ri + 1} · ${r.name}`), el('p', {}, roomOpen ? r.blurb : `${r.blurb} Opens when ${ROOMS[ri - 1].name} is finished.`)), ...col, endPipe, el('div', { class: 'room-end', id: `finale-${r.id}` }, done ? r.icon : ''), runBtn);
       room.cards = cards;
+      room.pipes = pipes;
       r.el = room;
       return room;
     }),
@@ -1181,6 +1230,8 @@ function runRoom(r, after = []) {
   if (!r.el) renderGreat();
   roomRun = { room: r, after, i: -1, run: null, acc: 0, last: performance.now() };
   $(`finale-${r.id}`).textContent = '';
+  // one ball: every stage waits empty until the ball comes down to it
+  for (const card of r.el.cards) card.canvas.paint(null, true);
   nextRoomStage();
   requestAnimationFrame(roomFrame);
 }
@@ -1218,7 +1269,14 @@ function roomFrame(now) {
         roomRun = null;
         return;
       }
-      setTimeout(() => roomRun === rr && nextRoomStage(), 350);
+      // the ball drops out of the exit and down the pipe to the next stage
+      const i = rr.i;
+      setTimeout(() => {
+        if (roomRun !== rr) return;
+        rr.room.el.cards[i].canvas.paint(null, true);
+        rr.room.el.pipes[i]?.flow();
+        setTimeout(() => roomRun === rr && nextRoomStage(), 400);
+      }, 250);
     }
   }
   if (roomRun === rr && rr.i < rr.room.stages.length) requestAnimationFrame(roomFrame);

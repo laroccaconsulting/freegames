@@ -875,3 +875,29 @@ rooms from top to bottom; finishing it earns the achievement The Great
 Machine.
 
 Phase 4 is done: ten rooms, forty stages.
+
+### 15.1 One machine, not forty puzzles (room 1 first)
+
+Play-testing found the rooms did not fit together: every stage had its own
+ball at the top left, exits did not line up with entries, the pipes were
+decoration, and the lamp rooms had no exit at all. Room 1 is the trial of
+the fix (`linked: true`):
+
+- **Exit over entry.** Stages zig-zag down the room like a marble run:
+  `mirrorStage` draws a stage right to left (entry ramp, walls, goal, parts
+  and reference all mirrored), so each exit cup sits within a cell of the
+  next stage's way in. Over the wall is mirrored, under a new id
+  (`gm-floor-2r`; its old installs do not fit the new board), and still
+  has 89 one-ramp answers. A test checks every linked room.
+- **Pipes where the ball goes.** Each pipe is a tube drawn from the exit
+  cup above to the way in below (`exitX`, `entryX`), and the last one runs
+  to the room's finale.
+- **One ball.** Running the room, every stage waits empty; when a stage
+  delivers, its ball drops out of the cup, runs down the pipe, and only
+  then appears at the next stage's way in. Each stage still starts the
+  same way, so puzzles stay fair and the run is the same every time.
+
+If this reads as one machine in play, rooms 2–10 follow: re-lay their
+stages to zig-zag, re-verify each, give the lamp rooms a real exit (the
+logic decides when a trapdoor or gate lets the ball through), and chain
+the last exit of each room into the first entry of the next.

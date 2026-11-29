@@ -2,6 +2,15 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-04',
+    title: 'Room 1 is one machine',
+    items: [
+      'The workshop floor now zig-zags like a marble run: each stage drops the ball out of its exit, down a pipe, into the next one\'s way in.',
+      'Run the room and watch one ball go all the way down.',
+      'Over the wall now runs right to left. If you had built it, build it again (it is a new board).',
+    ],
+  },
+  {
     id: '2027-01-03',
     title: 'The Great Machine is complete',
     items: [
