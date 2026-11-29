@@ -2,6 +2,11 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-11',
+    title: 'The signal box, rebuilt',
+    items: ['Room 7 joins the machine. You place the sensors, belts and plates yourself; the trapdoor pocket is at the far end now.'],
+  },
+  {
     id: '2027-01-10',
     title: 'The bounce house, rebuilt',
     items: [
