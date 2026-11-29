@@ -766,3 +766,16 @@ test('Great Machine rooms follow the difficulty rules in docs/contraption.md sec
     assert.equal(simulate(s, s.solution.map((p, i) => ({ id: `r${i}`, ...p }))).status, 'win', `${s.id}: reference delivers`);
   }
 });
+
+test('in a linked room each stage drops the ball where the next one takes it in', async () => {
+  const { ROOMS, exitX, entryX } = await import('../games/contraption/js/great.js');
+  const linked = ROOMS.filter((r) => r.linked);
+  assert.ok(linked.length >= 1);
+  for (const r of linked) {
+    r.stages.forEach((s, i) => {
+      assert.ok(exitX(s) != null, `${s.id} has an exit`);
+      const next = r.stages[i + 1];
+      if (next) assert.ok(Math.abs(exitX(s) - entryX(next)) <= 1, `${s.id} exit ${exitX(s)} over ${next.id} entry ${entryX(next)}`);
+    });
+  }
+});

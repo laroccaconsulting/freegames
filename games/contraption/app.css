@@ -1104,6 +1104,30 @@ dialog select {
   height: auto;
   border-radius: 6px;
 }
+.pipe-svg {
+  display: block;
+  width: calc(100% - 24px);
+  height: 34px;
+  margin: 0 12px;
+  overflow: visible;
+}
+.pipe-svg.end {
+  height: 22px;
+}
+.pipe-wall {
+  fill: none;
+  stroke: var(--border);
+}
+.pipe-bore {
+  fill: none;
+  stroke: var(--bg);
+}
+.pipe-ball {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 2;
+  opacity: 0;
+}
 .pipe {
   width: 16px;
   height: 26px;
