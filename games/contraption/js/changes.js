@@ -2,6 +2,11 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-14',
+    title: 'The grand finale, rebuilt',
+    items: ['Room 10 joins the machine, so the ball now runs from the first room to the last. You build the springs, the catch and the whole lift yourself. Run the whole machine from the top of the Great Machine.'],
+  },
+  {
     id: '2027-01-13',
     title: 'The memory room, rebuilt',
     items: ['Room 9 joins the machine. You place the toggles yourself now, and Night shift has a tighter clock: the belt has to run from the first flash.'],
