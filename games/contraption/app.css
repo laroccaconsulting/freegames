@@ -1140,23 +1140,90 @@ dialog select {
   height: 18px;
 }
 .room-end {
-  text-align: center;
-  font-size: 2.2rem;
-  min-height: 2.6rem;
-  margin-bottom: 8px;
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 10px;
+  color: var(--text-muted);
+  opacity: 0.35;
 }
-.room-end.ring {
-  animation: ring 0.9s ease-in-out 2;
+.room-end svg {
+  width: 72px;
+  height: 72px;
+  overflow: visible;
 }
-@keyframes ring {
+/* built: the finale in full ink, ready to go */
+.room-end.built {
+  color: var(--text);
+  opacity: 1;
+}
+.room-end .move {
+  transform-box: view-box;
+}
+.room-end.ring .swing {
+  transform-origin: 32px 6px;
+  animation: fin-swing 0.9s ease-in-out 2;
+}
+.room-end.ring .shake {
+  transform-origin: 32px 32px;
+  animation: fin-shake 0.12s linear 8;
+}
+.room-end.ring .spin {
+  transform-origin: 32px 26px;
+  animation: fin-spin 0.5s linear 4;
+}
+.room-end.ring .tick {
+  transform-origin: 32px 34px;
+  animation: fin-spin 1.6s steps(12) 1;
+}
+.room-end.ring .raise {
+  animation: fin-raise 1.4s ease-out 1 both;
+}
+.room-end.ring .pop {
+  animation: fin-pop 0.7s cubic-bezier(0.3, 1.8, 0.6, 1) 1 both;
+}
+.room-end.ring .flash,
+.room-end.ring .blink {
+  animation: fin-blink 0.3s steps(1) 6;
+}
+.room-end.ring .glow {
+  animation: fin-glow 0.8s ease-in-out 3;
+}
+.room-end.ring .pop-burst {
+  transform-origin: 32px 32px;
+  animation: fin-burst 0.8s cubic-bezier(0.2, 1.6, 0.5, 1) 1 both;
+}
+@keyframes fin-swing {
   0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-18deg); }
-  40% { transform: rotate(14deg); }
-  60% { transform: rotate(-9deg); }
-  80% { transform: rotate(5deg); }
+  25% { transform: rotate(-20deg); }
+  75% { transform: rotate(16deg); }
+}
+@keyframes fin-shake {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+@keyframes fin-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes fin-raise {
+  from { transform: translateY(36px); }
+  to { transform: translateY(0); }
+}
+@keyframes fin-pop {
+  from { transform: translateY(26px) scale(0.6); }
+  to { transform: translateY(0) scale(1); }
+}
+@keyframes fin-blink {
+  50% { opacity: 0; }
+}
+@keyframes fin-glow {
+  50% { opacity: 0.2; }
+}
+@keyframes fin-burst {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .room-end.ring { animation: none; }
+  .room-end.ring .move { animation: none; }
 }
 
 .great-top {
@@ -1164,4 +1231,11 @@ dialog select {
 }
 .great-top p {
   margin: 0;
+}
+
+/* ink only: the toast's action link in the toast's own colour, underlined */
+.toast-action {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

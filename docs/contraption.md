@@ -718,7 +718,9 @@ Phases (each shipped on its own):
    chapter teaches a part the player has not met. Play-test before going on.
 4. ✅ Rooms 2–10 (each opening when the last is finished, built to §16);
    each stage names the Levels chapter for parts the player has not met.
-   Still to do: flair scoring, and drawn finales in place of emoji.
+   Still to do: flair scoring. Room finales are ink drawings
+   (`js/finales.js`) with one moving part each, animated when the room
+   finishes; faint until the room is built.
 5. Education depth: failure explanations, signal probes, stepping-stone
    Memory lessons, "Try this" experiments on Gallery machines.
 

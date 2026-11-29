@@ -19,6 +19,7 @@ import { compare, who, numbers } from './js/challenge.js';
 import { repairJob, dayKey, streak } from './js/repair.js';
 import { PROLOGUE } from './js/prologue.js';
 import { ROOMS, nextStage, roomOf, exitX, entryX } from './js/great.js';
+import { finaleSvg } from './js/finales.js';
 import { DT as _DT, ENGINE } from './js/physics.js';
 import { LEVELS, CHAPTERS, levelById, SANDBOX, ALL_PARTS_SANDBOX, BENCH, BIG_BENCH } from './js/levels.js';
 import { PARTS, PART_TYPES, PART_INFO, ITEM_INFO, problems, makeRun, simulate, key, moverMotion, gearR } from './js/machine.js';
@@ -1213,7 +1214,7 @@ function renderGreat() {
       pipes.push(endPipe);
       const done = roomDone(r);
       const runBtn = el('button', { class: `btn ${done ? 'btn-primary' : ''} btn-wide`, disabled: !done, onclick: () => runRoom(r) }, done ? 'Run the room' : `Build all ${r.stages.length} stages to run the room`);
-      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, `${ri + 1} · ${r.name}`), el('p', {}, roomOpen ? r.blurb : `${r.blurb} Opens when ${ROOMS[ri - 1].name} is finished.`)), ...col, endPipe, el('div', { class: 'room-end', id: `finale-${r.id}` }, done ? r.icon : ''), runBtn);
+      const room = el('section', { class: 'room' }, el('div', { class: 'room-head' }, el('h3', {}, `${ri + 1} · ${r.name}`), el('p', {}, roomOpen ? r.blurb : `${r.blurb} Opens when ${ROOMS[ri - 1].name} is finished.`)), ...col, endPipe, el('div', { class: `room-end ${done ? 'built' : ''}`, id: `finale-${r.id}`, html: finaleSvg(r.icon), 'aria-label': r.finale }), runBtn);
       room.cards = cards;
       room.pipes = pipes;
       r.el = room;
@@ -1229,7 +1230,7 @@ function renderGreat() {
 function runRoom(r, after = []) {
   if (!r.el) renderGreat();
   roomRun = { room: r, after, i: -1, run: null, acc: 0, last: performance.now() };
-  $(`finale-${r.id}`).textContent = '';
+  $(`finale-${r.id}`).classList.remove('ring', 'built');
   // one ball: every stage waits empty until the ball comes down to it
   for (const card of r.el.cards) card.canvas.paint(null, true);
   nextRoomStage();
@@ -1287,7 +1288,7 @@ function finishRoom() {
   const after = roomRun.after || [];
   roomRun = null;
   const end = $(`finale-${r.id}`);
-  end.textContent = r.icon;
+  end.classList.add('built');
   end.classList.remove('ring');
   void end.offsetWidth;
   end.classList.add('ring');

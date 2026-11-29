@@ -90,7 +90,7 @@ export const ROOMS = [
     finale: 'Ding! The bell rings.',
     // linked: each exit sits over the next stage's way in, one ball all the way down
     linked: true,
-    icon: '🔔',
+    icon: 'bell',
     idea: ['ramp'],
     stages: [
       {
@@ -160,7 +160,7 @@ export const ROOMS = [
     name: 'The seesaw shop',
     blurb: 'Levers: catch, tip and throw.',
     finale: 'Clang! The gong sounds.',
-    icon: '🥁',
+    icon: 'gong',
     idea: ['lever'],
     stages: [
       {
@@ -238,7 +238,7 @@ export const ROOMS = [
     name: 'The conveyor line',
     blurb: 'Belts and motors: carry, lift and run backwards.',
     finale: 'Whirr! The fan spins.',
-    icon: '🌀',
+    icon: 'fan',
     idea: ['conveyor', 'motor'],
     stages: [
       {
@@ -314,7 +314,7 @@ export const ROOMS = [
     name: 'The gear room',
     blurb: 'Gears: drive from afar, speed up, keep direction.',
     finale: 'Tick, tick, tick: the clock starts.',
-    icon: '⏰',
+    icon: 'clock',
     idea: ['gear'],
     stages: [
       {
@@ -401,7 +401,7 @@ export const ROOMS = [
     name: 'The chain shop',
     blurb: 'Chains: send the turning a long way, the same way round.',
     finale: 'Rattle! The chain pulls the flag up.',
-    icon: '🚩',
+    icon: 'flag',
     idea: ['chain'],
     stages: [
       {
@@ -498,7 +498,7 @@ export const ROOMS = [
     name: 'The bounce house',
     blurb: 'Bouncers: turn a fall into a throw.',
     finale: 'Boing! The jack-in-the-box pops.',
-    icon: '🎁',
+    icon: 'jack',
     idea: ['bouncer'],
     stages: [
       {
@@ -574,7 +574,7 @@ export const ROOMS = [
     name: 'The signal box',
     blurb: 'Sensors and wires: the machine reacts to the ball.',
     finale: 'Beep beep! The lights flash.',
-    icon: '🚨',
+    icon: 'beacon',
     idea: ['wire', 'beam', 'plate'],
     stages: [
       {
@@ -669,7 +669,7 @@ export const ROOMS = [
     name: 'The logic lab',
     blurb: 'NAND gates: turn signals upside down, and make a clock.',
     finale: 'Blink, blink: the sign lights up.',
-    icon: '💡',
+    icon: 'sign',
     idea: ['nand', 'delay'],
     stages: [
       {
@@ -759,7 +759,7 @@ export const ROOMS = [
     name: 'The memory room',
     blurb: 'Toggles: remember a moment, and put it to work.',
     finale: 'Hush. The night light stays on.',
-    icon: '🌙',
+    icon: 'moon',
     idea: ['pixel'],
     stages: [
       {
@@ -840,7 +840,7 @@ export const ROOMS = [
     name: 'The grand hall',
     blurb: 'Curves and springs: the last room, and the big finish.',
     finale: 'Ta-da! The Great Machine is complete.',
-    icon: '🎉',
+    icon: 'burst',
     idea: ['curve', 'spring'],
     stages: [
       {
