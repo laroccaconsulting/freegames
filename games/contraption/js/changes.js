@@ -2,6 +2,11 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-12',
+    title: 'The logic lab, rebuilt',
+    items: ['Room 8 joins the machine: a chute rolls the ball into a pocket at the far end. You wire more of each circuit yourself, and Light show has you build the clock\'s loop.'],
+  },
+  {
     id: '2027-01-11',
     title: 'The signal box, rebuilt',
     items: ['Room 7 joins the machine. You place the sensors, belts and plates yourself; the trapdoor pocket is at the far end now.'],

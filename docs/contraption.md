@@ -971,3 +971,9 @@ Relay (2: the second beam and its wire; its second belt has cleats). A
 "ride back" finale (a waiting belt carrying the ball back left, with a beam
 along the whole ride) was tried and dropped: an unpowered belt is a ramp,
 and every layout that blocked ramp answers also blocked the real one.
+Room 8, The logic lab (`gm2-logic-*`): the lamp stages get an exit. A
+built-in chute rolls the ball into a pocket at the far side, which is the
+exit (`exitAt`), with a beam there seeing it home (on from about 1.8 s);
+the logic sits up top, clear of the chute. Upside down (2: both wires),
+Heartbeat (4), Blink when home (4), Light show (3: the clock's loop and
+the start wire).
