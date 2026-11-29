@@ -947,3 +947,7 @@ column, or an unpowered belt rolls the ball far enough), Same way round
 (3: all three gears), Gear train (3: rebuilt so the cup is at the far
 side; a cleated belt climbing to the right, so it does nothing unless
 driven, and a train of three gears up to a motor in the corner).
+Room 5, The chain shop (`gm2-chains-*`): the player fits the gears the
+chains run on. Long reach (2: motor gear and chain), Two belts (4: two
+gears, two chains), Flip it (3: motor gear, reversing gear, chain), Chain
+lift (3: both gears and the chain).
