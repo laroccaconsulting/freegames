@@ -935,3 +935,9 @@ caught high and turned down under the shelf; the search found only a
 couple of two-lever answers and no single ones), Cascade (3: you set two
 latched seesaws under balls hanging in the air; spikes on the second
 seesaw's stop mean it cannot be skipped).
+Room 3, The conveyor line (`gm2-belts-*`): Carry it (belt and motor, no
+motor set up), Lift (2), Backwards (the cup is up on a ledge under the way
+in, with no building above the cup's height: an unpowered belt is only a
+ramp and cannot lift; the search found 8 answers, each a short cleated belt
+flicking the ball up), Escalator (the player builds the cleated lift and
+its motor; the top ramp was not needed, the lift throws the ball on).

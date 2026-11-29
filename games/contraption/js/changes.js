@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-07',
+    title: 'The conveyor line, rebuilt',
+    items: [
+      'Room 3 joins the machine: the ball drops in from the seesaw shop.',
+      'No motors are set up for you now. Backwards has the cup up on a ledge, and Escalator has you build the whole lift.',
+    ],
+  },
+  {
     id: '2027-01-06',
     title: 'The seesaw shop, rebuilt',
     items: [
