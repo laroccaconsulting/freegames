@@ -961,3 +961,13 @@ and 6), Bounce house (3: the player builds all three pads, and can only
 build in three narrow gaps, made with `onlyBuildIn`; a low roof was tried
 and made it unsolvable). Forcing three bouncers by layout was tried and
 dropped: two well-placed pads always found a way.
+Room 7, The signal box (`gm2-signals-*`): Trapdoor (2: the pocket moved
+to the far end, with a built-in ramp to it; a beam across the pocket,
+wired to the hinge, lets the ball through), Switch it on (3: the belt
+too; the waiting motor stays fixed, since a motor the player places with
+no wire into it simply runs), Hand-off (3: the plate too; the idle belt
+has cleats, or a plate used as a deflector rolled the ball along it),
+Relay (2: the second beam and its wire; its second belt has cleats). A
+"ride back" finale (a waiting belt carrying the ball back left, with a beam
+along the whole ride) was tried and dropped: an unpowered belt is a ramp,
+and every layout that blocked ramp answers also blocked the real one.
