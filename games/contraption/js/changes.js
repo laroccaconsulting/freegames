@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-08',
+    title: 'The gear room, rebuilt',
+    items: [
+      'Room 4 joins the machine, and you place every gear yourself now.',
+      'Gear up has you lay the belt too, and Gear train has you build the whole train up to the motor.',
+    ],
+  },
+  {
     id: '2027-01-07',
     title: 'The conveyor line, rebuilt',
     items: [

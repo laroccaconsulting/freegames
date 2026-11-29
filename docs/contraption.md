@@ -941,3 +941,9 @@ in, with no building above the cup's height: an unpowered belt is only a
 ramp and cannot lift; the search found 8 answers, each a short cleated belt
 flicking the ball up), Escalator (the player builds the cleated lift and
 its motor; the top ramp was not needed, the lift throws the ball on).
+Room 4, The gear room (`gm2-gears-*`): Remote drive (2: both gears),
+Gear up (3: the belt too; no building low on either side of the motor's
+column, or an unpowered belt rolls the ball far enough), Same way round
+(3: all three gears), Gear train (3: rebuilt so the cup is at the far
+side; a cleated belt climbing to the right, so it does nothing unless
+driven, and a train of three gears up to a motor in the corner).
