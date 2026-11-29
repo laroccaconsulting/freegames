@@ -785,7 +785,8 @@ test('the Great Machine gets harder: linked rooms need more parts as they go, ev
   const { simulate } = await import('../games/contraption/js/machine.js');
   // fewest parts an answer needs, by room: the first stage, and the develop and twist stages
   const MIN_INTRO = [1, 1, 2, 2, 2, 2, 2, 2, 2, 2];
-  const MIN_HARD = [1, 2, 2, 3, 3, 3, 3, 3, 4, 4];
+  // bounces are hard by precision, not by part count: few placements win (docs §15.2)
+  const MIN_HARD = [1, 2, 2, 3, 3, 2, 3, 3, 4, 4];
   const ids = (ps) => ps.map((p, i) => ({ id: `n${i}`, ...p }));
   ROOMS.forEach((r, ri) => {
     if (!r.linked) return;

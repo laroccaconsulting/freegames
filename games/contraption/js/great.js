@@ -33,6 +33,29 @@ const CLOCK = [
   { id: 'f2', type: 'wire', a: [10, 8], b: [10, 5] },
 ];
 
+// Build only in these windows [x, y, w, h]: everything else, row by row,
+// becomes no-build (for stages whose puzzle is where, not what).
+function onlyBuildIn(windows, top = 1, bottom = 10.5) {
+  const out = [];
+  for (let y = top; y < bottom; y += 0.5) {
+    const cut = windows.filter(([, wy, , wh]) => y + 0.5 > wy && y < wy + wh).map(([wx, , ww]) => [wx, wx + ww]).sort((a, b) => a[0] - b[0]);
+    let x = 0;
+    for (const [a, b] of cut) {
+      if (a > x) out.push([x, y, a - x, 0.5]);
+      x = Math.max(x, b);
+    }
+    if (x < W) out.push([x, y, W - x, 0.5]);
+  }
+  // merge strips that line up vertically, so the board shows a few blocks
+  const merged = [];
+  for (const r of out) {
+    const m = merged.find((q) => q[0] === r[0] && q[2] === r[2] && Math.abs(q[1] + q[3] - r[1]) < 1e-9);
+    if (m) m[3] += r[3];
+    else merged.push([...r]);
+  }
+  return merged;
+}
+
 // A stage drawn the other way round (it enters at the top right and the
 // ball runs right to left), so exits and entries can zig-zag down a room
 // like a marble run: each stage's exit sits over the next one's way in.
@@ -516,44 +539,30 @@ const RAW_ROOMS = [
     finale: 'Boing! The jack-in-the-box pops.',
     icon: 'jack',
     idea: ['bouncer'],
+    linked: true,
     stages: [
       {
-        id: 'gm-bounce-1',
+        id: 'gm2-bounce-1',
         beat: 'introduce',
-        name: 'Spring',
-        goalText: 'You cannot build up high. Bounce the ball over the low wall.',
-        walls: [[0, 11, 16, 1], [8, 7, 1, 4]],
-        noBuild: [[3, 0, 13, 5]],
-        danger: [[0, 10.5, 8, 0.5]],
-        goal: { x: 10.5, y: 8.5, w: 4.5, h: 2.5, cup: true },
-        parts: { bouncer: 2 },
-        stars: { parts: 1, time: 2.6 },
-        hint: 'A bouncer just under the way in, tilted a little down to the right, flips the ball up and over.',
-        solution: [{ type: 'bouncer', a: [2, 5], b: [5, 6] }],
-        lesson: ['Elastic collisions', 'A bouncer gives back most of the speed the ball brings: a fall becomes a throw.'],
-      },
-      {
-        id: 'gm-bounce-2',
-        beat: 'develop',
         name: 'Double bounce',
-        goalText: 'The cup is under a roof, behind a post. It takes two bounces.',
+        goalText: 'The cup is under a roof, behind a post.',
         walls: [[0, 11, 16, 1], [9, 6.5, 7, 0.5], [6, 7, 0.5, 4]],
         danger: [[0, 10.5, 6, 0.5]],
-        goal: { x: 10.5, y: 8.5, w: 4.5, h: 2.5, cup: true },
+        goal: { x: 11, y: 8.5, w: 4.5, h: 2.5, cup: true },
         parts: { bouncer: 3 },
         stars: { parts: 2, time: 2.8 },
-        hint: 'One bouncer high up sends the ball over the post; a second, low on the other side, sends it under the roof.',
+        hint: 'A bouncer gives back most of the speed the ball brings. One high up sends it over the post; a second, low on the other side, sends it in under the roof.',
         solution: [
           { type: 'bouncer', a: [3, 4], b: [4, 4] },
           { type: 'bouncer', a: [10, 9], b: [8, 8] },
         ],
-        lesson: ['Angle in, angle out', 'A ball leaves a pad at the angle it arrived. Tilt the pad to aim the next leg.'],
+        lesson: ['Elastic collisions', 'A bouncer gives back most of the speed the ball brings: a fall becomes a throw, aimed by the tilt of the pad.'],
       },
       {
-        id: 'gm-bounce-3',
-        beat: 'twist',
+        id: 'gm2-bounce-2',
+        beat: 'develop',
         name: 'Up and over',
-        goalText: 'The cup is up on a shelf, higher than where the ball lands. Bounce it up there.',
+        goalText: 'The cup is up on a shelf, higher than where the ball lands.',
         walls: [[0, 11, 16, 1], [11, 7, 5, 4]],
         danger: [[0, 10.5, 11, 0.5]],
         goal: { x: 11.6, y: 5.2, w: 3.8, h: 1.8, cup: true },
@@ -567,20 +576,39 @@ const RAW_ROOMS = [
         lesson: ['Energy kept', 'A ball can never bounce higher than it fell from, but a good bounce keeps most of the height, enough to climb a shelf.'],
       },
       {
-        id: 'gm-bounce-4',
+        id: 'gm2-bounce-3',
+        beat: 'twist',
+        name: 'The pit',
+        goalText: 'The cup is up on the shelf again, and the ball falls into a pit you cannot build in.',
+        walls: [[0, 11, 16, 1], [11, 7, 5, 4]],
+        danger: [[0, 10.5, 11, 0.5]],
+        noBuild: [[2.5, 6, 5, 5]],
+        goal: { x: 11.6, y: 5.2, w: 3.8, h: 1.8, cup: true },
+        parts: { bouncer: 3, ramp: 2 },
+        stars: { parts: 2, time: 3 },
+        hint: 'Catch the ball before the pit with a ramp, and let it run onto a bouncer that throws it up to the shelf.',
+        solution: [
+          { type: 'ramp', a: [3, 3], b: [6, 5] },
+          { type: 'bouncer', a: [9, 5], b: [6, 5] },
+        ],
+        lesson: ['Tools together', 'A ramp to aim, a bouncer to throw: most machines are two simple parts doing two jobs.'],
+      },
+      {
+        id: 'gm2-bounce-4',
         beat: 'payoff',
         name: 'Bounce house',
-        goalText: 'Two pads step down to the cup. Get the ball onto the first one.',
+        goalText: 'Hop the ball over the spikes to the cup. You can only build in the three gaps.',
         danger: [[0, 10.5, 13, 0.5]],
+        noBuild: onlyBuildIn([[1.6, 5.4, 4, 1.2], [5.6, 7.4, 3, 1.2], [9.6, 8.4, 3, 1.2]]),
         goal: { x: 13, y: 8.5, w: 2.6, h: 2.5, cup: true },
-        fixed: [
-          { id: 'f1', type: 'bouncer', a: [6, 8], b: [8, 8] },
-          { id: 'f2', type: 'bouncer', a: [10, 9], b: [12, 9] },
+        parts: { bouncer: 4 },
+        stars: { parts: 3, time: 3.5 },
+        hint: 'Three flat pads, each a little lower and further on than the last, hop the ball home.',
+        solution: [
+          { type: 'bouncer', a: [2, 6], b: [5, 6] },
+          { type: 'bouncer', a: [6, 8], b: [8, 8] },
+          { type: 'bouncer', a: [10, 9], b: [12, 9] },
         ],
-        parts: { bouncer: 2 },
-        stars: { parts: 1, time: 3.5 },
-        hint: 'A flat bouncer below and left of the first pad bounces the ball onto it; the pads do the rest.',
-        solution: [{ type: 'bouncer', a: [2, 6], b: [5, 6] }],
         lesson: ['Chain of bounces', 'Each pad passes the ball on with a little less height. Line them up and they hop it all the way home.'],
       },
     ],

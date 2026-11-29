@@ -2,6 +2,14 @@
 // to returning players. Add an entry with every update players can see.
 export const CHANGES = [
   {
+    id: '2027-01-10',
+    title: 'The bounce house, rebuilt',
+    items: [
+      'Room 6 joins the machine. Bounces are about precision now: few placements work.',
+      'New stage, The pit: a ramp to aim, a bouncer to throw. Bounce house has you build all three pads, in three narrow gaps.',
+    ],
+  },
+  {
     id: '2027-01-09',
     title: 'The chain shop, rebuilt',
     items: ['Room 5 joins the machine. You fit the gears the chains run on: Two belts takes four parts now.'],

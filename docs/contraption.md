@@ -951,3 +951,13 @@ Room 5, The chain shop (`gm2-chains-*`): the player fits the gears the
 chains run on. Long reach (2: motor gear and chain), Two belts (4: two
 gears, two chains), Flip it (3: motor gear, reversing gear, chain), Chain
 lift (3: both gears and the chain).
+Room 6, The bounce house (`gm2-bounce-*`): bounces are hard by precision
+rather than part count, so this room's develop and twist minimum is 2
+(the test table notes it): a sampler found about 10 winning pairs in
+3,300 valid placements for Up and over, and 3 in 3,000 for The pit. Double
+bounce (2, now the first stage), Up and over (2), The pit (2: a no-build
+pit where the ball falls, so a ramp aims it onto a bouncer; mixes rooms 1
+and 6), Bounce house (3: the player builds all three pads, and can only
+build in three narrow gaps, made with `onlyBuildIn`; a low roof was tried
+and made it unsolvable). Forcing three bouncers by layout was tried and
+dropped: two well-placed pads always found a way.
