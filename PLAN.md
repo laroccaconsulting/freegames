@@ -85,6 +85,10 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
+- **Quest** (concept, `docs/quest.md`): a roguelite where every fight is a
+  short challenge in one of our games, scored through a build of relics and
+  game cards, with hard multi-game bosses. Each game joins through a pure
+  `js/challenge.js` cartridge. Phase 1: the contract, five cartridges, one act
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)
