@@ -1,6 +1,6 @@
 // Offline support: every file is cached on install and served cache-first.
 // VERSION and FILES are rewritten by scripts/build-sw.mjs; run it before deploying.
-const VERSION = '06d02883928a';
+const VERSION = 'f3cc37864495';
 const FILES = [
   './',
   './achievements.js',

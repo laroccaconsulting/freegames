@@ -21,8 +21,8 @@ const CSS = `
 .xm-land .bulb{animation:xm-bulb 1.8s ease-in-out infinite alternate}
 .xm-land .b2{animation-delay:-.6s}.xm-land .b3{animation-delay:-1.2s}
 .xm-land .smoke{animation:xm-smoke 7s linear infinite;opacity:0}
-.xm-flake{position:absolute;top:-20px;border-radius:50%;background:#fff;opacity:.85;animation:xm-fall linear infinite}
-.xm-flake i{display:block;width:100%;height:100%;border-radius:50%;background:inherit;animation:xm-sway 3.6s ease-in-out infinite alternate}
+.xm-flake{position:absolute;top:-20px;opacity:.85;animation:xm-fall linear infinite}
+.xm-flake i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;animation:xm-sway 3.6s ease-in-out infinite alternate}
 @keyframes xm-twinkle{from{opacity:.25}to{opacity:1}}
 @keyframes xm-glint{from{transform:scale(.9) rotate(0)}to{transform:scale(1.08) rotate(8deg)}}
 @keyframes xm-bulb{from{opacity:.35}to{opacity:1}}

@@ -24,7 +24,7 @@ import { WORLDS, TRAITS, EVENTS } from './js/worlds.js';
 import { STARTING_DECKS, DECK, RELIC_UNLOCKS, renownFor, lockedRelics, nextUnlock, deckUnlocked } from './js/meta.js';
 import { NODE_ART, NODE_NAMES, RELIC_ART, RELIC_FALLBACK } from './js/art.js';
 import { portrait } from './js/portraits.js';
-import { titleArt } from './js/title-art.js';
+import { mountTitlePainting } from './js/title-paint.js';
 
 const LAUNCH_DAY = '2026-11-30';
 const store = makeStore('longgame');
@@ -293,6 +293,8 @@ function titleScreen() {
       ),
     ),
   );
+  const sky = el('div', { class: 'title-sky' });
+  mountTitlePainting(sky);
   const begin3 = () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck }));
   const scene = el(
     'div',
@@ -300,7 +302,7 @@ function titleScreen() {
     el(
       'div',
       { class: 'title-hero' },
-      el('div', { class: 'title-sky', html: titleArt() }),
+      sky,
       el(
         'div',
         { class: 'title-logo' },
