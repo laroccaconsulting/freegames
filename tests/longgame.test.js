@@ -358,3 +358,42 @@ test('whole journeys end in a win or a loss', () => {
     if (seed % 2) assert.ok(R.actOf(run) >= 2, 'a strong player gets past the first boss, even without building');
   }
 });
+
+test('starting decks, locked relics and renown', async () => {
+  const M = await import('../games/longgame/js/meta.js');
+  assert.equal(new Set(M.STARTING_DECKS.map((d) => d.id)).size, M.STARTING_DECKS.length);
+  for (const d of M.STARTING_DECKS) {
+    assert.ok(d.cards.length >= R.HAND && d.cards.every((k) => KINDS[k]), `${d.id} cards`);
+    if (d.relic) assert.ok(RELIC[d.relic], `${d.id} relic`);
+  }
+  for (const u of M.RELIC_UNLOCKS) assert.ok(RELIC[u.relic], u.relic);
+  assert.deepEqual(M.RELIC_UNLOCKS.map((u) => u.renown), [...M.RELIC_UNLOCKS.map((u) => u.renown)].sort((a, b) => a - b), 'in order');
+  // Decks unlock by bosses and Fortune wins.
+  assert.ok(M.deckUnlocked(M.DECK.wanderer, {}));
+  assert.ok(!M.deckUnlocked(M.DECK.scholar, {}));
+  assert.ok(M.deckUnlocked(M.DECK.scholar, { bosses: { cartographer: 1 } }));
+  assert.ok(M.deckUnlocked(M.DECK.gambler, { fortune: 15 }));
+  // A run from a deck.
+  const run = R.newRun({ seed: 4, deck: 'gambler', locked: M.lockedRelics(0) });
+  assert.deepEqual(run.deck.map((c) => c.kind), M.DECK.gambler.cards);
+  assert.ok(run.relics.includes('loaded-die'));
+  assert.equal(run.coins, 80);
+  // Locked relics never turn up.
+  const locked = M.lockedRelics(0);
+  assert.ok(locked.length > 0);
+  for (let seed = 1; seed < 40; seed++) {
+    const r = R.newRun({ seed, locked });
+    assert.ok(r.boon.relics.every((id) => !locked.includes(id)));
+    R.takeBoon(r, r.boon.relics[0]);
+    r.floor = 6;
+    r.pos = null;
+    r.map.floors[0][0].type = 'shop';
+    R.enter(r, r.map.floors[0][0].id);
+    assert.ok(r.shop.relics.every((o) => !locked.includes(o.id)), 'shop');
+  }
+  assert.equal(M.lockedRelics(10_000).length, 0);
+  // Renown: floors, bosses, wins, heat.
+  assert.equal(M.renownFor({ floor: 13, bosses: 1, won: true, heat: 0 }), 13 + 15 + 20);
+  assert.equal(M.renownFor({ floor: 5, heat: 5 }), 10);
+  assert.equal(M.nextUnlock(0).relic, M.RELIC_UNLOCKS[0].relic);
+});

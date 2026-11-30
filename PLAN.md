@@ -85,9 +85,10 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): eleven games, three acts (Vale,
-  Library, Foundry). Next: unlocks and a Codex, then chess puzzles as a new
-  game; cartridges for Solitaire, Slide, Pipes, Bricks and the rest
+- **The Long Game** (`docs/longgame.md`): eleven games, three acts, renown
+  unlocks, starting decks and a Codex. Next: chess puzzles as a new game and
+  cartridge; cartridges for Solitaire, Slide, Pipes, Bricks and the rest;
+  more relics that change how a game plays
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)
