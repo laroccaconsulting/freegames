@@ -85,10 +85,10 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): eleven games, three acts, renown
-  unlocks, starting decks and a Codex. Next: chess puzzles as a new game and
-  cartridge; cartridges for Solitaire, Slide, Pipes, Bricks and the rest;
-  more relics that change how a game plays
+- **The Long Game** (`docs/longgame.md`): twelve games (Checkmate included),
+  three acts, renown unlocks, starting decks and a Codex. Next: cartridges
+  for Solitaire, Slide, Pipes, Bricks and the rest; more relics that change
+  how a game plays; a fourth world
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)
@@ -182,7 +182,7 @@ Collection (MIT) is a good reference for generators and rules.
 
 | Game | Notes |
 |---|---|
-| **Chess vs. computer** | Low priority: lichess already does this free and well. Stockfish is GPL |
+| **Chess vs. computer** | Low priority: lichess already does this free and well. Stockfish is GPL. Chess *puzzles* are built: **Checkmate** ✅ — `games/mate/`: mate in 1, mate in 2 and crowded mate in 2, generated from random positions and kept only when the solver proves exactly one winning first move (no puzzle files, no licences); daily three, hints, its own drawn pieces; a Long Game cartridge (Mating Net) |
 | **Jigsaw** | Public-domain art from Met / Rijksmuseum / Art Institute of Chicago open access |
 | **Backgammon** | ✅ Built — `games/backgammon/`. Computer at three levels, pass-and-play, hits, doubles, bear-off, gammon/backgammon scoring |
 | **Wand** | ✅ Built — `games/wand/`. Trace a glyph in the air and the spell fires; 18 glyphs, five places (a practice chamber and four sequenced puzzle rooms), spells unlocked place by place |

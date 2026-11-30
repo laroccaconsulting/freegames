@@ -90,6 +90,14 @@ export const LIBRARY = {
         { label: 'Leave', effect: {} },
       ],
     },
+    'chess-problem': {
+      title: 'The Chess Problem',
+      text: 'An old board in an alcove, pieces set for a problem nobody finished. A card says: “White to move and win.”',
+      choices: [
+        { label: 'Solve it', check: { kind: 'mate.mate', rank: 0 }, win: { relic: 'random' }, lose: { hp: -5 }, note: 'Mating Net. Win: a relic. Lose: 5 HP.' },
+        { label: 'Leave it set', effect: {} },
+      ],
+    },
     'card-catalogue': {
       title: 'The Card Catalogue',
       text: 'Drawers of index cards, half of them blank. A librarian sighs: “If you could just finish that one…”',
