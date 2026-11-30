@@ -1,5 +1,8 @@
 # The Long Game: the roguelite that plays every game
 
+Look and feel: see [longgame-style.md](longgame-style.md) (a storybook played
+on a table; every screen is HUD, scene, and a dock with one prompt).
+
 Status: **phase 1 built** (`games/longgame/`): one world (the Fogbound Vale),
 twelve games, 30 relics, events, shops, camps, elites, the Cartographer boss,
 heat 0–5 and a daily run. What's built is summarised in "Built so far"; the
