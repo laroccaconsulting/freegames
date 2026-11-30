@@ -1,6 +1,10 @@
 // The Long Game: the screens. Rules live in js/run.js (pure, tested); each
 // fight is played by a real game in a frame (core/challenge.js), and its
 // result comes back as a message.
+//
+// Every screen in a run fills the same three bands (docs/longgame-style.md):
+// the HUD, the scene, and the dock (a one-line prompt and the actions).
+// A screen function returns { scene, prompt, actions, after }.
 import { makeStore } from './core/storage.js';
 import { makeSettings } from './core/settings.js';
 import { themeFor, onLookChange } from './core/hallows.js';
@@ -14,12 +18,12 @@ import { encodeSpec } from './core/challenge.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
 import * as R from './js/run.js';
-import { KINDS, LEVELS, ATTRS, CARTRIDGES, cardName, MAX_LEVEL } from './js/catalog.js';
-import { RELIC } from './js/relics.js';
+import { KINDS, LEVELS, ATTRS, CARTRIDGES, MAX_LEVEL } from './js/catalog.js';
+import { RELIC, RELICS } from './js/relics.js';
 import { WORLDS, TRAITS, EVENTS } from './js/worlds.js';
 import { STARTING_DECKS, DECK, RELIC_UNLOCKS, renownFor, lockedRelics, nextUnlock, deckUnlocked } from './js/meta.js';
-import { RELICS } from './js/relics.js';
 import { NODE_ART, NODE_NAMES, RELIC_ART, RELIC_FALLBACK } from './js/art.js';
+import { portrait } from './js/portraits.js';
 
 const LAUNCH_DAY = '2026-11-30';
 const store = makeStore('longgame');
@@ -33,6 +37,7 @@ const pickTheme = (id) => {
 const $ = (id) => document.getElementById(id);
 const announce = (text) => ($('announce').textContent = text);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced.matches ? 0 : ms));
 
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
@@ -63,8 +68,11 @@ const sfx = {
     const ac = audio();
     if (ac) [1318.5, 1760].forEach((f, i) => tone(ac, { freq: f, duration: 0.09, gain: 0.04, when: i * 0.06 }));
   },
+  card() {
+    const ac = audio();
+    if (ac) noiseBurst(ac, { duration: 0.05, freq: 2600, q: 1.4, gain: 0.12 });
+  },
   win: () => sounds.win(),
-  tap: () => sounds.place?.(),
 };
 
 // ---------- State ----------
@@ -74,7 +82,8 @@ let view = run ? 'run' : 'title';
 let selected = null; // uid of the card picked in a fight
 let result = null; // last round's result, shown until Continue
 let frame = null; // the open challenge
-let pickMode = null; // 'remove' | 'upgrade' in a shop, 'train' at camp
+let pickMode = null; // choosing from the deck: 'upgrade' | 'remove' | 'train' | 'event-remove' | 'event-copy'
+let showKey = false; // the map's key
 
 function loadRun() {
   const saved = store.get('run');
@@ -112,6 +121,16 @@ function notePlayed(kind, won) {
   store.set('codex', c);
 }
 
+// First-time tips: one short pointer per screen, then never again.
+function tip(id, text) {
+  const seen = store.get('tips', {});
+  if (seen[id]) return;
+  // Pinned to the top of the scene, so it never covers what it points at.
+  const box = el('p', { class: 'tip', role: 'note', onclick: () => box.remove() }, text);
+  $('scene').prepend(box);
+  store.set('tips', { ...seen, [id]: true });
+}
+
 // ---------- Small pieces ----------
 
 const svg = (d, cls = 'art') => {
@@ -122,7 +141,10 @@ const svg = (d, cls = 'art') => {
   node.innerHTML = `<path d="${d}"/>`;
   return node;
 };
-const gameIcon = (game) => el('img', { class: 'game-icon', src: `../${game}/icons/icon.svg`, alt: '' });
+const gameIcon = (game, cls = 'game-icon') => el('img', { class: cls, src: `../${game}/icons/icon.svg`, alt: '' });
+const coinIcon = () => el('span', { html: '<svg viewBox="0 0 24 24" class="coin" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" class="coin-inner"/></svg>' });
+const button = (label, onclick, { kind = '', sub = null, disabled = false } = {}) => el('button', { class: `gbtn ${kind}`, onclick, disabled }, label, sub && el('small', {}, sub));
+const plaque = (title, ...children) => el('section', { class: 'plaque' }, title && el('div', { class: 'ribbon' }, title), ...children);
 
 function relicBadge(id, { big = false } = {}) {
   const r = RELIC[id];
@@ -131,72 +153,76 @@ function relicBadge(id, { big = false } = {}) {
   return el('button', { class: `relic ${r.rarity}${big ? ' big' : ''}`, 'aria-label': r.name, onclick: () => toast(`${r.name}: ${r.desc}`, { duration: 3200 }) }, inner);
 }
 
-function relicRow(id, extra = null) {
+// A relic as a choice (or a line in a list).
+function relicOption(id, { onclick = null, price = null, taken = false, disabled = false } = {}) {
   const r = RELIC[id];
-  return el('div', { class: 'relic-row' }, relicBadge(id, { big: true }), el('div', {}, el('b', {}, r.name, el('small', { class: `rarity ${r.rarity}` }, r.rarity)), el('p', {}, r.desc)), extra);
+  return el(
+    onclick ? 'button' : 'div',
+    { class: `option${taken ? ' taken' : ''}`, onclick, disabled: disabled || null },
+    relicBadge(id, { big: true }),
+    el('div', {}, el('b', {}, r.name, el('span', { class: `rarity ${r.rarity}` }, r.rarity.toUpperCase())), el('p', {}, r.desc)),
+    price != null && el('span', { class: 'price' }, coinIcon(), price),
+  );
 }
 
 function attrTags(attrs) {
   return el('span', { class: 'attrs' }, ...attrs.map((a) => el('i', { class: `attr ${a}` }, ATTRS[a].name)));
 }
 
-function cardFace(card, { spec = null, note = null, onclick = null, cls = '' } = {}) {
+// A game card: frame in its attribute's colour, the game's icon as the art.
+function gameCard(card, { spec = null, tag = null, tagBad = false, onclick = null, cls = '' } = {}) {
   const info = KINDS[card.kind];
+  const attr = info.attrs[0];
   return el(
     onclick ? 'button' : 'div',
-    { class: `card lvl${card.level} ${cls}`, onclick },
-    el('div', { class: 'card-top' }, gameIcon(info.game), el('span', { class: 'level' }, LEVELS[card.level].roman)),
-    el('b', { class: 'card-name' }, info.name),
-    el('small', { class: 'card-game' }, info.gameName),
-    attrTags(info.attrs),
-    spec && el('p', { class: 'card-spec' }, info.def.describe(spec)),
-    spec && el('p', { class: 'card-time' }, `${formatTime(spec.limit)} · ×${LEVELS[card.level].mult} mult`),
-    !spec && el('p', { class: 'card-time' }, `×${LEVELS[card.level].mult} mult`),
-    note && el('p', { class: 'card-note' }, note),
+    { class: `gcard attr-${attr} ${cls}`, onclick, 'aria-label': `${info.name}, level ${card.level}` },
+    el('div', { class: 'gc-attr' }, ATTRS[attr].name.toUpperCase()),
+    el('div', { class: 'gc-art' }, gameIcon(info.game, '')),
+    el('div', { class: 'gc-name' }, info.name),
+    el('div', { class: 'gc-pips' }, '◆'.repeat(card.level) + '◇'.repeat(MAX_LEVEL - card.level)),
+    el('div', { class: 'gc-text' }, spec ? info.def.describe(spec) : info.gameName),
+    spec && el('div', { class: 'gc-time' }, `⧗ ${formatTime(spec.limit)}`),
+    el('div', { class: 'gc-mult' }, `×${LEVELS[card.level].mult}`),
+    tag && el('div', { class: `gc-tag${tagBad ? ' bad' : ''}` }, tag),
   );
 }
 
-function hpBar(hp, max, cls = '') {
-  return el('div', { class: `bar ${cls}` }, el('i', { style: `width: ${Math.max(0, (100 * hp) / max)}%` }), el('span', {}, `${hp} / ${max}`));
+function deckGrid(cards, onpick = null, can = () => true) {
+  return el('div', { class: 'deck-grid' }, ...cards.map((c) => gameCard(c, { onclick: onpick && can(c) ? () => onpick(c) : null, cls: onpick && !can(c) ? 'dim' : '' })));
 }
 
-function section(title, ...children) {
-  return el('section', { class: 'panel' }, title && el('h2', {}, title), ...children);
-}
+// ---------- The frame: HUD, scene, dock ----------
 
-// ---------- Top bar ----------
-
-function chrome() {
+function hud() {
   const inRun = view === 'run' && run;
-  document.body.toggleAttribute('data-run', Boolean(inRun));
-  $('vitals').hidden = !inRun;
+  $('stats').hidden = !inRun;
   $('relic-bar').hidden = !inRun || !run.relics.length;
   if (!inRun) {
     $('title').textContent = 'The Long Game';
-    $('subtitle').textContent = 'A roguelite played with every game';
+    $('subtitle').textContent = '';
     return;
   }
   const acts = R.actsOf(run);
-  const act = acts > 1 ? `${['I', 'II', 'III'][R.actOf(run) - 1]} · ` : '';
-  $('title').textContent = run.floor >= R.floorsOf(run) ? `${act}Boss` : run.floor >= 0 ? `${act}Floor ${run.floor + 1}` : acts > 1 ? `Act ${R.actOf(run)}` : 'Setting out';
-  $('subtitle').textContent = `${run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)}` : R.worldOf(run).name}${run.heat ? ` · heat ${run.heat}` : ''}`;
-  $('hp-text').textContent = `${run.hp}/${run.maxHp}`;
+  const act = acts > 1 ? `Act ${['I', 'II', 'III'][R.actOf(run) - 1]} · ` : '';
+  const where = run.floor >= R.floorsOf(run) ? 'The Boss' : run.floor >= 0 ? `Floor ${run.floor + 1}` : 'The Road';
+  $('title').textContent = `${act}${where}`;
+  $('subtitle').textContent = `${run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)} · ` : ''}${R.worldOf(run).name}${run.heat ? ` · heat ${run.heat}` : ''}`;
+  $('hp-fill').style.width = `${(100 * run.hp) / run.maxHp}%`;
+  $('hp-text').textContent = `${run.hp} / ${run.maxHp}`;
   $('hp').classList.toggle('low', run.hp <= run.maxHp * 0.3);
   $('coins').textContent = run.coins;
   $('deck-count').textContent = run.deck.length;
   $('relic-bar').replaceChildren(...run.relics.map((id) => relicBadge(id)));
 }
 
-// ---------- Screens ----------
-
 function render() {
-  chrome();
-  const stage = $('stage');
-  stage.scrollTop = 0;
-  let screen;
-  if (view === 'title' || !run) screen = titleScreen();
+  hud();
+  let s;
+  if (view === 'title' || !run) s = titleScreen();
+  else if (pickMode) s = pickScreen();
+  else if (result) s = resultScreen();
   else
-    screen = {
+    s = {
       boon: boonScreen,
       map: mapScreen,
       fight: fightScreen,
@@ -208,10 +234,18 @@ function render() {
       over: endScreen,
       won: endScreen,
     }[run.screen]();
-  stage.replaceChildren(screen);
-  stage.dataset.screen = view === 'title' || !run ? 'title' : run.screen;
-  if (run?.screen === 'map' && view === 'run') scrollMap();
+  const scene = $('scene');
+  scene.replaceChildren(s.scene);
+  scene.scrollTop = 0;
+  $('prompt').replaceChildren(...[].concat(s.prompt || []));
+  const actions = (s.actions || []).filter(Boolean);
+  $('actions').replaceChildren(...actions);
+  $('dock').classList.toggle('empty', !s.prompt && !actions.length);
+  document.body.dataset.screen = view === 'title' || !run ? 'title' : run.screen;
+  s.after?.();
 }
+
+// ---------- Title ----------
 
 function titleScreen() {
   const rec = records();
@@ -220,88 +254,91 @@ function titleScreen() {
   const heatMax = Math.min(R.MAX_HEAT, rec.heat);
   let heat = Math.min(store.get('heat', 0), heatMax);
   let deck = DECK[store.get('deck')] && deckUnlocked(DECK[store.get('deck')], rec) ? store.get('deck') : 'wanderer';
-  const deckNote = el('p', { class: 'muted small heat-note' }, DECK[deck].desc);
   const decks = STARTING_DECKS.filter((d) => deckUnlocked(d, rec));
   const nu = nextUnlock(rec.renown);
-  const heatNote = el('p', { class: 'muted small heat-note' }, R.HEAT[heat]);
-  return el(
+
+  const pills = (items, current, onpick) => {
+    const box = el('div', { class: 'pills' });
+    const draw = (cur) =>
+      box.replaceChildren(
+        ...items.map(([id, label]) =>
+          el('button', {
+            class: `pill${id === cur ? ' on' : ''}`,
+            onclick: () => {
+              onpick(id);
+              draw(id);
+            },
+          }, label),
+        ),
+      );
+    draw(current);
+    return box;
+  };
+  const deckNote = el('p', { class: 'chooser-note' }, DECK[deck].desc);
+  const heatText = (v) => (v ? R.HEAT.slice(1, v + 1).join(' ') : 'No heat: the road as it is.');
+  const heatNote = el('p', { class: 'chooser-note' }, heatText(heat));
+
+  const scene = el(
     'div',
     { class: 'title-screen' },
+    el('div', { class: 'logo' }, el('div', { html: TOWER }), el('h1', {}, 'The Long Game'), el('p', {}, 'A tale told in many games')),
     el(
       'div',
-      { class: 'hero' },
-      el('div', { class: 'hero-art', html: TOWER }),
-      el('h2', { class: 'hero-title' }, 'The Long Game'),
-      el('p', { class: 'hero-sub' }, 'A roguelite played with every game in the arcade.'),
-    ),
-    run && el('button', { class: 'btn btn-primary big', onclick: () => ((view = 'run'), render()) }, `Continue · ${run.screen === 'boon' ? 'start' : `${R.actsOf(run) > 1 ? `act ${R.actOf(run)}, ` : ''}${run.floor >= R.floorsOf(run) ? 'the boss' : `floor ${run.floor + 1}`}`}`),
-    decks.length > 1 &&
+      { class: 'menu' },
+      run && button('Continue', () => ((view = 'run'), render()), { sub: `${R.worldOf(run).name} · ${run.floor >= 0 ? `floor ${run.floor + 1}` : 'just setting out'}` }),
       el(
         'div',
-        { class: 'field heat' },
-        el('span', { class: 'field-label' }, 'Starting deck'),
-        segmented(
-          'deck',
-          decks.map((d) => [d.id, d.name.replace('The ', '')]),
-          deck,
-          (v) => {
+        { class: 'menu-pair' },
+        button('Journey', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck })), { kind: run ? 'alt' : '', sub: 'Three acts' }),
+        button('Short run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck })), { kind: 'alt', sub: 'One act' }),
+      ),
+      button(daily ? `Daily #${dailyNumber(today, LAUNCH_DAY)} done` : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
+        kind: 'ghost',
+        sub: daily ? (daily.won ? 'You won today’s road' : `You reached floor ${daily.floor}`) : 'The same road for everyone today',
+        disabled: Boolean(daily),
+      }),
+      decks.length > 1 &&
+        el(
+          'div',
+          { class: 'chooser' },
+          el('div', { class: 'chooser-label' }, el('span', {}, 'STARTING DECK')),
+          pills(decks.map((d) => [d.id, d.name.replace('The ', '')]), deck, (v) => {
             deck = v;
             store.set('deck', v);
             deckNote.textContent = DECK[v].desc;
-          },
+          }),
+          deckNote,
         ),
-        deckNote,
-      ),
-    el(
-      'div',
-      { class: 'run-kinds' },
-      el('button', { class: `btn ${run ? '' : 'btn-primary'} big`, onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck })) }, el('b', {}, 'Journey'), el('small', {}, 'Three acts, three bosses')),
-      el('button', { class: 'btn big', onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck })) }, el('b', {}, 'Short run'), el('small', {}, 'The first act only')),
-    ),
-    heatMax > 0 &&
+      heatMax > 0 &&
+        el(
+          'div',
+          { class: 'chooser' },
+          el('div', { class: 'chooser-label' }, el('span', {}, 'HEAT')),
+          pills(Array.from({ length: heatMax + 1 }, (_, i) => [i, i ? `Heat ${i}` : 'None']), heat, (v) => {
+            heat = v;
+            store.set('heat', v);
+            heatNote.textContent = heatText(v);
+          }),
+          heatNote,
+        ),
       el(
         'div',
-        { class: 'field heat' },
-        el('span', { class: 'field-label' }, 'Heat'),
-        segmented(
-          'heat',
-          Array.from({ length: heatMax + 1 }, (_, i) => [String(i), String(i)]),
-          String(heat),
-          (v) => {
-            heat = Number(v);
-            store.set('heat', heat);
-            heatNote.textContent = R.HEAT.slice(1, heat + 1).join(' ') || R.HEAT[0];
-          },
-        ),
-        heatNote,
+        { class: 'chooser' },
+        el('div', { class: 'chooser-label' }, el('span', {}, `RENOWN ${rec.renown}`), el('span', {}, nu ? `${RELIC[nu.relic].name.toUpperCase()} AT ${nu.renown}` : 'ALL RELICS UNLOCKED')),
+        nu && el('div', { class: 'renown-bar' }, el('i', { style: `width: ${Math.min(100, (100 * rec.renown) / nu.renown)}%` })),
       ),
-    el(
-      'button',
-      { class: 'btn big', disabled: Boolean(daily), onclick: () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })) },
-      daily ? `Daily #${dailyNumber(today, LAUNCH_DAY)}: ${daily.won ? 'won' : `floor ${daily.floor}`}` : `Daily run #${dailyNumber(today, LAUNCH_DAY)} · one act`,
+      el('div', { class: 'links' }, button('Rules', openHelp, { kind: 'ghost small' }), button('Codex', openCodex, { kind: 'ghost small' }), button('Records', openRecords, { kind: 'ghost small' })),
+      el('p', { class: 'footnote' }, `${CARTRIDGES.length} games so far. Every new game in the arcade joins the deck.`),
     ),
-    el(
-      'div',
-      { class: 'title-links' },
-      el('button', { class: 'btn', onclick: openHelp }, 'How to play'),
-      el('button', { class: 'btn', onclick: openCodex }, 'Codex'),
-      el('button', { class: 'btn', onclick: openRecords }, 'Records'),
-    ),
-    el(
-      'div',
-      { class: 'renown' },
-      el('div', { class: 'renown-head' }, el('b', {}, `Renown ${rec.renown}`), el('small', {}, nu ? `${RELIC[nu.relic].name} at ${nu.renown}` : 'Every relic unlocked')),
-      nu && el('div', { class: 'bar renown-bar' }, el('i', { style: `width: ${Math.min(100, (100 * rec.renown) / nu.renown)}%` })),
-    ),
-    el('p', { class: 'muted small center' }, `${CARTRIDGES.length} games so far. Every new game in the arcade joins the deck.`),
   );
+  return { scene };
 }
 
 function confirmNew(go) {
   if (!run) return go();
   openDialog({
     title: 'Start over?',
-    body: el('p', {}, 'Your current run will end.'),
+    body: el('p', {}, 'Your current run will end here.'),
     actions: [
       { label: 'Keep it', value: null },
       { label: 'New run', value: 'go', primary: true },
@@ -326,118 +363,98 @@ function begin(opts) {
 function actIntro() {
   const w = R.worldOf(run);
   openDialog({
-    title: R.actsOf(run) > 1 ? `Act ${R.actOf(run)}: ${w.name}` : w.name,
+    title: R.actsOf(run) > 1 ? `Act ${['I', 'II', 'III'][R.actOf(run) - 1]}: ${w.name}` : w.name,
     className: 'story',
     body: el('div', {}, ...w.intro.map((p) => el('p', {}, p))),
     actions: [{ label: R.actOf(run) === 1 ? 'Set out' : 'Go on', value: true, primary: true }],
   });
 }
 
-function interludeScreen() {
-  const it = run.interlude;
-  const w = R.worldOf(run);
-  const next = WORLDS[R.actOf(run)];
-  const go = (id) => {
-    R.nextAct(run, id);
-    if (id && run.relics.length >= 8) ach.unlock('collector');
-    save();
-    render();
-    actIntro();
-  };
-  return el(
-    'div',
-    { class: 'screen' },
-    section(`${w.boss.name} falls`, el('p', {}, w.victory), el('p', { class: 'good' }, `You rest and recover fully (+5 max HP) · +${it.coins} coins`)),
-    section(
-      'Take a rare relic for the road',
-      ...it.relics.map((id) => el('button', { class: 'choice', onclick: () => go(id) }, relicRow(id))),
-      !it.relics.length && el('p', { class: 'muted' }, 'You already carry every relic there is.'),
-    ),
-    el('button', { class: 'btn big', onclick: () => go(null) }, `On to ${next.name}${it.relics.length ? ' (no relic)' : ''}`),
-  );
-}
+// ---------- The start: a relic for the road ----------
 
 function boonScreen() {
-  return el(
+  const scene = el(
     'div',
-    { class: 'screen' },
-    section(
-      'Pack for the road',
-      el('p', { class: 'muted' }, 'Take one relic to start your build.'),
+    {},
+    plaque(
+      'Pack for the Road',
+      el('p', { class: 'story' }, 'Before you go, the innkeeper sets three trinkets on the table. “Take one. You’ll want it.”'),
       ...run.boon.relics.map((id) =>
-        el(
-          'button',
-          {
-            class: 'choice',
-            onclick: () => {
-              R.takeBoon(run, id);
-              save();
-              render();
-            },
+        relicOption(id, {
+          onclick: () => {
+            R.takeBoon(run, id);
+            sfx.coin();
+            save();
+            render();
           },
-          relicRow(id),
-        ),
+        }),
       ),
     ),
-    section('Your deck', deckGrid(run.deck)),
+    el('p', { class: 'footnote' }, `Your deck: ${run.deck.map((c) => KINDS[c.kind].name).join(', ')}.`),
   );
+  return { scene, prompt: 'Take one relic to begin your build', after: () => tip('boon', 'Relics last all run. They bend the rules in your favour.') };
 }
 
-function deckGrid(cards, onpick = null, filter = () => true) {
-  return el('div', { class: 'deck-grid' }, ...cards.map((c) => cardFace(c, { onclick: onpick && filter(c) ? () => onpick(c) : null, cls: onpick && !filter(c) ? 'dim' : '' })));
-}
-
-// ---------- Map ----------
+// ---------- The map ----------
 
 const MAP_W = 360;
-const ROW_H = 74;
+const ROW_H = 76;
+
 function mapScreen() {
   const floors = run.map.floors;
-  const height = (R.floorsOf(run) + 1) * ROW_H + 60;
-  const pos = (n) => (n.type === 'boss' ? [MAP_W / 2, 40] : [((n.c + 0.5) / R.COLS) * MAP_W, height - 40 - n.f * ROW_H]);
+  const height = (R.floorsOf(run) + 1) * ROW_H + 70;
+  const pos = (n) => (n.type === 'boss' ? [MAP_W / 2, 46] : [((n.c + 0.5) / R.COLS) * MAP_W, height - 44 - n.f * ROW_H]);
   const next = new Set(R.choices(run));
   const visited = new Set(run.path);
-  const parts = [];
+  const lines = [];
   for (const n of floors.flat()) {
     const [x1, y1] = pos(n);
     for (const id of n.next) {
-      const m = R.nodeById(run, id);
-      const [x2, y2] = pos(m);
+      const [x2, y2] = pos(R.nodeById(run, id));
       const walked = visited.has(n.id) && visited.has(id);
-      parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="edge${walked ? ' walked' : ''}"/>`);
+      lines.push(`<path d="M${x1} ${y1} Q${(x1 + x2) / 2 + (x2 === x1 ? 8 : 0)} ${(y1 + y2) / 2} ${x2} ${y2}" fill="none" class="edge${walked ? ' walked' : ''}"/>`);
     }
   }
-  const map = el('div', { class: 'map-svg', style: `height: ${height}px`, html: `<svg viewBox="0 0 ${MAP_W} ${height}" width="${MAP_W}" height="${height}">${parts.join('')}</svg>` });
+  const compass = `<g class="compass" transform="translate(${MAP_W - 40} ${height - 46})"><circle r="16"/><path d="M0-22v44M-22 0h44M0-16l4 12-4 4-4-4z"/></g>`;
+  const map = el('div', { class: 'map', style: `height: ${height}px`, html: `<svg viewBox="0 0 ${MAP_W} ${height}" preserveAspectRatio="none">${compass}${lines.join('')}</svg>` });
+  let here = null;
   for (const n of [...floors.flat(), run.map.boss]) {
     const [x, y] = pos(n);
-    const state = next.has(n.id) ? 'open' : visited.has(n.id) ? (n.id === run.pos ? 'here' : 'done') : 'closed';
-    const node = el(
-      'button',
-      {
+    const state = next.has(n.id) ? 'open' : n.id === run.pos ? 'here' : visited.has(n.id) ? 'done' : 'closed';
+    map.append(
+      el('button', {
         class: `node ${n.type} ${state}`,
         style: `left: ${(x / MAP_W) * 100}%; top: ${y}px`,
         'aria-label': `${NODE_NAMES[n.type]}${n.type !== 'boss' ? `, floor ${n.f + 1}` : ''}${state === 'open' ? ', go here' : ''}`,
         disabled: state !== 'open',
         onclick: () => go(n.id),
-      },
-      svg(NODE_ART[n.type]),
+      }, svg(NODE_ART[n.type])),
     );
-    map.append(node);
+    if (n.id === run.pos) here = [x, y];
   }
-  const legend = el('div', { class: 'legend' }, ...['fight', 'elite', 'event', 'shop', 'camp', 'treasure'].map((t) => el('span', {}, svg(NODE_ART[t]), NODE_NAMES[t])));
-  return el('div', { class: 'map-screen' }, el('div', { class: 'map-wrap' }, map), legend);
-}
-
-function scrollMap() {
-  requestAnimationFrame(() => {
-    const target = document.querySelector('.node.open') || document.querySelector('.node.here');
-    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
-  });
+  // A pawn marks where you are (at the start, below the first floor).
+  const [px, py] = here || [MAP_W / 2, height - 6];
+  map.append(el('div', { class: 'pawn', style: `left: ${(px / MAP_W) * 100}%; top: ${py - 14}px`, html: '<svg viewBox="0 0 26 36"><path d="M13 2a6 6 0 0 1 3.5 10.9C19 15 20 18 20 21h-3l3 10H6l3-10H6c0-3 1-6 3.5-8.1A6 6 0 0 1 13 2z"/></svg>' }));
+  const key = showKey && el('div', { class: 'legend' }, ...['fight', 'elite', 'event', 'shop', 'camp', 'treasure'].map((t) => el('span', {}, el('span', { class: `node ${t}` }, svg(NODE_ART[t])), NODE_NAMES[t])));
+  return {
+    scene: el('div', {}, map, key),
+    prompt: run.pos ? 'Choose where to go next' : 'Choose your path, starting at the bottom',
+    actions: [button(showKey ? 'Hide the key' : 'Map key', () => ((showKey = !showKey), render()), { kind: 'ghost small' })],
+    after: () => {
+      // Scroll the scene (not the page) so the next choices are in view.
+      requestAnimationFrame(() => {
+        const node = document.querySelector('.node.open') || document.querySelector('.node.here');
+        const scene = $('scene');
+        if (node) scene.scrollTop = node.offsetTop + node.offsetParent.offsetTop - scene.clientHeight / 2;
+      });
+      tip('map', 'Glowing seals are where you can go. Red seals are elites: hard, but they carry relics.');
+    },
+  };
 }
 
 function go(id) {
   if (!R.enter(run, id)) return;
-  sfx.tap();
+  sfx.card();
   selected = null;
   result = null;
   save();
@@ -446,163 +463,210 @@ function go(id) {
 }
 
 function bossIntro() {
-  const BOSS = R.worldOf(run).boss;
+  const B = R.worldOf(run).boss;
   openDialog({
-    title: BOSS.name,
+    title: B.name,
     className: 'story',
-    body: el('div', {}, el('p', {}, BOSS.line), el('p', { class: 'muted' }, `${BOSS.phases.length} phases, each a different game. ${BOSS.rule || 'What you do in one phase builds the next.'} After the last, it starts again, one rank harder.`)),
+    body: el('div', {}, el('p', {}, B.line), el('p', {}, `${B.phases.length} phases, each a different game. ${B.rule || 'What you do in one phase builds the next.'} After the last, it begins again, one rank harder.`)),
     actions: [{ label: 'Face it', value: true, primary: true }],
   });
 }
 
 // ---------- Fights ----------
 
-function enemyPanel(f) {
+const CROWN = '<svg viewBox="0 0 36 24" class="crown"><path d="M3 21L1 5l9 7 8-10 8 10 9-7-2 16z"/></svg>';
+const SWORD = 'M5 19l9-9M14 10l1-5 4-1-1 4-5 1M4 16l4 4';
+
+function foeView(f, { hpFrom = null } = {}) {
   const e = f.enemy;
-  const boss = e.tier === 'boss';
-  return el(
-    'section',
-    { class: `enemy ${e.tier}` },
-    el('div', { class: 'enemy-head' }, el('div', {}, el('small', { class: 'tier' }, boss ? 'Boss' : e.tier === 'elite' ? 'Elite' : `Round ${f.round}`), el('h2', {}, e.name)), el('div', { class: 'intent', title: 'Damage if you lose a round (half if you win it)' }, svg(NODE_ART.fight), el('b', {}, e.atk))),
-    hpBar(e.hp, e.maxHp, 'enemy-hp'),
-    el('p', { class: 'enemy-line' }, e.line),
-    e.traits.length + e.weak.length + e.resist.length > 0 &&
-      el(
-        'div',
-        { class: 'tags' },
-        ...e.traits.map((t) => el('button', { class: 'tag trait', onclick: () => toast(`${TRAITS[t].name}: ${TRAITS[t].desc}`, { duration: 3500 }) }, TRAITS[t].name)),
-        ...e.weak.map((a) => el('span', { class: 'tag weak' }, `Weak: ${ATTRS[a].name}`)),
-        ...e.resist.map((a) => el('span', { class: 'tag resist' }, `Resists: ${ATTRS[a].name}`)),
-      ),
+  const world = R.worldOf(run).id;
+  const hp = el('i', { style: `width: ${(100 * (hpFrom ?? e.hp)) / e.maxHp}%` });
+  const hpText = el('span', {}, `${hpFrom ?? e.hp} / ${e.maxHp}`);
+  const node = el(
+    'div',
+    { class: `foe ${e.tier}` },
+    el(
+      'div',
+      { class: 'foe-card' },
+      e.tier === 'boss' ? el('span', { html: CROWN }) : null,
+      el('div', { html: portrait(e.id, world, e.tier) }),
+      el('div', { class: 'attack', title: 'Its attack: what a lost round costs you (half if you win it)' }, svg(SWORD), el('b', {}, e.atk)),
+    ),
+    el(
+      'div',
+      { class: 'foe-info' },
+      el('span', { class: 'foe-tier' }, e.tier === 'boss' ? 'BOSS' : e.tier === 'elite' ? 'ELITE' : `ROUND ${f.round}`),
+      el('h2', { class: 'foe-name' }, e.name),
+      el('div', { class: 'foe-hp' }, hp, hpText),
+      el('p', { class: 'foe-line' }, e.line),
+      e.traits.length + e.weak.length + e.resist.length > 0 &&
+        el(
+          'div',
+          { class: 'seals' },
+          ...e.traits.map((t) => el('button', { class: 'seal', onclick: () => toast(`${TRAITS[t].name}: ${TRAITS[t].desc}`, { duration: 3500 }) }, el('i'), TRAITS[t].name.toUpperCase())),
+          ...e.weak.map((a) => el('button', { class: 'seal weak', onclick: () => toast(`${ATTRS[a].name} cards hit it ×1.5`, { duration: 2500 }) }, el('i'), `WEAK: ${ATTRS[a].name.toUpperCase()}`)),
+          ...e.resist.map((a) => el('button', { class: 'seal resist', onclick: () => toast(`${ATTRS[a].name} cards hit it only ×0.5`, { duration: 2500 }) }, el('i'), `RESISTS: ${ATTRS[a].name.toUpperCase()}`)),
+        ),
+    ),
   );
+  node.hpBar = hp;
+  node.hpText = hpText;
+  return node;
 }
 
 function fightScreen() {
   const f = run.fight;
-  const wrap = el('div', { class: 'screen fight' }, enemyPanel(f));
-  if (result) {
-    wrap.append(resultPanel(result));
-    return wrap;
-  }
+  const foe = foeView(f);
   if (f.pending) {
-    wrap.append(
-      section(
-        'Interrupted',
-        el('p', {}, 'Your last challenge was interrupted. It’s the same challenge again.'),
-        el('button', { class: 'btn btn-primary big', onclick: () => launch(f.pending) }, `Play ${KINDS[f.pending.kind].name}`),
-      ),
-    );
-    return wrap;
+    return {
+      scene: el('div', {}, foe),
+      prompt: 'Your last challenge was interrupted. It’s the same one again.',
+      actions: [button(`Play ${KINDS[f.pending.kind].name}`, () => launch(f.pending))],
+    };
   }
   if (f.enemy.tier === 'boss') {
     const phase = R.bossPhase(run);
     const pv = R.preview(run, 0);
     const pend = R.prepare(run, 0);
     f.pending = null;
-    wrap.append(
-      section(
-        `Phase ${f.phase + 1}: ${phase.name}${f.cycle ? ` (again, rank +${f.cycle})` : ''}`,
-        el('p', {}, phase.story),
-        el('div', { class: 'hand one' }, cardFace(pv.card, { spec: pend.spec, note: pv.card.borrowed ? 'Borrowed: you have no card of this game' : null, cls: 'chosen' })),
-        pend.spec.bonus && el('p', { class: 'good' }, `+${pend.spec.bonus}s carried over from the last phase`),
-        pend.spec.extraColors && el('p', { class: 'bad' }, `+${pend.spec.extraColors} colour${pend.spec.extraColors > 1 ? 's' : ''} for wasted moves`),
-        phase.kind === 'four.duel' && f.carry.prev && el('p', { class: pend.spec.first === 'you' ? 'good' : 'bad' }, pend.spec.first === 'you' ? 'You move first.' : 'The Gear moves first.'),
-        el('button', { class: 'btn btn-primary big', onclick: () => launch(R.prepare(run, 0)) }, 'Play'),
+    return {
+      scene: el(
+        'div',
+        {},
+        foe,
+        el(
+          'div',
+          { class: 'phase' },
+          el('p', { class: 'phase-name' }, `Phase ${f.phase + 1} of ${R.worldOf(run).boss.phases.length}: ${phase.name}${f.cycle ? ` (again, rank +${f.cycle})` : ''}`),
+          el('p', {}, phase.story),
+          pend.spec.bonus && el('p', { class: 'good' }, `+${pend.spec.bonus}s carried over from the last phase`),
+          pend.spec.extraColors && el('p', { class: 'bad' }, `+${pend.spec.extraColors} colour${pend.spec.extraColors > 1 ? 's' : ''} for wasted moves`),
+          phase.kind === 'four.duel' && f.carry.prev && el('p', { class: pend.spec.first === 'you' ? 'good' : 'bad' }, pend.spec.first === 'you' ? 'You move first.' : 'The Gear moves first.'),
+          el('div', { class: 'hand one' }, gameCard(pv.card, { spec: pend.spec, tag: pv.card.borrowed ? 'BORROWED' : null, tagBad: true, cls: 'chosen' })),
+        ),
       ),
-    );
-    return wrap;
+      prompt: [el('b', {}, phase.name), ` · ${KINDS[phase.kind].blurb}`],
+      actions: [button('Play', () => launch(R.prepare(run, 0)))],
+    };
   }
   const hand = el('div', { class: 'hand' });
-  for (const uid of f.hand) {
+  f.hand.forEach((uid, k) => {
     const pv = R.preview(run, uid);
     const pend = R.prepare(run, uid);
     f.pending = null;
-    const note = pv.weak ? 'Weak spot ×1.5' : pv.resist ? 'Resisted ×0.5' : null;
-    hand.append(
-      cardFace(pv.card, {
-        spec: pend.spec,
-        note,
-        cls: `${selected === uid ? 'chosen' : ''} ${pv.weak ? 'good' : pv.resist ? 'bad' : ''}`,
-        onclick: () => {
-          selected = uid;
-          sfx.tap();
-          render();
-        },
-      }),
-    );
-  }
+    const c = gameCard(pv.card, {
+      spec: pend.spec,
+      tag: pv.weak ? 'WEAK SPOT ×1.5' : pv.resist ? 'RESISTED ×0.5' : null,
+      tagBad: pv.resist,
+      cls: `${selected === uid ? 'chosen' : ''} ${!selected ? 'deal' : ''}`,
+      onclick: () => {
+        selected = selected === uid ? null : uid;
+        sfx.card();
+        render();
+      },
+    });
+    c.style.animationDelay = `${k * 90}ms`;
+    hand.append(c);
+  });
   const card = selected && run.deck.find((c) => c.uid === selected);
-  wrap.append(
-    section(
-      null,
-      el('p', { class: 'muted small' }, 'Pick a card to play. Played cards rest until the next fight, or until your hand runs dry.'),
-      hand,
-      card && el('p', { class: 'blurb' }, KINDS[card.kind].blurb),
-      el(
-        'div',
-        { class: 'row' },
-        f.redraws > 0 &&
-          el('button', {
-            class: 'btn',
-            onclick: () => {
-              R.redraw(run);
-              selected = null;
-              save();
-              render();
-            },
-          }, 'Loaded Die: redraw'),
-        el('button', { class: 'btn btn-primary big', disabled: !card, onclick: () => launch(R.prepare(run, selected)) }, card ? `Play ${KINDS[card.kind].name}` : 'Pick a card'),
-      ),
-    ),
-  );
-  return wrap;
+  return {
+    scene: el('div', {}, foe, hand),
+    prompt: card ? [el('b', {}, KINDS[card.kind].name), ` · ${KINDS[card.kind].blurb}`] : 'Pick a card to play against it',
+    actions: [
+      f.redraws > 0 &&
+        button('Redraw', () => {
+          R.redraw(run);
+          selected = null;
+          save();
+          render();
+        }, { kind: 'alt', sub: 'Loaded Die' }),
+      button(card ? 'Play' : 'Pick a card', () => launch(R.prepare(run, selected)), { disabled: !card }),
+    ],
+    after: () => tip('fight', 'Each card is a game. Win it, and fast, for stars: stars and the card’s mult become damage.'),
+  };
 }
 
-function resultPanel(r) {
+// The round's tally: chips × mult = damage, counted up like a till.
+function resultScreen() {
+  const r = result;
+  const f = run.fight;
+  const foe = foeView(f, { hpFrom: r.before });
   const g = r.grade;
-  const head = g.won ? `${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)} Won` : g.iron ? 'Iron Will: not good enough' : 'Lost the round';
-  const lines = el('div', { class: 'lines' });
-  const chips = r.lines.filter((l) => l.kind === 'chips');
-  const mults = r.lines.filter((l) => l.kind !== 'chips');
-  const row = (l) => el('div', { class: `line ${l.kind}` }, el('span', {}, l.label), el('b', {}, l.kind === 'chips' ? `+${l.n}` : l.kind === 'mult' ? `+${Number(l.n.toFixed(2))} mult` : `×${Number(l.n.toFixed(2))}`));
-  for (const l of [...chips, ...mults]) lines.append(row(l));
-  const total = el('div', { class: 'total' }, el('span', { class: 'eq' }, `${r.chips} × ${Number(r.mult.toFixed(2))}${r.x !== 1 ? ` × ${Number(r.x.toFixed(2))}` : ''}`), el('b', { class: 'dmg' }, r.damage));
+  const head = el('p', { class: `tally-head${g.won ? '' : ' lost'}` }, g.won ? `${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}  VICTORY` : g.iron ? 'IRON WILL: NOT GOOD ENOUGH' : 'THE ROUND IS LOST');
+  // Chips on the left, mult on the right, in the order they count up.
+  const line = (l) => el('div', { class: `l ${l.kind}` }, el('span', {}, l.label), el('b', {}, l.kind === 'chips' ? `+${l.n}` : l.kind === 'mult' ? `+${Number(l.n.toFixed(2))}` : `×${Number(l.n.toFixed(2))}`));
+  const order = [...r.lines.filter((l) => l.kind === 'chips'), ...r.lines.filter((l) => l.kind !== 'chips')];
+  const nodes = order.map(line);
+  const lines = el('div', { class: 'tally-lines' }, el('div', {}, ...nodes.filter((_, i) => order[i].kind === 'chips')), el('div', {}, ...nodes.filter((_, i) => order[i].kind !== 'chips')));
+  lines.steps = nodes;
+  lines.order = order;
+  const chips = el('div', { class: 'box chips' }, el('small', {}, 'CHIPS'), el('span', {}, '0'));
+  const mult = el('div', { class: 'box mult' }, el('small', {}, 'MULT'), el('span', {}, '0'));
+  const total = el('div', { class: 'box total' }, el('small', {}, 'DAMAGE'), el('span', {}, '…'));
   const after = el(
     'div',
-    { class: 'after' },
-    r.killed && el('p', { class: 'good' }, `${run.fight?.enemy.name || 'The enemy'} falls!`),
+    { class: 'tally-after' },
+    r.killed && el('p', { class: 'good' }, `${f.enemy.name} falls!`),
     r.coins > 0 && el('p', {}, `+${r.coins} coins from the overkill`),
-    r.wind && el('p', {}, 'Second Wind: the hit misses you.'),
-    r.taken > 0 && el('p', { class: 'bad' }, `You take ${r.taken} damage.`),
-    r.healed > 0 && el('p', { class: 'good' }, `Bloodstone: +${r.healed} HP`),
+    r.wind && el('p', {}, 'Second Wind: the blow misses you.'),
+    r.taken > 0 && el('p', { class: 'bad' }, `${f.enemy.name} strikes back: −${r.taken} health`),
+    r.healed > 0 && el('p', { class: 'good' }, `Bloodstone: +${r.healed} health`),
   );
-  const panel = section(
-    head,
-    lines,
-    total,
-    after,
-    el(
-      'button',
-      {
-        class: 'btn btn-primary big',
-        onclick: () => {
-          result = null;
-          selected = null;
-          render();
-        },
-      },
-      'Continue',
-    ),
-  );
-  if (!reduced.matches) {
-    [...lines.children].forEach((n, i) => {
-      n.style.animationDelay = `${i * 120}ms`;
-      setTimeout(() => sfx.chip(i * 2), i * 120);
-    });
-    total.style.animationDelay = `${lines.children.length * 120 + 100}ms`;
-    setTimeout(() => sfx.hit(r.damage), lines.children.length * 120 + 150);
-  } else sfx.hit(r.damage);
-  return panel;
+  after.style.visibility = 'hidden';
+  const tally = el('div', { class: 'tally' }, head, lines, el('div', { class: 'tally-sum' }, chips, el('span', { class: 'op' }, '×'), mult, el('span', { class: 'op' }, r.x !== 1 ? `×${Number(r.x.toFixed(2))}` : '='), total), after);
+  const next = run.screen;
+  const cont = button(next === 'won' ? 'Victory!' : next === 'over' ? 'The end' : next === 'interlude' ? 'Onward' : r.killed ? 'Claim the spoils' : 'Next round', () => {
+    result = null;
+    selected = null;
+    if (next === 'won' || next === 'over') finishRun();
+    render();
+  });
+  cont.disabled = true;
+  return {
+    scene: el('div', {}, foe, tally),
+    prompt: r.killed ? 'The fight is won' : r.dead ? 'Your strength fails you' : `${f.enemy.name} still stands`,
+    actions: [cont],
+    after: () => countUp({ r, foe, chips, mult, total, lines, after, cont }),
+  };
+}
+
+async function countUp({ r, foe, chips, mult, total, lines, after, cont }) {
+  const set = (box, v) => (box.lastChild.textContent = v);
+  let c = 0;
+  let m = 0;
+  const steps = lines.steps;
+  steps.forEach((n) => (n.style.visibility = 'hidden'));
+  for (let i = 0; i < lines.order.length; i++) {
+    const l = lines.order[i];
+    steps[i].style.visibility = 'visible';
+    if (l.kind === 'chips') set(chips, (c += l.n));
+    else if (l.kind === 'mult') set(mult, Number((m += l.n).toFixed(2)));
+    sfx.chip(i * 2);
+    await wait(170);
+  }
+  set(chips, r.chips);
+  set(mult, Number(r.mult.toFixed(2)));
+  await wait(250);
+  set(total, r.damage);
+  sfx.hit(r.damage);
+  foe.classList.add('hit');
+  foe.append(el('div', { class: 'dmg-float' }, r.damage));
+  const e = run.fight.enemy;
+  foe.hpBar.style.width = `${(100 * e.hp) / e.maxHp}%`;
+  foe.hpText.textContent = `${e.hp} / ${e.maxHp}`;
+  await wait(700);
+  after.style.visibility = 'visible';
+  if (r.taken > 0) {
+    sfx.hurt();
+    for (const [id, cls] of [['hp', 'hurt'], ['table', 'shake']]) {
+      $(id).classList.remove(cls);
+      void $(id).offsetWidth;
+      $(id).classList.add(cls);
+    }
+  }
+  hud();
+  if (r.killed && run.screen === 'won') sfx.win();
+  cont.disabled = false;
 }
 
 // ---------- The challenge frame ----------
@@ -617,7 +681,7 @@ function launch(pend, { onDone = null, title = null } = {}) {
   const clock = el('b', { class: 'clock' }, formatTime(limit));
   let giveUp = false;
   const quit = el('button', {
-    class: 'btn small',
+    class: 'gbtn ghost small',
     onclick: () => {
       if (!giveUp) {
         giveUp = true;
@@ -632,8 +696,8 @@ function launch(pend, { onDone = null, title = null } = {}) {
     },
   }, 'Give up');
   const iframe = el('iframe', { title: info.name, src: `../${info.game}/#lg=${encodeSpec(spec)}`, allow: 'autoplay' });
-  const strip = el('div', { class: 'strip' }, el('div', { class: 'strip-title' }, el('b', {}, title || info.name), el('small', {}, run.fight ? `vs ${run.fight.enemy.name}` : 'A test of skill')), clock, quit, el('div', { class: 'timebar' }, bar));
-  const box = el('div', { class: 'frame' }, strip, el('div', { class: 'frame-body' }, iframe, el('p', { class: 'frame-loading' }, 'Setting up…')));
+  const strip = el('div', { class: 'strip' }, el('div', { class: 'strip-title' }, el('b', {}, title || info.name), el('small', {}, run.fight ? `against ${run.fight.enemy.name}` : 'a test of skill')), clock, quit, el('div', { class: 'timebar' }, bar));
+  const box = el('div', { class: 'frame' }, strip, el('div', { class: 'frame-body' }, iframe, el('p', { class: 'frame-loading' }, 'Setting the table…')));
   document.body.append(box);
   document.body.classList.add('framed');
   let started = 0;
@@ -681,14 +745,14 @@ function launch(pend, { onDone = null, title = null } = {}) {
 }
 
 function finishRound(outcome) {
+  const before = run.fight?.enemy.hp;
   const r = R.resolve(run, outcome);
   if (!r) return;
-  result = r;
+  result = { ...r, before };
   notePlayed(r.kind, r.grade.won);
   if (r.grade.won) ach.unlock('first-round');
   if (r.damage >= 400) ach.unlock('big-hit');
   if ((run.stats.games || []).length >= 5) ach.unlock('polymath');
-  if (r.taken) sfx.hurt();
   if (r.killed) {
     ach.unlock('first-fight');
     const e = run.fight?.enemy;
@@ -702,22 +766,6 @@ function finishRound(outcome) {
   }
   save();
   announce(`${r.grade.won ? 'Won' : 'Lost'} the round. ${r.damage} damage.${r.taken ? ` You take ${r.taken}.` : ''}`);
-  // Stay on the fight screen to show the result, even if the fight ended.
-  const next = run.screen;
-  if (next !== 'fight') {
-    const keep = run.screen;
-    run.screen = 'fight';
-    render();
-    run.screen = keep;
-    const btn = document.querySelector('.panel .btn-primary.big');
-    btn.onclick = () => {
-      result = null;
-      if (keep === 'won' || keep === 'over') finishRun();
-      render();
-    };
-    if (keep === 'won') sfx.win();
-    return;
-  }
   render();
 }
 
@@ -725,43 +773,39 @@ function finishRound(outcome) {
 
 function rewardScreen() {
   const r = run.reward;
-  const wrap = el('div', { class: 'screen' });
-  wrap.append(section(r.relicPick ? 'Treasure' : 'Victory', el('p', { class: 'coins-line' }, `+${r.coins} coins`)));
-  if (r.relics.length) {
-    wrap.append(
-      section(
-        r.relicPick ? 'Take one relic' : 'A relic',
-        ...r.relics.map((id) =>
-          el(
-            'button',
-            {
-              class: `choice${r.tookRelic ? ' dim' : ''}`,
-              disabled: r.tookRelic,
-              onclick: () => {
+  const done = (r.tookCard || !r.cards.length) && (r.tookRelic || !r.relics.length);
+  const scene = el(
+    'div',
+    {},
+    plaque(
+      r.relicPick ? 'Treasure' : 'Spoils of Battle',
+      el('p', { class: 'story' }, r.relicPick ? 'A chest under a cairn of stones. Inside, two things worth keeping, and room in your pack for one.' : 'The way is clear. You go through what was left behind.'),
+      el('p', { class: 'good' }, `+${r.coins} coins`),
+      r.relics.length > 0 && el('h3', {}, r.relicPick ? 'TAKE ONE' : 'A RELIC'),
+      ...r.relics.map((id) =>
+        relicOption(id, {
+          onclick: r.tookRelic
+            ? null
+            : () => {
                 R.takeRelic(run, id);
                 if (run.relics.length >= 8) ach.unlock('collector');
                 sfx.coin();
                 save();
                 render();
               },
-            },
-            relicRow(id),
-          ),
-        ),
+          taken: r.tookRelic && run.relics.includes(id),
+        }),
       ),
-    );
-  }
-  if (r.cards.length) {
-    wrap.append(
-      section(
-        r.tookCard ? 'Card added' : 'Add a card to your deck',
-        el('div', { class: 'deck-grid three' }, ...r.cards.map((c, i) => cardFace(c, { cls: r.tookCard ? 'dim' : '', onclick: r.tookCard ? null : () => (R.takeCard(run, i), sfx.coin(), save(), render()) }))),
-        !r.tookCard && el('p', { class: 'muted small' }, 'A bigger deck means more choice, but you see each card less often.'),
-      ),
-    );
-  }
-  wrap.append(el('button', { class: 'btn btn-primary big', onclick: () => (R.leave(run), save(), render()) }, 'On to the map'));
-  return wrap;
+      r.cards.length > 0 && el('h3', {}, r.tookCard ? 'ADDED TO YOUR DECK' : 'ADD A CARD'),
+      r.cards.length > 0 && el('div', { class: 'deck-grid' }, ...r.cards.map((c, i) => gameCard(c, { cls: r.tookCard ? 'dim' : 'deal', onclick: r.tookCard ? null : () => (R.takeCard(run, i), sfx.card(), save(), render()) }))),
+    ),
+  );
+  return {
+    scene,
+    prompt: done ? 'Nothing more to take' : r.cards.length && !r.tookCard ? 'Pick a card for your deck, or move on' : 'Take what you want, or move on',
+    actions: [button(done ? 'On to the map' : 'Move on', () => (R.leave(run), save(), render()), { kind: done ? '' : 'alt' })],
+    after: () => tip('reward', 'A bigger deck gives more choice, but each card turns up less often. Skipping is fine.'),
+  };
 }
 
 function shopScreen() {
@@ -772,26 +816,34 @@ function shopScreen() {
     save();
     render();
   };
-  if (pickMode) return pickScreen();
-  return el(
+  const price = (n) => el('span', { class: 'price' }, coinIcon(), n);
+  const service = (label, desc, cost, can, onclick, done) => el('button', { class: 'option', onclick, disabled: !can || done || null }, el('div', {}, el('b', {}, label), el('p', {}, done ? 'Done' : desc)), !done && price(cost));
+  const scene = el(
     'div',
-    { class: 'screen' },
-    section('The Peddler', el('p', { class: 'muted' }, 'A cart under a lantern. “Everything works. Mostly.”')),
-    section('Cards', el('div', { class: 'deck-grid three' }, ...s.cards.map((c, i) => el('div', { class: 'ware' }, cardFace(c, { cls: c.sold ? 'dim' : '' }), el('button', { class: 'btn small', disabled: c.sold || run.coins < c.price, onclick: () => buy(R.buyCard(run, i)) }, c.sold ? 'Sold' : `${c.price} coins`))))),
-    section('Relics', ...s.relics.map((o, i) => relicRow(o.id, el('button', { class: 'btn small', disabled: o.sold || run.coins < o.price, onclick: () => buy(R.buyRelic(run, i)) }, o.sold ? 'Sold' : `${o.price}`)))),
-    section(
-      'Services',
-      el('div', { class: 'service' }, el('span', {}, `Heal ${s.heal.amount} HP`), el('button', { class: 'btn small', disabled: run.coins < s.heal.price || run.hp >= run.maxHp, onclick: () => buy(R.buyHeal(run)) }, `${s.heal.price}`)),
-      el('div', { class: 'service' }, el('span', {}, 'Upgrade a card'), el('button', { class: 'btn small', disabled: s.upgrade.used || run.coins < s.upgrade.price, onclick: () => ((pickMode = 'upgrade'), render()) }, s.upgrade.used ? 'Done' : `${s.upgrade.price}`)),
-      el('div', { class: 'service' }, el('span', {}, 'Remove a card'), el('button', { class: 'btn small', disabled: s.remove.used || run.coins < s.remove.price || run.deck.length <= R.HAND, onclick: () => ((pickMode = 'remove'), render()) }, s.remove.used ? 'Done' : `${s.remove.price}`)),
+    {},
+    plaque(
+      'The Peddler',
+      el('p', { class: 'story' }, 'A cart under a lantern, piled with odds and ends. “Everything works,” says the peddler. “Mostly.”'),
+      el('h3', {}, 'CARDS'),
+      el(
+        'div',
+        { class: 'deck-grid' },
+        ...s.cards.map((c, i) => el('div', {}, gameCard(c, { cls: c.sold ? 'dim' : '', onclick: c.sold || run.coins < c.price ? null : () => buy(R.buyCard(run, i)) }), el('p', { class: 'price', style: 'justify-content: center; margin: 14px 0 0' }, ...(c.sold ? ['SOLD'] : [coinIcon(), c.price])))),
+      ),
+      el('h3', {}, 'RELICS'),
+      ...s.relics.map((o, i) => relicOption(o.id, { onclick: () => buy(R.buyRelic(run, i)), price: o.sold ? null : o.price, taken: o.sold, disabled: o.sold || run.coins < o.price })),
+      el('h3', {}, 'SERVICES'),
+      service(`Heal ${s.heal.amount}`, 'A hot meal and a bandage', s.heal.price, run.coins >= s.heal.price && run.hp < run.maxHp, () => buy(R.buyHeal(run)), false),
+      service('Upgrade a card', 'More mult; plays a rank harder', s.upgrade.price, run.coins >= s.upgrade.price, () => ((pickMode = 'upgrade'), render()), s.upgrade.used),
+      service('Remove a card', 'A leaner deck', s.remove.price, run.coins >= s.remove.price && run.deck.length > R.HAND, () => ((pickMode = 'remove'), render()), s.remove.used),
     ),
-    el('button', { class: 'btn btn-primary big', onclick: () => (R.leave(run), save(), render()) }, 'Leave'),
   );
+  return { scene, prompt: `Tap anything you can afford to buy it`, actions: [button('Leave the shop', () => (R.leave(run), save(), render()), { kind: 'alt' })] };
 }
 
 function pickScreen() {
   const mode = pickMode;
-  const titles = { upgrade: 'Upgrade which card?', remove: 'Remove which card?', train: 'Train which card?', 'event-remove': 'Remove which card?', 'event-copy': 'Copy which card?' };
+  const prompts = { upgrade: 'Choose a card to upgrade', remove: 'Choose a card to remove', train: 'Choose a card to train', 'event-remove': 'Choose a card to give up', 'event-copy': 'Choose a card to copy' };
   const can = (c) => (mode === 'upgrade' || mode === 'train' ? c.level < MAX_LEVEL : true);
   const done = (c) => {
     if (mode === 'upgrade') R.buyUpgrade(run, c.uid);
@@ -803,34 +855,27 @@ function pickScreen() {
     save();
     render();
   };
-  return el(
-    'div',
-    { class: 'screen' },
-    section(titles[mode], (mode === 'upgrade' || mode === 'train') && el('p', { class: 'muted small' }, 'An upgrade adds mult and plays one rank harder.'), deckGrid(run.deck, done, can)),
-    !mode.startsWith('event') && el('button', { class: 'btn big', onclick: () => ((pickMode = null), render()) }, 'Back'),
-  );
+  return {
+    scene: el('div', {}, deckGrid(run.deck, done, can)),
+    prompt: prompts[mode] + (mode === 'upgrade' || mode === 'train' ? ': more mult, one rank harder' : ''),
+    actions: [!mode.startsWith('event') && button('Back', () => ((pickMode = null), render()), { kind: 'alt' })],
+  };
 }
 
 function campScreen() {
-  if (pickMode) return pickScreen();
   const done = run.camp.done;
-  return el(
+  const scene = el(
     'div',
-    { class: 'screen' },
-    section(
+    {},
+    plaque(
       'Camp',
-      el('div', { class: 'camp-art', html: FIRE }),
-      el('p', { class: 'muted' }, done === 'rest' ? 'You sleep by the fire.' : done === 'train' ? 'You practise until the fire burns low.' : 'A dry spot and a small fire. One thing before morning.'),
-      !done &&
-        el(
-          'div',
-          { class: 'row' },
-          el('button', { class: 'btn big', disabled: run.hp >= run.maxHp, onclick: () => (R.rest(run), save(), render()) }, `Rest: +${Math.min(R.restAmount(run), run.maxHp - run.hp)} HP`),
-          el('button', { class: 'btn big', disabled: !run.deck.some((c) => c.level < MAX_LEVEL), onclick: () => ((pickMode = 'train'), render()) }, 'Train a card'),
-        ),
+      el('div', { html: FIRE }),
+      el('p', { class: 'story' }, done === 'rest' ? 'You sleep by the fire, and wake stronger.' : done === 'train' ? 'You practise until the fire burns low.' : 'A dry hollow and a small fire. There is time for one thing before morning.'),
+      !done && el('button', { class: 'option', disabled: run.hp >= run.maxHp || null, onclick: () => (R.rest(run), sfx.coin(), save(), render()) }, el('div', {}, el('b', {}, 'Rest'), el('p', {}, `Heal ${Math.min(R.restAmount(run), run.maxHp - run.hp)} health`))),
+      !done && el('button', { class: 'option', disabled: !run.deck.some((c) => c.level < MAX_LEVEL) || null, onclick: () => ((pickMode = 'train'), render()) }, el('div', {}, el('b', {}, 'Train'), el('p', {}, 'Upgrade one card: more mult, one rank harder'))),
     ),
-    el('button', { class: 'btn btn-primary big', onclick: () => (R.leave(run), save(), render()) }, done ? 'Break camp' : 'Move on'),
   );
+  return { scene, prompt: done ? 'Morning comes' : 'Rest or train, then move on', actions: [button(done ? 'Break camp' : 'Move on', () => (R.leave(run), save(), render()), { kind: done ? '' : 'alt' })] };
 }
 
 // ---------- Events ----------
@@ -842,43 +887,41 @@ function eventScreen() {
     return pickScreen();
   }
   const def = EVENTS[e.id];
-  const wrap = el('div', { class: 'screen' }, section(def.title, el('p', {}, def.text)));
+  const body = [el('p', { class: 'story' }, def.text)];
+  let prompt;
+  let actions = [];
   if (e.chosen == null) {
-    wrap.append(
-      section(
-        null,
-        ...def.choices.map((c, i) =>
-          el(
-            'button',
-            {
-              class: 'choice',
-              disabled: !R.canChoose(run, i),
-              onclick: () => {
-                R.choose(run, i);
-                save();
-                if (run.event.check) launchCheck();
-                else render();
-              },
+    body.push(
+      ...def.choices.map((c, i) =>
+        el(
+          'button',
+          {
+            class: 'option',
+            disabled: !R.canChoose(run, i) || null,
+            onclick: () => {
+              R.choose(run, i);
+              save();
+              if (run.event.check) launchCheck();
+              else render();
             },
-            el('b', {}, c.label),
-            c.note && el('small', {}, c.note),
-          ),
+          },
+          el('div', {}, el('b', {}, c.label), c.note && el('p', {}, c.note)),
         ),
       ),
     );
+    prompt = 'What will you do?';
   } else if (e.check && !e.outcome) {
-    wrap.append(section('The test', el('p', {}, `${KINDS[e.check.kind].name}: ${KINDS[e.check.kind].def.describe(e.check.spec)}`), el('button', { class: 'btn btn-primary big', onclick: launchCheck }, 'Play')));
+    body.push(el('div', { class: 'hand one' }, gameCard({ kind: e.check.kind, level: 1 }, { spec: e.check.spec, cls: 'chosen' })));
+    prompt = 'A test of skill';
+    actions = [button('Play', launchCheck)];
   } else {
-    wrap.append(
-      section(
-        e.outcome ? (e.outcome.won ? 'Success' : 'Failure') : null,
-        ...(e.got || []).map((g) => el('p', { class: 'got' }, g)),
-        !(e.got || []).length && el('p', { class: 'muted' }, 'You go on your way.'),
-      ),
-      el('button', { class: 'btn btn-primary big', onclick: () => (R.leave(run), save(), render()) }, 'Continue'),
-    );
+    if (e.outcome) body.push(el('h3', {}, e.outcome.won ? 'SUCCESS' : 'FAILURE'));
+    body.push(...(e.got || []).map((g) => el('p', { class: /^Lost|^-/.test(g) ? 'bad' : 'good' }, g)));
+    if (!(e.got || []).length) body.push(el('p', { class: 'flavour' }, 'You go on your way.'));
+    prompt = 'The road goes on';
+    actions = [button('Continue', () => (R.leave(run), save(), render()))];
   }
-  return wrap;
+  return { scene: el('div', {}, plaque(def.title, ...body)), prompt, actions };
 }
 
 function launchCheck() {
@@ -894,6 +937,33 @@ function launchCheck() {
   });
 }
 
+// ---------- Between acts ----------
+
+function interludeScreen() {
+  const it = run.interlude;
+  const w = R.worldOf(run);
+  const next = WORLDS[R.actOf(run)];
+  const go = (id) => {
+    R.nextAct(run, id);
+    if (id && run.relics.length >= 8) ach.unlock('collector');
+    save();
+    render();
+    actIntro();
+  };
+  const scene = el(
+    'div',
+    {},
+    plaque(
+      `${w.boss.name} Falls`,
+      el('p', { class: 'story' }, w.victory),
+      el('p', { class: 'good' }, `You rest and recover fully (+5 max health) · +${it.coins} coins`),
+      it.relics.length > 0 && el('h3', {}, 'A RARE RELIC FOR THE ROAD'),
+      ...it.relics.map((id) => relicOption(id, { onclick: () => go(id) })),
+    ),
+  );
+  return { scene, prompt: 'Take a relic, then go on', actions: [button(`On to ${next.name.replace('The ', '')}${it.relics.length ? ' (no relic)' : ''}`, () => go(null), { kind: 'alt' })] };
+}
+
 // ---------- The end ----------
 
 function finishRun() {
@@ -903,7 +973,7 @@ function finishRun() {
   const rec = records();
   const earned = renownFor(s);
   const next = { ...rec, best: Math.max(rec.best, s.floor), renown: rec.renown + earned, fortune: rec.fortune + (s.fortune || 0) };
-  run.renown = { earned, relics: RELIC_UNLOCKS.filter((u) => rec.renown < u.renown && next.renown >= u.renown).map((u) => u.relic), decks: STARTING_DECKS.filter((d) => !(run.decksAtStart || []).includes(d.id) && deckUnlocked(d, next)).map((d) => d.id) };
+  run.renown = { earned, relics: RELIC_UNLOCKS.filter((u) => rec.renown < u.renown && next.renown >= u.renown).map((u) => u.relic), decks: run.decksAtStart ? STARTING_DECKS.filter((d) => d.unlock && !run.decksAtStart.includes(d.id) && deckUnlocked(d, next)).map((d) => d.id) : [] };
   if (s.won) {
     next.wins = rec.wins + 1;
     next.heat = Math.max(rec.heat, Math.min(R.MAX_HEAT, run.heat + 1));
@@ -932,49 +1002,43 @@ function endScreen() {
   if (!run.finished) finishRun();
   const s = R.summary(run);
   const rec = records();
-  return el(
+  const tile = (n, label) => el('div', { class: 'tile' }, el('b', {}, n), el('small', {}, label));
+  const scene = el(
     'div',
-    { class: `screen end ${s.won ? 'won' : 'lost'}` },
-    section(
-      s.won ? 'Victory' : 'The fog closes in',
-      el('p', {}, s.won ? R.worldOf(run).victory : `You fell ${s.acts > 1 ? `in act ${s.act}, ` : ''}on floor ${run.floor + 1} of ${R.worldOf(run).name}.`),
-      el(
-        'div',
-        { class: 'stat-grid' },
-        el('div', { class: 'stat' }, el('b', {}, s.rounds), el('span', {}, 'Rounds')),
-        el('div', { class: 'stat' }, el('b', {}, s.stars), el('span', {}, 'Stars')),
-        el('div', { class: 'stat' }, el('b', {}, s.best), el('span', {}, 'Best hit')),
-        el('div', { class: 'stat' }, el('b', {}, s.relics), el('span', {}, 'Relics')),
-      ),
+    {},
+    plaque(
+      s.won ? 'Victory' : 'The Fog Closes In',
+      el('p', { class: 'story' }, s.won ? R.worldOf(run).victory : `You fell ${s.acts > 1 ? `in act ${s.act}, ` : ''}on floor ${run.floor + 1} of ${R.worldOf(run).name}. The tale ends here, for now.`),
+      el('div', { class: 'tiles' }, tile(s.rounds, 'ROUNDS'), tile(s.stars, 'STARS'), tile(s.best, 'BEST HIT'), tile(s.relics, 'RELICS')),
+      run.renown && el('p', { class: 'good' }, `+${run.renown.earned} renown (${rec.renown} in all)`),
       s.won && run.heat < R.MAX_HEAT && rec.heat > run.heat && el('p', { class: 'good' }, `Heat ${run.heat + 1} unlocked: ${R.HEAT[run.heat + 1]}`),
-      run.renown && el('p', { class: 'coins-line' }, `+${run.renown.earned} renown (${rec.renown} in all)`),
-      ...(run.renown?.relics || []).map((id) => el('p', { class: 'good' }, `Unlocked: ${RELIC[id].name}. It can now turn up in runs.`)),
+      ...(run.renown?.relics || []).map((id) => el('p', { class: 'good' }, `Unlocked: ${RELIC[id].name}. It can now turn up on the road.`)),
       ...(run.renown?.decks || []).map((id) => el('p', { class: 'good' }, `New starting deck: ${DECK[id].name}. ${DECK[id].desc}`)),
-      el('button', {
-        class: 'btn share-btn',
-        onclick: async () => {
-          const { text, url } = shareLine();
-          if ((await shareText(text, url)) === 'copied') toast('Copied. Paste it anywhere');
-        },
-      }, 'Share this run'),
     ),
-    el('button', {
-      class: 'btn btn-primary big',
-      onclick: () => {
+  );
+  return {
+    scene,
+    prompt: s.won ? 'The long game is won' : 'Every run earns renown',
+    actions: [
+      button('Share', async () => {
+        const { text, url } = shareLine();
+        if ((await shareText(text, url)) === 'copied') toast('Copied. Paste it anywhere');
+      }, { kind: 'alt' }),
+      button('Back to the start', () => {
         run = null;
         view = 'title';
         save();
         render();
-      },
-    }, 'Back to the start'),
-  );
+      }),
+    ],
+  };
 }
 
 // ---------- Dialogs ----------
 
 function openDeck() {
   if (!run) return;
-  openDialog({ title: `Your deck (${run.deck.length})`, body: el('div', {}, deckGrid(run.deck), run.relics.length && el('h3', {}, 'Relics'), ...run.relics.map((id) => relicRow(id))) });
+  openDialog({ title: `Your Deck · ${run.deck.length}`, body: el('div', {}, deckGrid(run.deck), run.relics.length > 0 && el('h3', {}, 'Relics'), ...run.relics.map((id) => relicOption(id))) });
 }
 
 function openCodex() {
@@ -986,15 +1050,14 @@ function openCodex() {
     { class: 'codex-list' },
     ...Object.values(KINDS).map((k) => {
       const seen = c.kinds[k.id];
-      return el('div', { class: `codex-item${seen ? '' : ' unseen'}` }, gameIcon(k.game), el('div', {}, el('b', {}, k.name), el('small', {}, `${k.gameName} · `, attrTags(k.attrs)), el('p', {}, seen ? `Played ${seen.played} · won ${seen.won}` : 'Not in a deck yet')));
+      return el('div', { class: `codex-item${seen ? '' : ' unseen'}` }, gameIcon(k.game), el('div', {}, el('b', {}, k.name), el('small', {}, `${k.gameName} `, attrTags(k.attrs)), el('p', {}, seen ? `Played ${seen.played} · won ${seen.won}` : 'Not in a deck yet')));
     }),
   );
   const relics = el(
     'div',
     { class: 'codex-list' },
     ...RELICS.map((r) => {
-      const seen = c.relics[r.id];
-      if (seen) return relicRow(r.id);
+      if (c.relics[r.id]) return relicOption(r.id);
       return el('div', { class: 'codex-item unseen' }, el('span', { class: 'relic big' }, '?'), el('div', {}, el('b', {}, locked.has(r.id) ? 'Locked relic' : 'Unknown relic'), el('p', {}, locked.has(r.id) ? `Unlocks at ${locked.get(r.id)} renown` : 'Not found yet')));
     }),
   );
@@ -1005,8 +1068,8 @@ function openCodex() {
       el('h3', {}, w.name),
       ...[...Object.entries(w.enemies), ...Object.entries(w.elites), [w.boss.id, w.boss]].map(([id, e]) => {
         const met = c.enemies[id] || (id === w.boss.id && rec.bosses[id]);
-        const tier = id === w.boss.id ? 'Boss' : w.elites[id] ? 'Elite' : '';
-        return el('div', { class: `codex-item foe${met ? '' : ' unseen'}` }, el('div', {}, el('b', {}, met ? e.name : '???', tier && el('small', { class: 'rarity rare' }, tier)), el('p', {}, met ? e.line : 'Not met yet')));
+        const tier = id === w.boss.id ? 'BOSS' : w.elites[id] ? 'ELITE' : '';
+        return el('div', { class: `codex-item${met ? '' : ' unseen'}` }, el('div', { class: 'mini', html: portrait(id, w.id) }), el('div', {}, el('b', {}, met ? e.name : '???', tier && el('span', { class: 'rarity rare' }, tier)), el('p', {}, met ? e.line : 'Not met yet')));
       }),
     ]),
   );
@@ -1020,47 +1083,39 @@ function openCodex() {
   );
   const panes = { games, relics, foes, decks };
   const body = el('div', { class: 'codex' });
-  const show = (k) => body.replaceChildren(tabs, panes[k]);
-  const tabs = segmented('codex', [['games', 'Games'], ['relics', 'Relics'], ['foes', 'Foes'], ['decks', 'Decks']], 'games', show);
-  show('games');
-  const met = Object.keys(c.relics).length + Object.keys(c.enemies).length;
-  openDialog({ title: `Codex · ${met} of ${RELICS.length + Object.keys(WORLDS.reduce((a, w) => ({ ...a, ...w.enemies, ...w.elites }), {})).length} found`, body });
+  const tabs = segmented('codex', [['games', 'Games'], ['relics', 'Relics'], ['foes', 'Foes'], ['decks', 'Decks']], 'games', (k) => body.replaceChildren(tabs, panes[k]));
+  body.replaceChildren(tabs, games);
+  const total = RELICS.length + WORLDS.reduce((n, w) => n + Object.keys(w.enemies).length + Object.keys(w.elites).length + 1, 0);
+  openDialog({ title: `Codex · ${Object.keys(c.relics).length + Object.keys(c.enemies).length} of ${total}`, body });
 }
 
 function openRecords() {
   const rec = records();
+  const tile = (n, label) => el('div', { class: 'tile' }, el('b', {}, n), el('small', {}, label));
   openDialog({
     title: 'Records',
     body: el(
       'div',
       {},
-      el(
-        'div',
-        { class: 'stat-grid' },
-        el('div', { class: 'stat' }, el('b', {}, rec.runs), el('span', {}, 'Runs')),
-        el('div', { class: 'stat' }, el('b', {}, rec.wins), el('span', {}, 'Wins')),
-        el('div', { class: 'stat' }, el('b', {}, rec.best), el('span', {}, 'Best floor')),
-        el('div', { class: 'stat' }, el('b', {}, rec.heat), el('span', {}, 'Heat unlocked')),
-        el('div', { class: 'stat' }, el('b', {}, rec.renown), el('span', {}, 'Renown')),
-        ...WORLDS.map((w) => el('div', { class: 'stat' }, el('b', {}, rec.bosses[w.boss.id] || 0), el('span', {}, w.boss.name.replace('The ', '')))),
-      ),
-      el('p', { class: 'muted small' }, `Best floor counts every floor climbed in a run, bosses included: ${R.FLOORS + 1} for a short run, ${3 * (R.ACT_FLOORS + 1)} for a journey.`),
+      el('div', { class: 'tiles' }, tile(rec.runs, 'RUNS'), tile(rec.wins, 'WINS'), tile(rec.best, 'BEST FLOOR'), tile(rec.renown, 'RENOWN')),
+      el('div', { class: 'tiles' }, tile(rec.heat, 'HEAT'), ...WORLDS.map((w) => tile(rec.bosses[w.boss.id] || 0, w.boss.name.replace('The ', '').toUpperCase()))),
+      el('p', {}, `Best floor counts every floor climbed in a run, bosses included: ${R.FLOORS + 1} for a short run, ${3 * (R.ACT_FLOORS + 1)} for a journey.`),
     ),
   });
 }
 
 function openHelp() {
   openDialog({
-    title: 'How to play',
+    title: 'How to Play',
+    className: 'story',
     body: el(
       'div',
       { class: 'help' },
       el('p', {}, 'Climb the map from the bottom. Every fight is a short challenge in one of the arcade’s games: clear a minefield, crack a lock, feed a snake.'),
-      el('p', {}, el('b', {}, 'Your deck is your weapon. '), 'Each fight you draw three game cards and pick one. How well you play becomes damage: chips (progress, the win, stars for speed) × mult (the card’s level, relics) × anything the enemy is weak to.'),
-      el('p', {}, el('b', {}, 'Lose a round and you get hit '), '(win it and you’re hit half as hard, unless it falls). Out of HP ends the run.'),
-      el('p', {}, el('b', {}, 'Build as you go. '), 'Relics change the rules, shops and camps upgrade cards, events offer deals and tests. Upgraded cards hit harder but play a rank harder.'),
-      el('p', {}, el('b', {}, 'The boss is meant to be hard. '), 'Win once to unlock heat, for a harder climb.'),
-      el('p', { class: 'muted' }, 'Hints work in every game but cost a star. Timers too tight? Turn on Relaxed timers in Settings.'),
+      el('p', {}, el('b', {}, 'Your deck is your weapon. '), 'Each round you draw three game cards and play one. How well you do becomes damage: chips (how far you got, the win, a star for speed) × mult (the card’s level and your relics), more if the foe is weak to it.'),
+      el('p', {}, el('b', {}, 'Lose a round and the foe strikes '), '(win and it strikes half as hard, unless it falls). Run out of health and the tale ends.'),
+      el('p', {}, el('b', {}, 'Build as you go. '), 'Relics bend the rules; shops and camps upgrade cards; events offer deals and tests. Upgraded cards hit harder but play a rank harder.'),
+      el('p', {}, el('b', {}, 'Bosses are meant to be hard. '), 'Win once to unlock heat, for a harder climb. Hints work in every game but cost a star. Timers too tight? Turn on Relaxed timers in Settings.'),
     ),
   });
 }
@@ -1071,26 +1126,25 @@ function openSettings() {
     body: el(
       'div',
       {},
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'), segmented('theme', [['auto', 'Auto'], ['light', 'Day'], ['dark', 'Night'], ['hallows', 'Hallows']], themeId(), pickTheme)),
       toggle('Relaxed timers', settings.get('gentle'), (v) => settings.set('gentle', v), 'Half as much time again on every challenge (from the next run)'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
-      el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: openHelp }, 'How to play'), view === 'run' && el('button', { class: 'btn', onclick: () => ((view = 'title'), render(), document.querySelector('dialog[open]')?.close()) }, 'Main menu')),
+      el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: openHelp }, 'How to play'), view === 'run' && el('button', { class: 'btn', onclick: () => ((view = 'title'), render(), document.querySelector('dialog[open]')?.closeWith?.(null)) }, 'Main menu')),
     ),
   });
 }
 
 // ---------- Art ----------
 
-const TOWER = `<svg viewBox="0 0 240 150" aria-hidden="true">
-  <defs><linearGradient id="fog" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--fog)" stop-opacity="0"/><stop offset="1" stop-color="var(--fog)" stop-opacity=".9"/></linearGradient></defs>
-  <circle cx="186" cy="34" r="16" class="moon"/>
-  <path class="hill" d="M0 120 Q60 80 120 100 T240 96 V150 H0z"/>
-  <path class="tower" d="M108 100 V46 l12-18 12 18 V100z M114 58h12v10h-12z"/>
-  <path class="road" d="M30 150 C70 130 90 118 116 104"/>
-  <circle cx="120" cy="63" r="3" class="lamp"/>
-  <rect x="0" y="96" width="240" height="54" fill="url(#fog)"/>
+const TOWER = `<svg viewBox="0 0 240 140" aria-hidden="true">
+  <circle cx="186" cy="34" r="15" class="moon"/>
+  <path class="hill" d="M0 118 Q60 78 120 98 T240 94 V140 H0z"/>
+  <path class="tower" d="M108 100 V46 l12-18 12 18 V100z M100 100h40v6h-40z"/>
+  <path class="tower" d="M104 46h32v-4h-32z"/>
+  <path class="road" d="M28 140 C70 126 92 116 118 104"/>
+  <circle cx="120" cy="62" r="3.5" class="lamp"/>
 </svg>`;
-const FIRE = `<svg viewBox="0 0 120 70" aria-hidden="true"><path class="flame" d="M60 8c6 12 18 18 18 34a18 18 0 0 1-36 0c0-8 4-13 8-17 0 7 4 11 8 11 0-11-4-18 2-28z"/><path class="logs" d="M30 64l60-10M90 64L30 54"/></svg>`;
+const FIRE = `<svg viewBox="0 0 150 100" class="fire" aria-hidden="true"><path class="flame" d="M75 10c8 16 24 24 24 46a24 24 0 0 1-48 0c0-11 5-17 11-23 0 9 5 15 11 15 0-15-6-24 2-38z"/><path class="flame-2" d="M75 46c4 7 10 11 10 20a10 10 0 0 1-20 0c0-6 4-10 6-13 0 4 2 6 4 6 0-6-2-9 0-13z"/><path class="logs" d="M40 94l70-14M110 94L40 80"/></svg>`;
 
 // ---------- Wiring ----------
 

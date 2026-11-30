@@ -1,6 +1,6 @@
 // Offline support: every file is cached on install and served cache-first.
 // VERSION and FILES are rewritten by scripts/build-sw.mjs; run it before deploying.
-const VERSION = 'd6b1d48f69c8';
+const VERSION = '84bd1fd624eb';
 const FILES = [
   './',
   './achievements.js',
@@ -22,6 +22,13 @@ const FILES = [
   './core/sound.js',
   './core/storage.js',
   './core/ui.js',
+  './fonts/OFL-Cinzel.txt',
+  './fonts/OFL-EB-Garamond.txt',
+  './fonts/cinzel-latin-700-normal.woff2',
+  './fonts/cinzel-latin-800-normal.woff2',
+  './fonts/eb-garamond-latin-400-italic.woff2',
+  './fonts/eb-garamond-latin-400-normal.woff2',
+  './fonts/eb-garamond-latin-600-normal.woff2',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -33,6 +40,7 @@ const FILES = [
   './js/foundry.js',
   './js/library.js',
   './js/meta.js',
+  './js/portraits.js',
   './js/relics.js',
   './js/run.js',
   './js/world.js',
