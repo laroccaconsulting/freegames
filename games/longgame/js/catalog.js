@@ -17,8 +17,9 @@ import { cartridge as words } from '../../words/js/challenge.js';
 import { cartridge as sort } from '../../sort/js/challenge.js';
 import { cartridge as fleet } from '../../fleet/js/challenge.js';
 import { cartridge as dice } from '../../dice/js/challenge.js';
+import { cartridge as mate } from '../../mate/js/challenge.js';
 
-export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice];
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate];
 
 // Attributes: what kind of skill a card asks for. Enemies resist or fear them.
 export const ATTRS = {
