@@ -227,6 +227,9 @@ body.framed .table {
 .hud .ach-btn {
   color: var(--gold-2);
 }
+:root[data-theme='light'] .hud .ach-btn {
+  color: var(--on-table);
+}
 .hud .hub-link {
   color: var(--gold);
   margin: 0;
