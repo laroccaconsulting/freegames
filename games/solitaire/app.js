@@ -498,7 +498,7 @@ function settingsDialog() {
       'div',
       {},
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'),
-        segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+        segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'),
         swatches('felt', FELTS, settings.get('felt'), set('felt'), 'felt-swatch')),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Card back'),
@@ -640,7 +640,7 @@ const board = new Board(boardEl, {
 });
 applySettings();
 watchSystemTheme(() => themeId());
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(applySettings);
 settings.onChange(() => applySettings());
 

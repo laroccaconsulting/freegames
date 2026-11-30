@@ -32,7 +32,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') {
@@ -418,7 +418,7 @@ function openMenu() {
       ),
       el('p', { class: 'muted' }, 'Medals: bronze at 10, silver at 25, gold at 50, platinum at 100.'),
       r && el('button', { class: 'btn share-btn', onclick: share }, icon('share'), 'Share today’s best'),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Effects', settings.get('effects'), (v) => settings.set('effects', v), 'Feathers, confetti and shake'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),

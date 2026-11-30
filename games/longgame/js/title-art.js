@@ -67,6 +67,24 @@ export function titleArt() {
   <rect x="316" y="144" width="8" height="12" rx="4" fill="#ffd27a"/>
 </g>
 <path d="M150 300 C170 270 120 250 170 232 S260 220 230 196 S190 184 205 176" fill="none" stroke="#e2b04a" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7" class="ts-road"/>
+<g class="ts-xmas">
+  <path d="M0 176 L40 150 L70 162 L110 136 L150 158 L190 132 L232 154 L268 138 L310 160 L352 140 L400 158" fill="none" stroke="#e8f0ff" stroke-width="3" stroke-linejoin="round" opacity=".55"/>
+  <path d="M0 196 Q70 168 140 182 T280 176 T400 180" fill="none" stroke="#f2f6ff" stroke-width="4" opacity=".6"/>
+  <path d="M0 232 Q90 200 190 214 T400 206" fill="none" stroke="#f6f9ff" stroke-width="5" opacity=".75"/>
+  <path d="M110 232 L98 232 L108 214 L101 214 L112 196 L106 196 L118 176 L130 196 L124 196 L135 214 L128 214 L138 232 L126 232 L126 240 L114 240 Z" fill="#0f3a2a"/>
+  <path d="M118 170l2 4.5 5 .5-3.8 3.2 1.2 4.8-4.4-2.7-4.4 2.7 1.2-4.8-3.8-3.2 5-.5z" fill="#ffd25a"/>
+  <g class="ts-bulbs">
+    <circle cx="113" cy="200" r="2.2" fill="#ff5a4e" class="ts-bulb"/>
+    <circle cx="123" cy="205" r="2.2" fill="#5ad1ff" class="ts-bulb" style="animation-delay:-.5s"/>
+    <circle cx="108" cy="219" r="2.2" fill="#ffd25a" class="ts-bulb" style="animation-delay:-1s"/>
+    <circle cx="120" cy="223" r="2.2" fill="#7dff9a" class="ts-bulb" style="animation-delay:-.3s"/>
+    <circle cx="131" cy="217" r="2.2" fill="#ff8ad8" class="ts-bulb" style="animation-delay:-.8s"/>
+    <circle cx="103" cy="230" r="2.2" fill="#5ad1ff" class="ts-bulb" style="animation-delay:-1.3s"/>
+    <circle cx="125" cy="232" r="2.2" fill="#ff5a4e" class="ts-bulb" style="animation-delay:-.2s"/>
+  </g>
+  <circle cx="320" cy="150" r="9" fill="none" stroke="#2f9e5b" stroke-width="3.2"/>
+  <circle cx="320" cy="141.5" r="2" fill="#ff5a4e"/>
+</g>
 <rect x="-80" y="226" width="560" height="40" fill="url(#ts-fog)" class="ts-fog ts-fog-2"/>
 <g fill="#ffe08a">${flies}</g>
 <rect y="240" width="400" height="60" fill="url(#ts-ground)"/>

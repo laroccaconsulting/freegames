@@ -30,7 +30,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') {
@@ -391,7 +391,7 @@ function openMenu() {
       el('p', { class: 'muted' }, 'Keys: ← → turn, ↑ thrust, space fires, P pauses.'),
       el('div', { class: 'stat-grid' }, el('div', { class: 'stat' }, el('b', {}, store.get('best', 0)), el('span', {}, 'Best score')), el('div', { class: 'stat' }, el('b', {}, store.get('bestWave', 1)), el('span', {}, 'Best wave'))),
       toggle('Fire by itself', settings.get('autofire'), (v) => settings.set('autofire', v), 'Off: fire while your finger is down, or with space'),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Effects', settings.get('effects'), (v) => settings.set('effects', v), 'Sparks and shake'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),

@@ -24,7 +24,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -271,7 +271,7 @@ function openMenu() {
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Opponent'), segmented('opponent', OPPONENTS, settings.get('opponent'), (v) => settings.set('opponent', v))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Board'), segmented('size', [[3, '3×3'], [4, '4×4'], [5, '5×5'], [6, '6×6']], settings.get('size'), (v) => settings.set('size', Number(v)))),
       record(),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),
     actions: [{ label: 'New game', value: 'new' }, { label: 'Done', value: null, primary: true }],

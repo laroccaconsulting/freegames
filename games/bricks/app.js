@@ -29,7 +29,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -340,7 +340,7 @@ function openMenu() {
       {},
       el('p', {}, 'Drag anywhere to move the paddle; tap to launch. Where the ball hits the paddle sets its angle. Break bricks in a row for a combo. Catch falling power-ups: ↔ wide paddle, ●● three balls, ½ slow motion. Clear a level for an extra life.'),
       el('div', { class: 'stat-grid' }, el('div', { class: 'stat' }, el('b', {}, store.get('best', 0)), el('span', {}, 'Best score')), el('div', { class: 'stat' }, el('b', {}, store.get('bestLevel', 1)), el('span', {}, 'Best level'))),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Effects', settings.get('effects'), (v) => settings.set('effects', v), 'Sparks, combo numbers and shake'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),

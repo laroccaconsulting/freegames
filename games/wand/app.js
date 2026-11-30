@@ -85,7 +85,7 @@ function applySettings() {
 applySettings();
 settings.onChange(applySettings);
 onLookChange(applySettings);
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 
 // ---------- drawing state ----------
 
@@ -533,7 +533,7 @@ $('settings-btn').addEventListener('click', () => {
         'div',
         { class: 'field' },
         el('span', { class: 'field-label' }, 'Look'),
-        segmented('theme', [['hallows', 'Hallows'], ['classic', 'Classic']], themeId(), pickTheme),
+        segmented('theme', [['hallows', 'Hallows'], ['christmas', 'Christmas'], ['classic', 'Classic']], themeId(), pickTheme),
       ),
       el(
         'div',

@@ -70,7 +70,7 @@ settings.onChange((key, value) => {
 });
 reducedMotion.addEventListener?.('change', applySettings);
 onLookChange(applySettings);
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 
 const announce = (text) => ($('announce').textContent = text);
 const vibrate = (pattern) => {

@@ -69,8 +69,10 @@ Attributes have fixed colours, used on card frames: Logic lapis, Reflex
 ember, Strategy violet, Lore teal, Craft brass, Fortune rose.
 
 The **light** theme is the same table by day (lighter oak, brighter
-parchment); **dark** is night; seasonal looks (Hallows) recolour the same
-tokens. Never introduce a colour outside the tokens.
+parchment); **dark** is night; seasonal looks recolour the same
+tokens: Hallows in plum and candle gold; Christmas (`data-season='christmas'`)
+in pine green and holly red, with snowfall over the table (`.table::before`),
+holly on ribbons and `.ts-xmas` decorations in the title scene. Never introduce a colour outside the tokens.
 
 ## Type
 

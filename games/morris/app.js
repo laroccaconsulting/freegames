@@ -24,7 +24,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -299,7 +299,7 @@ function openMenu() {
       el('p', {}, 'Take turns placing your nine pieces on the points. Then take turns moving one piece along a line to a free neighbouring point. Three of yours in a row is a mill: take one of your opponent’s pieces (not from a mill, unless there’s nothing else). With three pieces left you may fly to any free point. Leave your opponent with two pieces, or no move, to win.'),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Opponent'), segmented('opponent', OPPONENTS, settings.get('opponent'), (v) => settings.set('opponent', v))),
       record(),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),
     actions: [{ label: 'New game', value: 'new' }, { label: 'Done', value: null, primary: true }],

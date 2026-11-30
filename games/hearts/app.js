@@ -30,7 +30,7 @@ const pace = () => ({ fast: 0.45, normal: 1, slow: 1.6 })[settings.get('speed')]
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -257,7 +257,7 @@ function openMenu() {
       el('p', {}, 'Every heart you take is a point and the Q♠ is 13. Lowest score wins when someone reaches 100. Hearts can’t be led until one has been played. Take all 26 points to shoot the moon: everyone else gets 26 instead.'),
       el('div', { class: 'stat-grid' }, el('div', { class: 'stat' }, el('b', {}, stats.played), el('span', {}, 'Games')), el('div', { class: 'stat' }, el('b', {}, stats.won), el('span', {}, 'Won'))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Speed'), segmented('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], settings.get('speed'), (v) => settings.set('speed', v))),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),
   });

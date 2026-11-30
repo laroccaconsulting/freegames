@@ -1,7 +1,9 @@
 // Dialogs, toasts, and theme handling shared by every game.
 import { icon } from './icons.js';
 import { inChallenge } from './challenge.js';
-import { setHallows, isHallowsSeason, readLook } from './hallows.js';
+import { setHallows } from './hallows.js';
+import { setChristmas } from './christmas.js';
+import { seasonFor, seasonById, readLook } from './seasons.js';
 
 // Games fill exactly the visible window (see --app-height in base.css). The
 // root's clientHeight is the layout viewport: what fits there never scrolls,
@@ -165,11 +167,19 @@ export function hideToast() {
 }
 
 // theme: 'auto' | 'light' | 'dark' | 'hallows' (the autumn night theme)
+// A season's look: data-season names it (core colours, scenery), and
+// data-theme is the palette the game's own CSS sees (Hallows games style
+// 'hallows' themselves; Christmas rides on each game's dark palette).
 export function applyTheme(theme) {
   const root = document.documentElement;
-  if (theme === 'auto') root.removeAttribute('data-theme');
-  else root.dataset.theme = theme;
+  const season = seasonById(theme);
+  const base = season ? season.base : theme;
+  if (base === 'auto') root.removeAttribute('data-theme');
+  else root.dataset.theme = base;
+  if (season) root.dataset.season = season.id;
+  else root.removeAttribute('data-season');
   setHallows(theme === 'hallows');
+  setChristmas(theme === 'christmas');
   requestAnimationFrame(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     const color = getComputedStyle(document.body).getPropertyValue('--chrome-bg').trim();
@@ -177,14 +187,20 @@ export function applyTheme(theme) {
   });
 }
 
-// In autumn, tells players who picked another theme (once a year) that the
-// Hallows theme is here. `apply` switches to it. Skipped when the player has
-// already chosen a look for every game on the games list.
+// In season, tells players who picked another theme (once a season each
+// year) that the seasonal look is here. `apply(id)` switches to it. Skipped
+// when the player has already chosen a look for every game on the games list.
 export function offerHallows(store, current, apply) {
-  const year = new Date().getFullYear();
-  if (inChallenge || !isHallowsSeason() || current === 'hallows' || readLook() || store.get('hallowsOffered') === year) return;
-  store.set('hallowsOffered', year);
-  setTimeout(() => toast('The autumn Hallows theme is here', { duration: 4000, action: { label: 'Try it', onClick: apply } }), 1200);
+  const season = seasonById(seasonFor());
+  if (inChallenge || !season || current === season.id || readLook()) return;
+  const now = new Date();
+  // Christmas runs into January: count it as the year it started.
+  const year = now.getFullYear() - (season.from[0] > now.getMonth() + 1 ? 1 : 0);
+  const key = season.id === 'hallows' ? 'hallowsOffered' : `${season.id}Offered`;
+  if (store.get(key) === year) return;
+  store.set(key, year);
+  const text = season.id === 'christmas' ? 'The Christmas look is here' : 'The autumn Hallows theme is here';
+  setTimeout(() => toast(text, { duration: 4000, action: { label: 'Try it', onClick: () => apply(season.id) } }), 1200);
 }
 
 export function watchSystemTheme(getTheme) {

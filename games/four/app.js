@@ -40,7 +40,7 @@ const discSet = () => (themeId() === 'hallows' ? 'hallows' : settings.get('discs
 applyLook();
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => {
   applyLook();
   render();
@@ -440,7 +440,7 @@ function settingsDialog() {
     body: el(
       'div',
       {},
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Discs'), segmented('discs', [['stones', 'Black & white'], ['bright', 'Coral & gold']], settings.get('discs'), (v) => settings.set('discs', v))),
       toggle('Show threats', settings.get('threats'), (v) => settings.set('threats', v), 'Mark every empty space that would complete four, for both players'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),

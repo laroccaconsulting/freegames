@@ -89,6 +89,24 @@ export const THEMES = [
     preview: 'radial-gradient(circle at 78% 22%, #fff3c4 0 7%, #ffd98a55 9%, transparent 26%), radial-gradient(ellipse at 50% 120%, #ff8a1f66, transparent 55%), linear-gradient(#0b0718, #23133b)',
   },
   {
+    id: 'christmas',
+    name: 'Christmas',
+    dark: true,
+    icons: {
+      kind: 'shapes',
+      shapes: [
+        ['tree', '#2f9e5b'], ['bell', '#f3c843'], ['gift', '#d8453b'], ['bauble', '#3b6fd8'],
+        ['cane', '#e8f2ff'], ['snowflake', '#7fd3ff'], ['stocking', '#b0346b'], ['holly', '#1f7a45'],
+        ['star', '#ffd84a'], ['moon', '#c7d2ff'], ['heart', '#ff6f6f'], ['candle', '#f4efe0'],
+      ],
+    },
+    tile: { face: '#fbf6ec', face2: '#e6dcc4', edge: 'rgba(255,255,255,0.95)', side: '#1f4a35', radius: 0.18 },
+    additive: true,
+    particles: 'snow',
+    sound: { wave: 'sine', root: 523.25, scale: [0, 2, 4, 7, 9, 12, 14, 16, 19] },
+    preview: 'radial-gradient(circle at 80% 20%, #fffbe8 0 5%, #ffe9a855 8%, transparent 24%), radial-gradient(ellipse at 50% 125%, #e8f2ff66, transparent 55%), linear-gradient(#050b16, #12263a)',
+  },
+  {
     id: 'calm',
     name: 'Calm',
     dark: false,
