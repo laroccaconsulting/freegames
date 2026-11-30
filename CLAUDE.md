@@ -22,5 +22,5 @@ Start here, then read:
 ## Working style the owner expects
 
 - Ship each finished game or change to `main`: PR, then merge. Merging deploys to GitHub Pages, and the owner wants to play it.
-- Before pushing: build-sw, `npm test`, and a headless check of changed screens with `node scripts/shot.mjs` (no page errors, looks right at 390×780).
+- Before pushing: build-sw, `npm test`, and a headless check of changed screens with `node scripts/shot.mjs` (no page errors, looks right at 390×780) and `node scripts/contrast.mjs` (text readable in every look).
 - When a game is added or changes notably, update its README row and its PLAN.md notes, and tick off "Next up".

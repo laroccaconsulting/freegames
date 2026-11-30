@@ -126,7 +126,7 @@ body {
   font-size: 0.62rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  opacity: 0.7;
+  opacity: 0.9;
   font-weight: 700;
 }
 .chip b {
@@ -164,7 +164,7 @@ body {
   bottom: 4px;
   font-size: 0.7rem;
   font-weight: 700;
-  opacity: 0.35;
+  opacity: 0.85;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
@@ -180,7 +180,7 @@ body {
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
   display: grid;
   place-items: center;
-  color: rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.5);
   font-weight: 800;
   font-size: calc(var(--cw) * 0.4);
   z-index: 0;

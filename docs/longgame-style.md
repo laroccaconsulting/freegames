@@ -43,7 +43,7 @@ where to look.
 - **One primary action** per moment. Secondary actions are smaller and
   sit beside it, never above it.
 - The title screen is the one exception: no HUD numbers, no dock. It is a
-  painted night scene of the whole journey (`js/title-art.js`: the Foundry's
+  painted night scene of the whole journey (`js/title-paint.js`, painted on a canvas: the Foundry's
   chimneys, the Library's lantern-lit dome, the Vale's tower, a gold road
   through all three, fog and fireflies), the logotype in gold with a slow
   light sweep, a fan of game cards drifting under it, and the menu on a

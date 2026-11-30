@@ -47,22 +47,22 @@
   --parch-2: #e2d0a6;
   --parch-edge: #b8975c;
   --ink: #2b1d12;
-  --ink-soft: #6b5640;
+  --ink-soft: #594531;
   --on-table: #ecdcb8;
   --on-table-soft: #b4a07e;
   --gold: #d4a845;
   --gold-2: #f3d27a;
-  --gold-deep: #8a6420;
+  --gold-deep: #6e4c12;
   --blood: #b3322b;
   --blood-2: #e2574c;
   --chip: #2f6db5;
   --mult: #c23a2f;
-  --good: #3f8f5e;
+  --good: #2d7448;
   --logic: #2f62a8;
-  --reflex: #c5602a;
+  --reflex: #9c4517;
   --strategy: #7a4db0;
-  --lore: #1f8073;
-  --craft: #9a7424;
+  --lore: #1a7066;
+  --craft: #735414;
   --fortune: #b13a72;
   --map: #e9d9b2;
   --map-ink: rgba(70, 45, 20, 0.55);
@@ -114,6 +114,24 @@
   --on-table: #f2ecde;
   --on-table-soft: #b9c6b8;
   --map: #ece3cb;
+}
+/* core/base.css sets its own dark and seasonal colours (with extra weight);
+   point the core tokens back at the table's, so core dialogs, toggles and
+   toasts stay ink on parchment in every look. */
+:root[data-theme],
+:root[data-season][data-theme] {
+  --bg: var(--table);
+  --surface: var(--parch);
+  --surface-2: var(--parch-2);
+  --text: var(--ink);
+  --text-muted: var(--ink-soft);
+  --border: rgba(90, 60, 25, 0.28);
+  --accent: var(--gold-deep);
+  --accent-contrast: #fff8e6;
+  --accent-soft: rgba(212, 168, 69, 0.2);
+  --danger: var(--blood);
+  --chrome-bg: var(--table);
+  --chrome-text: var(--on-table);
 }
 
 /* ---------- The table ---------- */
@@ -207,7 +225,10 @@ body.framed .table {
   flex: 1;
 }
 .hud .ach-btn {
-  color: var(--gold);
+  color: var(--gold-2);
+}
+:root[data-theme='light'] .hud .ach-btn {
+  color: var(--on-table);
 }
 .hud .hub-link {
   color: var(--gold);
@@ -497,9 +518,9 @@ body.framed .table {
   font-size: 1rem;
   letter-spacing: 0.06em;
   cursor: pointer;
-  color: #2a1a08;
+  color: #1c1003;
   border: 2px solid #6b4a12;
-  background: linear-gradient(180deg, var(--gold-2), var(--gold) 55%, #b5852a);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold) 55%, #c49436);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #5a3d0d, 0 8px 14px -4px rgba(0, 0, 0, 0.6);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   transition: transform 0.06s, box-shadow 0.06s;
@@ -594,8 +615,9 @@ body.framed .table {
   font-style: italic;
   color: var(--ink-soft);
 }
-.plaque .good {
-  color: var(--good);
+.plaque .good,
+.dialog .good {
+  color: #1f5a35;
   font-weight: 600;
 }
 .plaque .bad {
@@ -639,7 +661,7 @@ body.framed .table {
   box-shadow: 0 1px 0 #b8975c;
 }
 .option:disabled {
-  opacity: 0.5;
+  opacity: 0.72;
   cursor: default;
 }
 .option.taken {
@@ -676,7 +698,7 @@ body.framed .table {
   gap: 3px;
   font-family: var(--title);
   font-weight: 800;
-  color: var(--gold-deep);
+  color: #6e4c12;
 }
 .price .coin {
   width: 18px;
@@ -747,8 +769,8 @@ button.gcard {
   box-shadow: inset 0 0 0 2px #fff8e6, 0 0 0 3px var(--gold-2), 0 0 22px rgba(243, 210, 122, 0.75), 0 14px 20px -6px rgba(0, 0, 0, 0.7);
 }
 .gcard.dim {
-  filter: grayscale(0.8) brightness(0.8);
-  opacity: 0.6;
+  filter: grayscale(0.8) brightness(0.92);
+  opacity: 0.78;
 }
 .gcard.deal {
   animation: deal 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both;
@@ -794,7 +816,7 @@ button.gcard {
   margin: 3px 0 2px;
   font-size: 0.6rem;
   letter-spacing: 2px;
-  color: var(--gold-deep);
+  color: #6a4a12;
 }
 .gc-text {
   margin-top: auto;
@@ -823,7 +845,7 @@ button.gcard {
   font-weight: 800;
   font-size: 0.72rem;
   color: #fff;
-  background: radial-gradient(circle at 35% 30%, #ef6a5c, var(--mult));
+  background: radial-gradient(circle at 35% 30%, #c23a2f, #8f2019);
   border: 2px solid #fff3d6;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
@@ -1226,8 +1248,9 @@ body[data-screen='title'] .scene {
   position: absolute;
   inset: 0;
 }
-.title-art {
-  display: block;
+.title-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
@@ -1335,8 +1358,16 @@ body[data-screen='title'] .scene {
   }
 }
 
+.title-logo::before {
+  content: '';
+  position: absolute;
+  inset: -30px -10px -24px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 50%, rgba(4, 6, 16, 0.55), transparent 68%);
+}
 .title-logo {
   position: absolute;
+  z-index: 1;
   left: 0;
   right: 0;
   top: 52px;
@@ -1899,7 +1930,7 @@ body[data-screen='title'] .scene {
   overflow: hidden;
 }
 .codex-item.unseen {
-  opacity: 0.55;
+  opacity: 1;
 }
 .codex-item.unseen .mini,
 .codex-item.unseen .game-icon {

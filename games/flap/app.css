@@ -211,6 +211,7 @@ body {
   gap: 6px;
 }
 .tool.on {
-  color: var(--accent);
+  color: var(--text);
   background: var(--accent-soft);
+  box-shadow: inset 0 -3px 0 var(--accent);
 }

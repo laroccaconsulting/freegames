@@ -1,8 +1,8 @@
 /* Dots and Boxes: pencil lines on paper, boxes in player colours. */
 
 :root {
-  --p1: #2f7de0;
-  --p2: #e5483b;
+  --p1: #2468c4;
+  --p2: #c9352a;
   --dot: #2b2822;
   --ghost: rgba(40, 32, 16, 0.08);
 }

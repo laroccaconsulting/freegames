@@ -248,7 +248,11 @@ body {
   bottom: 3px;
   font-size: 0.62rem;
   font-weight: 800;
-  color: rgba(0, 0, 0, 0.45);
+  line-height: 1.2;
+  padding: 0 3px;
+  border-radius: 4px;
+  color: #000;
+  background: rgba(255, 255, 255, 0.72);
 }
 .swatch-btn.c0 { background: var(--c0); }
 .swatch-btn.c1 { background: var(--c1); }
