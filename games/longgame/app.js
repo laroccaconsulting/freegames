@@ -24,6 +24,7 @@ import { WORLDS, TRAITS, EVENTS } from './js/worlds.js';
 import { STARTING_DECKS, DECK, RELIC_UNLOCKS, renownFor, lockedRelics, nextUnlock, deckUnlocked } from './js/meta.js';
 import { NODE_ART, NODE_NAMES, RELIC_ART, RELIC_FALLBACK } from './js/art.js';
 import { portrait } from './js/portraits.js';
+import { titleArt } from './js/title-art.js';
 
 const LAUNCH_DAY = '2026-11-30';
 const store = makeStore('longgame');
@@ -278,25 +279,52 @@ function titleScreen() {
   const heatText = (v) => (v ? R.HEAT.slice(1, v + 1).join(' ') : 'No heat: the road as it is.');
   const heatNote = el('p', { class: 'chooser-note' }, heatText(heat));
 
+  // Five cards from the deck of every game, fanned under the title.
+  const FAN = ['mines.field', 'mate.mate', 'snake.pit', 'words.ladder', 'sort.potions'].filter((k) => KINDS[k]);
+  const fan = el(
+    'div',
+    { class: 'title-fan', 'aria-hidden': 'true' },
+    ...FAN.map((k, i) =>
+      el(
+        'div',
+        { class: `fan-card attr-${KINDS[k].attrs[0]}`, style: `--i: ${i - (FAN.length - 1) / 2}; animation-delay: ${0.25 + i * 0.09}s, ${-i * 0.7}s` },
+        gameIcon(KINDS[k].game, ''),
+        el('b', {}, KINDS[k].name),
+      ),
+    ),
+  );
+  const begin3 = () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck }));
   const scene = el(
     'div',
     { class: 'title-screen' },
-    el('div', { class: 'logo' }, el('div', { html: TOWER }), el('h1', {}, 'The Long Game'), el('p', {}, 'A tale told in many games')),
     el(
       'div',
-      { class: 'menu' },
+      { class: 'title-hero' },
+      el('div', { class: 'title-sky', html: titleArt() }),
+      el(
+        'div',
+        { class: 'title-logo' },
+        el('span', { class: 'title-the' }, 'The'),
+        el('h1', {}, 'Long Game'),
+        el('p', { class: 'title-tag' }, el('i'), 'A tale told in many games', el('i')),
+      ),
+      fan,
+    ),
+    el(
+      'div',
+      { class: 'title-panel' },
       run && button('Continue', () => ((view = 'run'), render()), { sub: `${R.worldOf(run).name} · ${run.floor >= 0 ? `floor ${run.floor + 1}` : 'just setting out'}` }),
+      button(run ? 'New Journey' : 'Begin the Journey', begin3, { kind: run ? 'alt' : 'hero', sub: 'Three acts · three bosses' }),
       el(
         'div',
         { class: 'menu-pair' },
-        button('Journey', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck })), { kind: run ? 'alt' : '', sub: 'Three acts' }),
-        button('Short run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck })), { kind: 'alt', sub: 'One act' }),
+        button('Short Run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck })), { kind: 'alt', sub: 'One act' }),
+        button(daily ? 'Daily Done' : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
+          kind: 'alt',
+          sub: daily ? (daily.won ? 'Won today' : `Reached floor ${daily.floor}`) : 'Same road for all',
+          disabled: Boolean(daily),
+        }),
       ),
-      button(daily ? `Daily #${dailyNumber(today, LAUNCH_DAY)} done` : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
-        kind: 'ghost',
-        sub: daily ? (daily.won ? 'You won today’s road' : `You reached floor ${daily.floor}`) : 'The same road for everyone today',
-        disabled: Boolean(daily),
-      }),
       decks.length > 1 &&
         el(
           'div',
@@ -323,12 +351,12 @@ function titleScreen() {
         ),
       el(
         'div',
-        { class: 'chooser' },
-        el('div', { class: 'chooser-label' }, el('span', {}, `RENOWN ${rec.renown}`), el('span', {}, nu ? `${RELIC[nu.relic].name.toUpperCase()} AT ${nu.renown}` : 'ALL RELICS UNLOCKED')),
+        { class: 'renown' },
+        el('div', { class: 'chooser-label' }, el('span', {}, `✦ RENOWN ${rec.renown}`), el('span', {}, nu ? `${RELIC[nu.relic].name.toUpperCase()} AT ${nu.renown}` : 'ALL RELICS UNLOCKED')),
         nu && el('div', { class: 'renown-bar' }, el('i', { style: `width: ${Math.min(100, (100 * rec.renown) / nu.renown)}%` })),
       ),
       el('div', { class: 'links' }, button('Rules', openHelp, { kind: 'ghost small' }), button('Codex', openCodex, { kind: 'ghost small' }), button('Records', openRecords, { kind: 'ghost small' })),
-      el('p', { class: 'footnote' }, `${CARTRIDGES.length} games so far. Every new game in the arcade joins the deck.`),
+      el('p', { class: 'footnote' }, `${CARTRIDGES.length} games so far, and every new game in the arcade joins the deck.`),
     ),
   );
   return { scene };
@@ -1136,14 +1164,6 @@ function openSettings() {
 
 // ---------- Art ----------
 
-const TOWER = `<svg viewBox="0 0 240 140" aria-hidden="true">
-  <circle cx="186" cy="34" r="15" class="moon"/>
-  <path class="hill" d="M0 118 Q60 78 120 98 T240 94 V140 H0z"/>
-  <path class="tower" d="M108 100 V46 l12-18 12 18 V100z M100 100h40v6h-40z"/>
-  <path class="tower" d="M104 46h32v-4h-32z"/>
-  <path class="road" d="M28 140 C70 126 92 116 118 104"/>
-  <circle cx="120" cy="62" r="3.5" class="lamp"/>
-</svg>`;
 const FIRE = `<svg viewBox="0 0 150 100" class="fire" aria-hidden="true"><path class="flame" d="M75 10c8 16 24 24 24 46a24 24 0 0 1-48 0c0-11 5-17 11-23 0 9 5 15 11 15 0-15-6-24 2-38z"/><path class="flame-2" d="M75 46c4 7 10 11 10 20a10 10 0 0 1-20 0c0-6 4-10 6-13 0 4 2 6 4 6 0-6-2-9 0-13z"/><path class="logs" d="M40 94l70-14M110 94L40 80"/></svg>`;
 
 // ---------- Wiring ----------
