@@ -86,7 +86,8 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 The short list for the next sessions. Details are in the waves below.
 
 - **The Long Game** (`docs/longgame.md`): 26 games, three acts, renown,
-  starting decks, a Codex. Next: a title screen worth landing on
+  starting decks, a Codex, a painted title scene. Next: the Christmas look
+  (below), then cartridges for the rest where they suit a short fight
 - **Christmas look** (next, before the Daylight/Mono work): a seasonal look
   for every game and the hub like Hallows, the default from 24 November to
   6 January. Generalise `core/hallows.js` into a seasons module (dates,
