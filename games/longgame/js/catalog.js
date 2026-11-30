@@ -18,8 +18,22 @@ import { cartridge as sort } from '../../sort/js/challenge.js';
 import { cartridge as fleet } from '../../fleet/js/challenge.js';
 import { cartridge as dice } from '../../dice/js/challenge.js';
 import { cartridge as mate } from '../../mate/js/challenge.js';
+import { cartridge as slide } from '../../slide/js/challenge.js';
+import { cartridge as pipes } from '../../pipes/js/challenge.js';
+import { cartridge as logic } from '../../logic/js/challenge.js';
+import { cartridge as gems } from '../../gems/js/challenge.js';
+import { cartridge as clusters } from '../../clusters/js/challenge.js';
+import { cartridge as blocks } from '../../blocks/js/challenge.js';
+import { cartridge as trio } from '../../trio/js/challenge.js';
+import { cartridge as bricks } from '../../bricks/js/challenge.js';
+import { cartridge as flap } from '../../flap/js/challenge.js';
+import { cartridge as drift } from '../../drift/js/challenge.js';
+import { cartridge as reversi } from '../../reversi/js/challenge.js';
+import { cartridge as checkers } from '../../checkers/js/challenge.js';
+import { cartridge as peaks } from '../../peaks/js/challenge.js';
+import { cartridge as mahjong } from '../../mahjong/js/challenge.js';
 
-export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate];
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong];
 
 // Attributes: what kind of skill a card asks for. Enemies resist or fear them.
 export const ATTRS = {

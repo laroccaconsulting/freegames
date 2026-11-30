@@ -10,6 +10,10 @@ import { icon, withIcon, medal } from './core/icons.js';
 import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { LAYOUTS, geometry, isFree, deal, reshuffle, moves, matches } from './js/mahjong.js';
 import { faceSvg, faceName } from './js/faces.js';
 
@@ -59,7 +63,7 @@ let geo = null;
 let selected = -1;
 let hintPair = null;
 let clock = null;
-const save = () => game && store.set('game', game);
+const save = () => game && !host && store.set('game', game);
 
 function newGame(spec) {
   const layout = spec.layout;
@@ -101,6 +105,7 @@ function tap(i) {
     vanish(pair);
     announce(`Matched ${faceName(game.faces[pair[0]])}.`);
     if (!game.present.some(Boolean)) return win();
+    host?.progress(game.removed.length * 2 / game.faces.length);
     if (!moves(geo, game.faces, game.present).length) setTimeout(stuck, 500);
     return;
   } else {
@@ -124,6 +129,7 @@ function undo() {
 }
 
 function hint() {
+  if (host?.silence) return;
   if (!game || game.done) return;
   const m = moves(geo, game.faces, game.present);
   if (!m.length) return stuck();
@@ -166,6 +172,11 @@ function win() {
   save();
   render();
   sfx.win();
+  if (host) {
+    ach.unlock('first');
+    host.finish({ won: true, hints: game.hints + game.shuffles });
+    return;
+  }
   const t = Math.round(game.time);
   const clean = !game.hints && !game.shuffles;
   const best = store.get('best', {});
@@ -383,12 +394,17 @@ registerServiceWorker({
 
 const h = parseHash(location.hash);
 const saved = store.get('game');
-if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
+if (host) {
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  newGame({ layout: host.spec.layout, seed: host.spec.seed });
+  host.ready();
+} else if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
   history.replaceState(null, '', location.pathname + location.search);
   newGame({ layout: LAYOUTS[h.l] ? h.l : 'pyramid', daily: h.d > dateKey() ? dateKey() : h.d });
 } else if (saved && LAYOUTS[saved.layout] && !saved.done && Array.isArray(saved.present)) restore(saved);
 else newGame({ layout: 'pyramid', daily: dateKey() });
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

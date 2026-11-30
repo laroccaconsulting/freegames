@@ -10,6 +10,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import * as unblock from './js/unblock.js';
 import * as tiles from './js/tiles.js';
 import { Renderer } from './js/render.js';
@@ -209,10 +213,11 @@ function draw({ fresh = false } = {}) {
   }
 }
 
-const save = () => game && store.set('game', game);
+const save = () => game && !host && store.set('game', game);
 
 function titleText(g = game) {
   if (!g) return 'Slide';
+  if (g.mode === 'lg') return g.kind === 'tiles' ? 'Fifteen Tiles' : 'Gridlock';
   if (g.mode === 'daily') return `Daily #${dailyNumber(g.date, LAUNCH_DAY)}`;
   return g.kind === 'tiles' ? `Tiles ${g.n}×${g.n} · ${g.level}` : `Unblock ${g.level}`;
 }
@@ -221,6 +226,7 @@ function updateHud() {
   $('title').textContent = titleText();
   const sub = $('subtitle');
   if (!game) sub.textContent = '';
+  else if (game.mode === 'lg') sub.textContent = `Par ${game.par}`;
   else if (game.mode === 'daily') {
     const d = new Date(`${game.date}T12:00`);
     const streak = dailyStreak(dailyLog(), today());
@@ -316,6 +322,7 @@ function restart() {
 }
 
 async function hint() {
+  if (host?.silence) return;
   if (!game || game.done || busy) return;
   const g = game;
   const before = g.cur;
@@ -369,6 +376,11 @@ async function win() {
   game.done = true;
   busy = true;
   const moves = movesOf(game);
+  if (host) {
+    sfx.win?.();
+    host.finish({ won: true, moves, par: game.par, hints: game.hints });
+    return;
+  }
   const assisted = !!game.hints;
   const r = resultRating();
   const p = progress();
@@ -638,10 +650,29 @@ function fromLink() {
   return null;
 }
 
-const link = fromLink();
+// A fight: a puzzle made from the spec's seed, par from the solver.
+async function openChallenge(c) {
+  const mixing = setTimeout(() => ($('mixing').hidden = false), 150);
+  const result = c.kind === 'tiles' ? await run('tiles', { seed: c.seed, n: c.n, steps: c.steps }) : await run('unblock', { seed: c.seed, target: c.target });
+  clearTimeout(mixing);
+  $('mixing').hidden = true;
+  const start = c.kind === 'tiles' ? result.board : result.puzzle;
+  game = { id: 'lg', kind: c.kind, mode: 'lg', level: 0, n: c.n, start, cur: start, par: result.par, history: [], hints: 0, done: false, challenge: null };
+  begin(true);
+  host.ready();
+}
+
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) load(link.spec, { challenge: link.challenge });
+if (host) {
+  host.hide('menu-btn', 'next-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+} else if (link) load(link.spec, { challenge: link.challenge });
 else if (saved && !saved.done && saved.cur) load(specOf(saved));
+else if (host) {
+  /* the fight is loading */
+}
 else {
   load({ kind: 'unblock', mode: 'level', level: progress().unblock.level });
   if (!store.get('welcomed')) {
@@ -651,6 +682,7 @@ else {
 }
 
 addEventListener('hashchange', () => {
+  if (host) return;
   const next = fromLink();
   if (next) load(next.spec, { challenge: next.challenge });
 });

@@ -10,6 +10,10 @@ import { dateKey, dailyNumber, dailySeed, dailyStreak, parseHash, buildHash, sha
 import { icon, withIcon, medal } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { MODES } from './js/modes.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -52,10 +56,13 @@ const today = () => dateKey();
 function open(next) {
   const mode = MODES[next.mode];
   spec = { ...next, size: next.size || mode.dailySize };
-  store.set('last', spec);
   const cacheKey = `puz:${specId(spec)}`;
-  puzzle = store.get(cacheKey) || mode.generate(seedOf(spec), spec.size);
-  store.set(cacheKey, puzzle);
+  if (spec.lg) puzzle = mode.generate(spec.seed, spec.size);
+  else {
+    store.set('last', spec);
+    puzzle = store.get(cacheKey) || mode.generate(seedOf(spec), spec.size);
+    store.set(cacheKey, puzzle);
+  }
   const saved = store.get(`p:${specId(spec)}`);
   play = { marks: mode.blank(puzzle), history: [], hints: 0, checks: 0, time: 0, done: false, ...saved };
   view = mode.view($('stage'), puzzle, {
@@ -68,12 +75,13 @@ function open(next) {
   });
   draw();
   $('title').textContent = mode.name;
-  $('subtitle').textContent = `${spec.daily ? `Daily #${dailyNumber(spec.daily, LAUNCH_DAY)}` : `#${spec.n}`} · ${mode.sizes[spec.size].label}${spec.daily ? streakText() : ''}`;
+  if (spec.lg) $('subtitle').textContent = mode.sizes[spec.size].label;
+  else $('subtitle').textContent = `${spec.daily ? `Daily #${dailyNumber(spec.daily, LAUNCH_DAY)}` : `#${spec.n}`} · ${mode.sizes[spec.size].label}${spec.daily ? streakText() : ''}`;
   announce(`${titleOf(spec)}. ${mode.goal}`);
   startClock();
 }
 
-const save = () => spec && store.set(`p:${specId(spec)}`, play);
+const save = () => spec && !spec.lg && store.set(`p:${specId(spec)}`, play);
 const streakText = () => {
   const s = dailyStreak(store.get(`daily-${spec.mode}`, {}), today());
   return s ? ` · ${s}-day streak` : '';
@@ -116,6 +124,7 @@ function restart() {
 }
 
 function hint() {
+  if (host?.silence) return;
   if (play.done) return;
   const h = MODES[spec.mode].hint(puzzle, play.marks);
   if (!h) return;
@@ -139,6 +148,11 @@ function finish() {
   draw();
   sfx.win();
   view.celebrate?.();
+  if (host) {
+    ach.unlock(`mode-${spec.mode}`);
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
   if (spec.daily) {
     const log = store.get(`daily-${spec.mode}`, {});
     if (!log[spec.daily]) store.set(`daily-${spec.mode}`, { ...log, [spec.daily]: { time: Math.round(play.time), hints: play.hints } });
@@ -284,12 +298,18 @@ function fromLink() {
   return { mode: h.m, daily: today() };
 }
 
-open(fromLink() || store.get('last') || { mode: 'stars', daily: today() });
-if (!store.get('welcomed')) {
+if (host) {
+  host.hide('menu-btn', 'restart-btn');
+  host.lock('mode-btn');
+  open({ mode: host.spec.mode, size: host.spec.size, seed: host.spec.seed, lg: true });
+  host.ready();
+} else open(fromLink() || store.get('last') || { mode: 'stars', daily: today() });
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }
 addEventListener('hashchange', () => {
+  if (host) return;
   const next = fromLink();
   if (next) open(next);
 });

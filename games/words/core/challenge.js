@@ -127,3 +127,12 @@ export function gradeByTime(spec, outcome) {
   if (!outcome.won) return { won: false, stars: 0, p: clamp(outcome.p || 0, 0, 0.95) };
   return { won: true, stars: timeStars(outcome.timeMs || 0, spec.limit, outcome.hints || 0, outcome.freeHints || 0), p: 1 };
 }
+
+// Stars from moves against the solver's par: at par 3, within `slack` 2,
+// else 1; a hint (beyond any free one) costs a star. outcome: { moves, par }.
+export const gradeByMoves = (slack) => (spec, outcome) => {
+  if (!outcome.won) return { won: false, stars: 0, p: clamp(outcome.p || 0, 0, 0.9) };
+  const over = (outcome.moves ?? 99) - (outcome.par ?? 0);
+  const base = over <= 0 ? 3 : over <= slack ? 2 : 1;
+  return { won: true, stars: clamp(base - Math.max(0, (outcome.hints || 0) - (outcome.freeHints || 0)), 1, 3), p: 1 };
+};

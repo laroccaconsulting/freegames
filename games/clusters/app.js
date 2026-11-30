@@ -11,6 +11,10 @@ import { icon, withIcon } from './core/icons.js';
 import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { newBoard, groupAt, pop, hasMoves, tilesLeft, points, target, CLEAR_BONUS } from './js/clusters.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -59,8 +63,8 @@ const sfx = {
 // game: { mode: 'daily' | 'free', date?, seed, size, board, score, history, target, done }
 let game = null;
 const specId = (g) => (g.mode === 'daily' ? `daily:${g.date}` : `free:${g.size}:${g.seed}`);
-const save = () => game && store.set('game', game);
-const titleText = () => (!game ? 'Clusters' : game.mode === 'daily' ? `Daily #${dailyNumber(game.date, LAUNCH_DAY)}` : SIZES[game.size].name);
+const save = () => game && !host && store.set('game', game);
+const titleText = () => (!game ? 'Clusters' : game.mode === 'lg' ? 'Cluster Burst' : game.mode === 'daily' ? `Daily #${dailyNumber(game.date, LAUNCH_DAY)}` : SIZES[game.size].name);
 
 function load(spec, { fresh = false } = {}) {
   const saved = store.get('game');
@@ -118,6 +122,10 @@ function tap(i) {
   if (!tilesLeft(res.board)) toast(`Board cleared! +${CLEAR_BONUS}`, { duration: 1800 });
   paint();
   announce(`Popped ${n} for ${points(n)} points.`);
+  if (host) {
+    host.progress(game.score / game.target);
+    if (game.score >= game.target) return finish();
+  }
   if (!hasMoves(game.board)) finish();
 }
 
@@ -161,6 +169,16 @@ function resultRating(score, left, tgt) {
 function finish() {
   game.done = true;
   const left = tilesLeft(game.board);
+  if (host) {
+    const won = game.score >= game.target;
+    if (won) {
+      sfx.win();
+      ach.unlock('first');
+    }
+    hud();
+    host.finish({ won, score: game.score });
+    return;
+  }
   const r = resultRating(game.score, left, game.target);
   const bests = store.get('best', {});
   const key = game.mode === 'daily' ? 'daily' : game.size;
@@ -397,12 +415,21 @@ function fromLink() {
   if (SIZES[h.s] && /^\d+$/.test(h.n || '')) return { mode: 'free', size: h.s, seed: Number(h.n) };
   return null;
 }
-const link = fromLink();
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) load(link);
+if (host) {
+  const c = host.spec;
+  SIZES.lg = { cols: c.cols, rows: c.rows, colors: c.colors, name: 'Cluster Burst', sub: '' };
+  const board = newBoard(c.cols, c.rows, c.colors, c.seed);
+  game = { mode: 'lg', size: 'lg', seed: c.seed, start: board, board, score: 0, history: [], target: Math.max(10, Math.round(target(board, { seed: c.seed }).score * c.share)), done: false };
+  host.hide('menu-btn', 'restart-btn');
+  host.lock('mode-btn');
+  build();
+  host.ready();
+} else if (link) load(link);
 else if (saved && !saved.done && saved.board) load(specOf(saved));
 else load({ mode: 'daily', date: dateKey() });
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

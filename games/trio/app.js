@@ -10,6 +10,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { TRAY, coverMap, pick, isFree, isWon, isLost, trayPeak } from './js/rules.js';
 import { generate, levelSpec, levelSeed, DAILY_SPEC, LAUNCH_DAY } from './js/levels.js';
 import { solve } from './js/solver.js';
@@ -80,6 +84,7 @@ const specId = (spec) => (spec.mode === 'daily' ? `daily:${spec.date}` : `level:
 
 function titleText() {
   if (!game) return 'Trio';
+  if (game.mode === 'lg') return 'Tile Stack';
   return game.mode === 'daily' ? `Daily #${dailyNumber(game.date, LAUNCH_DAY)}` : `Level ${game.level}`;
 }
 
@@ -132,7 +137,7 @@ function begin(enter) {
   announce(`${titleText()}. ${game.tiles.length} tiles. Par: never more than ${game.par} in the tray.`);
 }
 
-const save = () => game && store.set('game', game);
+const save = () => game && !host && store.set('game', game);
 const peakNow = () => trayPeak(game.tiles.map((t) => t.type), game.history);
 
 function updateHud() {
@@ -221,6 +226,7 @@ async function play(i) {
   if (current !== game) return;
   if (isWon(state)) win();
   else if (isLost(state)) lost();
+  else host?.progress(state.removed.filter(Boolean).length / state.removed.length);
 }
 
 function undo() {
@@ -251,6 +257,7 @@ async function restart() {
 }
 
 function hint() {
+  if (host?.silence) return;
   if (!game || game.done || board.busy) return;
   const result = solve(game.tiles, covers, { removed: state.removed, capacity: TRAY });
   if (!result.order?.length) {
@@ -265,6 +272,13 @@ function hint() {
 }
 
 async function lost() {
+  if (host) {
+    board.shakeTray();
+    sfx.full();
+    game.done = true;
+    host.finish({ won: false, p: state.removed.filter(Boolean).length / state.removed.length });
+    return;
+  }
   board.shakeTray();
   sfx.full();
   vibrate([30, 60, 30]);
@@ -295,6 +309,12 @@ function resultRating() {
 async function win() {
   game.done = true;
   const peak = peakNow();
+  if (host) {
+    sfx.jackpot();
+    ach.unlock('first');
+    host.finish({ won: true, moves: peak, par: game.par, hints: game.hints });
+    return;
+  }
   const r = resultRating();
   const p = progress();
   p.solved++;
@@ -531,9 +551,17 @@ function fromLink() {
   return null;
 }
 
-const link = fromLink();
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) load(link.spec, { challenge: link.challenge });
+if (host) {
+  const puzzle = generate(host.spec.seed, levelSpec(host.spec.level));
+  game = { id: 'lg', mode: 'lg', level: host.spec.level, tiles: puzzle.tiles, par: puzzle.par, proven: puzzle.proven, history: [], hints: 0, done: false, challenge: null };
+  covers = coverMap(game.tiles);
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  begin(true);
+  host.ready();
+} else if (link) load(link.spec, { challenge: link.challenge });
 else if (saved && !saved.done && saved.tiles) load(specOf(saved));
 else load({ mode: 'level', level: progress().level });
 

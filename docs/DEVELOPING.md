@@ -65,7 +65,7 @@ every game (and `hallows.js` to `site/`).
 | `fx.js`, `jewels.js` | Canvas particles; glossy jewel shapes |
 | `icons.js` | `icon(name)`, `medal(name)`, `withIcon(name, text)`: inline SVG line icons |
 | `hub.js` | `addHubLink()`: back button to the games list |
-| `challenge.js` | The Long Game's challenge mode: `challengeHost()` → `{ spec, ready, progress, finish, hide, lock }` or null; `gradeByTime`, `timeStars`, `encodeSpec`. See docs/longgame.md |
+| `challenge.js` | The Long Game's challenge mode: `challengeHost()` → `{ spec, ready, progress, finish, hide, lock }` or null; `gradeByTime`, `gradeByMoves(slack)`, `timeStars`, `encodeSpec`. See docs/longgame.md |
 | `pwa.js` | `registerServiceWorker({ onUpdateReady })` |
 
 ## Recipes

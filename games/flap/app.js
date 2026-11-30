@@ -11,6 +11,10 @@ import { randomSeed } from './core/rng.js';
 import { dateKey, dailyNumber, dailySeed, dailyStreak, shareText } from './core/golf.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { W, H, GROUND, BIRD_X, R, GATE_W, newRun, step, medalFor } from './js/flap.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -72,14 +76,14 @@ const ctx = canvas.getContext('2d');
 let scale = 1;
 
 const today = () => dateKey();
-const seedFor = () => (mode === 'daily' ? dailySeed('flap', today()) : randomSeed());
+const seedFor = () => (host ? host.spec.seed : mode === 'daily' ? dailySeed('flap', today()) : randomSeed());
 const bestKey = () => (mode === 'daily' ? `daily:${today()}` : 'endless');
 
 function reset() {
   run = newRun(seedFor());
   phase = 'ready';
   particles.clear();
-  overlay(mode === 'daily' ? `Daily #${dailyNumber(today(), LAUNCH_DAY)}` : 'Endless', 'Tap to flap');
+  overlay(host ? `${host.spec.gates} gates` : mode === 'daily' ? `Daily #${dailyNumber(today(), LAUNCH_DAY)}` : 'Endless', 'Tap to flap');
   hud();
 }
 
@@ -91,6 +95,7 @@ function setMode(m) {
 
 function tap() {
   if (document.querySelector('dialog[open]')) return;
+  if (phase === 'over' && host) return;
   if (phase === 'over') {
     // A short pause after crashing, so a frantic tap doesn't restart.
     if (performance.now() - deadAt > 450) reset();
@@ -111,6 +116,16 @@ function handle(events) {
       if (effects) particles.burst(BIRD_X - 8, run.y + 6, palette.cloud, 'spark', { count: 3, speed: 60 });
     } else if (e.type === 'score') {
       sfx.score(e.score);
+      if (host) {
+        host.progress(e.score / host.spec.gates);
+        if (e.score >= host.spec.gates) {
+          phase = 'over';
+          sfx.score(99);
+          ach.at('bronze', e.score);
+          overlay('Through!', `${e.score} gates`);
+          host.finish({ won: true });
+        }
+      }
       if (effects && e.score % 10 === 0) particles.burst(BIRD_X, run.y, null, 'confetti', { count: 24, speed: 220 });
     } else if (e.type === 'crash') crashed();
   }
@@ -127,6 +142,11 @@ function crashed() {
     particles.burst(BIRD_X, run.y, palette.bird, 'confetti', { count: 20, speed: 200 });
   }
   const score = run.score;
+  if (host) {
+    overlay('Crashed', `${score} of ${host.spec.gates} gates`);
+    host.finish({ won: false, p: score / host.spec.gates });
+    return;
+  }
   const bests = store.get('best', {});
   const prev = bests[bestKey()] || 0;
   const newBest = score > prev;
@@ -332,6 +352,12 @@ function drawBird(time) {
 // ---------- Screen ----------
 
 function hud() {
+  if (host) {
+    $('best').textContent = host.spec.gates;
+    $('title').textContent = 'Flight of Gates';
+    $('subtitle').textContent = `Fly through ${host.spec.gates} gates`;
+    return;
+  }
   const bests = store.get('best', {});
   $('best').textContent = bests[bestKey()] || 0;
   $('title').textContent = mode === 'daily' ? `Daily #${dailyNumber(today(), LAUNCH_DAY)}` : 'Endless';
@@ -413,6 +439,12 @@ registerServiceWorker({
 });
 
 reset();
+if (host) {
+  host.hide('menu-btn', 'daily-btn', 'endless-btn');
+  host.lock('mode-btn');
+  $('best').previousElementSibling.textContent = 'Goal';
+  host.ready();
+}
 resize();
 addEventListener('resize', resize);
 requestAnimationFrame(frame);

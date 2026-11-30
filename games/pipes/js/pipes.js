@@ -40,8 +40,9 @@ export function step(p, i, d) {
   return r * p.w + c;
 }
 
+// size: a SIZES key or { w, h } (The Long Game's boards).
 export function generate(seed, size = 'medium', { wrap = false } = {}) {
-  const { w, h } = SIZES[size];
+  const { w, h } = typeof size === 'string' ? SIZES[size] : size;
   const random = mulberry32(seed);
   const p = { w, h, wrap };
   const n = w * h;

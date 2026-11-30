@@ -4,7 +4,7 @@ Look and feel: see [longgame-style.md](longgame-style.md) (a storybook played
 on a table; every screen is HUD, scene, and a dock with one prompt).
 
 Status: **phase 1 built** (`games/longgame/`): one world (the Fogbound Vale),
-twelve games, 30 relics, events, shops, camps, elites, the Cartographer boss,
+26 games, 44 relics, events, shops, camps, elites, the Cartographer boss,
 heat 0–5 and a daily run. What's built is summarised in "Built so far"; the
 rest of this document is the long-term design.
 
@@ -298,7 +298,7 @@ players (per-attribute skill) to tune damage, health and prices.
 
 ## Built so far (phase 1)
 
-- **Games** (12 games, 13 kinds of card; each rank 1–10 is tuned in its cartridge):
+- **Games** (26 games, 28 kinds of card; each rank 1–10 is tuned in its cartridge):
   - Logic: Minesweeper (Minefield), Nonograms (Hidden Picture), Sudoku (Fill
     the Grid: a real puzzle with extra givens), Code Breaker (Code Lock:
     stars from the solver's par)
@@ -311,6 +311,15 @@ players (per-attribute skill) to tune damage, health and prices.
     stars from par; an extra tube costs a star)
   - Fortune: Fleet (Hidden Fleet: par plus spare shells), Dice (Gambler's
     Table: a short Yacht game with a score to reach)
+  - Added in the second round (all in `games/<slug>/js/challenge.js`):
+    Slide (Gridlock, Fifteen Tiles), Pipes (Waterworks), Logic (Logic
+    Puzzle: one of the eight, by seed), Gems (Gem Vault), Clusters (Cluster
+    Burst), Blocks (Stonemason), Trio (Tile Stack), Bricks (Brick Wall),
+    Flap (Flight of Gates), Drift (Rock Field), Reversi (Corner Duel),
+    Checkers (Checkers Duel), Peaks (Card Peaks), Mahjong (Tile Garden).
+  - Not (yet) cartridges: Solitaire, Hearts, Spades, Backgammon, Corridors,
+    Morris, Mancala, Boxes, Rally, Pulse, Wand, Contraption: long games,
+    two-player games, or ones whose fun doesn't fit a short timed fight.
 - **Journey or short run**: a journey is three acts of 10 floors, each a
   world with its own enemies, elites, events and boss (`js/world.js`,
   `js/library.js`, `js/foundry.js`, assembled in `js/worlds.js`). Between
@@ -330,7 +339,7 @@ players (per-attribute skill) to tune damage, health and prices.
   traits and relics. Losing a round costs the enemy's attack (less the more
   you got done; half if you won).
 - **Traits**: Haste, Iron Will, Silence, Fog (Minefield numbers fade).
-- **30 relics** (`js/relics.js`), twelve of them made from cartridges.
+- **44 relics** (`js/relics.js`), 26 of them made from cartridges.
 - **The Cartographer**: a 16×16-at-most fogged minefield, then a snake pit
   whose rocks are that field's mines, then a nonogram of the ground you
   cleared (checked line-solvable). Then again, a rank harder.

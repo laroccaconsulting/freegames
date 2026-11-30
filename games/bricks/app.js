@@ -9,6 +9,10 @@ import { icon } from './core/icons.js';
 import { Particles } from './core/fx.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { W, H, R, PADDLE_Y, PADDLE_H, newGame, launch, step } from './js/bricks.js';
 
 const store = makeStore('bricks');
@@ -75,8 +79,12 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 let scale = 1;
 
+// The share of the wall broken, for partial credit in a Long Game fight.
+let total = 0;
+const broken = () => s.bricks.filter((k) => k.hp <= 0).length / total;
 function reset() {
-  s = newGame();
+  s = host ? newGame({ level: host.spec.level, lives: host.spec.lives }) : newGame();
+  total = s.bricks.length;
   phase = 'ready';
   particles.clear();
   overlay('Drag to move · tap to launch');
@@ -91,6 +99,7 @@ function nextLevel() {
 }
 
 function go() {
+  if (host && (phase === 'over' || phase === 'between')) return;
   if (phase === 'over') return reset();
   if (phase === 'between') return nextLevel();
   if (phase === 'ready' || phase === 'paused') {
@@ -129,6 +138,12 @@ function handle(events) {
         phase = 'ready';
         overlay(`${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left`, 'Tap to launch');
       }
+    } else if (e.type === 'clear' && host) {
+      sfx.clear();
+      phase = 'between';
+      ach.unlock('level-1');
+      overlay('Wall cleared!');
+      host.finish({ won: true });
     } else if (e.type === 'clear') {
       sfx.clear();
       phase = 'between';
@@ -139,7 +154,12 @@ function handle(events) {
       overlay(`Level ${s.level} cleared!`, 'Tap for the next level');
     }
   }
-  if (s.over && phase !== 'over') {
+  if (host && phase === 'playing') host.progress(broken());
+  if (s.over && phase !== 'over' && host) {
+    phase = 'over';
+    overlay('Out of balls');
+    host.finish({ won: false, p: broken() });
+  } else if (s.over && phase !== 'over') {
     phase = 'over';
     ach.at('score-5000', s.score);
     const best = store.get('best', 0);
@@ -336,6 +356,11 @@ registerServiceWorker({
 });
 
 reset();
+if (host) {
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  host.ready();
+}
 resize();
 addEventListener('resize', resize);
 requestAnimationFrame(frame);

@@ -8,6 +8,10 @@ import { registerServiceWorker } from './core/pwa.js';
 import { icon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { newGame, applyMove, replay, legalMoves, flips, count, name } from './js/engine.js';
 import { chooseMove, analyse, explain } from './js/bot.js';
 
@@ -167,6 +171,17 @@ function finished() {
   const w = state.winner;
   const a = count(state.cells, 1);
   const b = count(state.cells, 2);
+  if (host) {
+    const mine = game.human === 1 ? a : b;
+    const theirs = game.human === 1 ? b : a;
+    const won = w === game.human;
+    if (won) {
+      ach.unlock('first-win');
+      setTimeout(sfx.win, 300);
+    } else setTimeout(sfx.lose, 300);
+    host.finish({ won, margin: mine - theirs, hints: game.hints, p: mine / (mine + theirs || 1) });
+    return;
+  }
   const won = game.mode === 'bot' && w === game.human;
   if (won) {
     ach.unlock('first-win');
@@ -261,6 +276,7 @@ function maybeBot() {
 }
 
 async function showHint() {
+  if (host?.silence) return;
   if (!canAct()) return;
   const before = state;
   $('status').textContent = 'Thinking…';
@@ -435,7 +451,11 @@ function resume() {
   }
 }
 
-resume();
+if (host) {
+  host.hide('new-btn', 'undo-btn', 'stats-btn', 'settings-btn');
+  start({ mode: 'bot', level: host.spec.level, first: host.spec.first });
+  host.ready();
+} else resume();
 addHubLink();
 registerServiceWorker({
   onUpdateReady: () => toast('A new version is ready', { action: { label: 'Reload', onClick: () => location.reload() } }),
