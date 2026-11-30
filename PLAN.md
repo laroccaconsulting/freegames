@@ -85,10 +85,10 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): phase 1 built (one world, five
-  games, boss, heat, daily). Next: three acts, more cartridges (Four in a
-  Row, Words, Pour, Flood, Fleet, Dice, Solitaire), a story world per act,
-  unlocks and a Codex, then chess puzzles as a new game
+- **The Long Game** (`docs/longgame.md`): eleven games have cartridges.
+  Next: three acts (a story world each, with its own boss), unlocks and a
+  Codex, then chess puzzles as a new game; cartridges for Solitaire, Slide,
+  Pipes, Bricks and the rest
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)

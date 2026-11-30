@@ -10,6 +10,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { newBoard, solve, flood, region, done, levelSpec } from './js/flood.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -90,7 +94,7 @@ let token = 0;
 const progress = () => ({ level: 1, best: {}, solved: 0, perfect: 0, ...store.get('progress') });
 const specId = (s) => (s.mode === 'daily' ? `daily:${s.date}` : `level:${s.level}`);
 const save = () => game && store.set('game', game);
-const titleText = () => (!game ? 'Flood' : game.mode === 'daily' ? `Daily #${dailyNumber(game.date, LAUNCH_DAY)}` : `Level ${game.level}`);
+const titleText = () => (!game ? 'Flood' : game.mode === 'lg' ? 'Rising Tide' : game.mode === 'daily' ? `Daily #${dailyNumber(game.date, LAUNCH_DAY)}` : `Level ${game.level}`);
 
 async function load(spec, { challenge = null, fresh = false } = {}) {
   const t = ++token;
@@ -133,6 +137,14 @@ function pick(color) {
   sfx.flood(after.length - before.length, game.history.length);
   paint(new Set(after), new Set(before));
   if (done(next)) win();
+  else if (host) {
+    host.progress(after.length / (game.n * game.n));
+    if (game.history.length >= game.challenge) {
+      game.done = true;
+      sfx.none?.();
+      host.finish({ won: false, moves: game.history.length, par: game.par });
+    }
+  }
 }
 
 function undo() {
@@ -155,6 +167,7 @@ function restart() {
 const specOf = (g) => (g.mode === 'daily' ? { mode: 'daily', date: g.date } : { mode: 'level', level: g.level });
 
 function hint() {
+  if (host?.silence) return;
   if (!game || game.done) return;
   const moves = solve(game.n, game.cells, { width: 120 });
   if (!moves?.length) return;
@@ -176,6 +189,14 @@ function resultRating() {
 function win() {
   game.done = true;
   const moves = game.history.length;
+  if (host) {
+    sfx.win();
+    document.querySelector('.fl-grid')?.classList.add('won');
+    ach.unlock('first');
+    ach.add('solved-50');
+    host.finish({ won: true, moves, par: game.par, hints: game.hints || 0 });
+    return;
+  }
   const r = resultRating();
   const p = progress();
   p.solved++;
@@ -280,7 +301,8 @@ function paint(joined = null, had = null) {
   $('undo-btn').disabled = !moves || game.done;
   const ch = $('challenge');
   ch.hidden = !game.challenge;
-  if (game.challenge) ch.replaceChildren(icon('flag', { size: 16 }), ` Beat ${game.challenge} moves · par is ${game.par}`);
+  if (game.mode === 'lg') ch.replaceChildren(icon('flag', { size: 16 }), ` Flood it within ${game.challenge} moves · par is ${game.par}`);
+  else if (game.challenge) ch.replaceChildren(icon('flag', { size: 16 }), ` Beat ${game.challenge} moves · par is ${game.par}`);
 }
 
 // ---------- Menus ----------
@@ -368,12 +390,25 @@ function fromLink() {
   if (Number(h.l) >= 1) return { spec: { mode: 'level', level: Math.floor(Number(h.l)) }, challenge };
   return null;
 }
-const link = fromLink();
+// A fight: a board of the spec's size; the move limit is par plus slack.
+async function openChallenge(c) {
+  $('stage').replaceChildren(el('p', { class: 'loading' }, 'Mixing colours…'));
+  const made = await make(c.n, c.colors, c.seed);
+  game = { mode: 'lg', n: c.n, colors: c.colors, start: made.board.cells, cells: made.board.cells, history: [], par: made.par, done: false, challenge: made.par + c.slack };
+  build();
+  host.ready();
+}
+
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) load(link.spec, { challenge: link.challenge });
+if (host) {
+  host.hide('menu-btn', 'restart-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+} else if (link) load(link.spec, { challenge: link.challenge });
 else if (saved && !saved.done && saved.cells) load(specOf(saved));
 else load({ mode: 'daily', date: dateKey() });
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

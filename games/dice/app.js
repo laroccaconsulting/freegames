@@ -10,6 +10,10 @@ import { icon, withIcon, medal } from './core/icons.js';
 import { mulberry32, randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import * as Y from './js/yacht.js';
 import * as T from './js/tenk.js';
 
@@ -146,6 +150,20 @@ async function yachtScore(id) {
   game.turn = (game.turn + 1) % game.players.length;
   if (game.turn === 0) game.round++;
   if (game.players.every((q) => Y.finished(q.card))) game.over = true;
+  if (host) {
+    const pts = Y.total(game.players[0].card);
+    host.progress(pts / host.spec.target);
+    if (pts >= host.spec.target || game.round >= host.spec.rounds) {
+      game.over = true;
+      render();
+      if (pts >= host.spec.target) {
+        sfx.win();
+        ach.unlock('yacht-game');
+      }
+      host.finish({ won: pts >= host.spec.target, score: pts });
+      return;
+    }
+  }
   save();
   render();
   if (game.over) finishYacht();
@@ -395,7 +413,11 @@ function renderYacht() {
   );
   const players = el('div', { class: 'players' }, game.players.map((q, k) => el('div', { class: `player ${k === game.turn && !game.over ? 'turn' : ''}` }, el('b', {}, q.name), el('small', {}, Y.total(q.card)))), game.daily ? el('div', { class: 'player target' }, el('b', {}, 'Target'), el('small', {}, game.target)) : null);
   $('stage').replaceChildren(players, dice, rollBtn, card);
-  $('title').textContent = game.daily ? `Yacht · Daily #${dailyNumber(game.daily, LAUNCH_DAY)}` : 'Yacht';
+  $('title').textContent = host ? 'Gambler’s Table' : game.daily ? `Yacht · Daily #${dailyNumber(game.daily, LAUNCH_DAY)}` : 'Yacht';
+  if (host) {
+    $('subtitle').textContent = `Round ${Math.min(game.round + 1, host.spec.rounds)} of ${host.spec.rounds} · ${Y.total(game.players[0].card)} of ${host.spec.target} points`;
+    return;
+  }
   $('subtitle').textContent = game.over ? 'Game over' : `Round ${game.round + 1} of 13 · ${bot ? 'Computer’s turn' : p.kind === 'you' ? 'Your turn' : `${p.name}’s turn`}`;
 }
 
@@ -522,7 +544,14 @@ registerServiceWorker({
 
 const h = parseHash(location.hash);
 const saved = store.get('game');
-if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
+if (host) {
+  newYacht({ opponents: 'solo' });
+  game.seed = host.spec.seed;
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  render();
+  host.ready();
+} else if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
   history.replaceState(null, '', location.pathname + location.search);
   newYacht({ daily: h.d > dateKey() ? dateKey() : h.d });
 } else if (saved && !saved.over && (saved.mode === 'yacht' || saved.mode === 'tenk')) {
@@ -531,7 +560,7 @@ if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
   render();
   maybeBot();
 } else newYacht({ daily: dateKey() });
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }
