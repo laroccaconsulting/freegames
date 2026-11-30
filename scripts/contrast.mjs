@@ -37,28 +37,52 @@ export function contrastProbe() {
     return (x + 0.05) / (y + 0.05);
   };
   const colorsIn = (img) => (img.match(/rgba?\([^)]+\)/g) || []).map(parse);
-  // Every candidate background behind an element, as composited colours.
+  // Splits a background-image list into layers (commas inside () don't count).
+  const layersOf = (img) => {
+    const out = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of img) {
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      if (ch === ',' && !depth) {
+        out.push(cur);
+        cur = '';
+      } else cur += ch;
+    }
+    out.push(cur);
+    return out.map((l) => l.trim()).filter((l) => l && l !== 'none');
+  };
+  // Every candidate colour behind an element. Each element paints its
+  // background colour, then its image layers bottom to top; a layer's
+  // gradient stops are alternatives (the text may sit over any of them).
   const backdrops = (el) => {
-    const layers = [];
+    const chain = [];
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      const img = cs.backgroundImage;
-      const layer = [];
-      if (img && img !== 'none') {
-        if (/url\(/.test(img)) return null;
-        const cols = colorsIn(img).filter((c) => c.a > 0.35);
-        if (cols.length) layer.push(...cols);
-      }
-      const bc = parse(cs.backgroundColor);
-      if (bc && bc.a > 0) layer.push(bc);
-      if (layer.length) layers.push(layer);
-      if (layer.some((c) => c.a >= 0.99)) break;
-      if (n.matches('.title-hero, canvas, svg')) return null;
+      if (n !== el && n.matches('.title-hero, canvas, svg')) return null;
+      chain.push(n);
     }
     let base = [{ r: 255, g: 255, b: 255, a: 1 }];
     const root = parse(getComputedStyle(document.documentElement).backgroundColor);
     if (root && root.a) base = [over(root, base[0])];
-    for (let i = layers.length - 1; i >= 0; i--) base = layers[i].flatMap((c) => base.map((b) => over(c, b)));
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const cs = getComputedStyle(chain[i]);
+      const bc = parse(cs.backgroundColor);
+      if (bc && bc.a > 0) base = base.map((b) => over(bc, b));
+      const img = cs.backgroundImage;
+      if (img && img !== 'none') {
+        if (/url\(/.test(img)) return null;
+        for (const layer of layersOf(img).reverse()) {
+          const stops = colorsIn(layer).filter((c) => c.a > 0.2);
+          if (!stops.length) continue;
+          // Soft glows and highlights (a radial fading to transparent) may or may not be under the text.
+          const optional = /transparent|rgba\([^)]*,\s*0\)/.test(layer);
+          const next = stops.flatMap((c) => base.map((b) => over(c, b)));
+          base = optional ? base.concat(next) : next;
+          if (base.length > 64) base = base.slice(0, 64);
+        }
+      }
+    }
     return base;
   };
   const visible = (el) => {
@@ -74,7 +98,7 @@ export function contrastProbe() {
   for (const el of document.querySelectorAll('body *')) {
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
     const ph = el.matches('input[placeholder]') && !el.value ? el.placeholder : '';
-    const text = own || (el.matches('input, select, textarea, button') ? el.value || ph : '');
+    const text = own || (el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea, button') ? el.value || ph : '');
     if (!text || el.closest('[aria-hidden="true"], script, style, .sr-only')) continue;
     if (!visible(el)) continue;
     const cs = getComputedStyle(el);
@@ -83,6 +107,7 @@ export function contrastProbe() {
     let op = 1;
     for (let n = el; n; n = n.parentElement) op *= +getComputedStyle(n).opacity;
     fg = { ...fg, a: fg.a * op };
+    if (fg.a < 0.15) continue; // drawn invisible on purpose (labels for screen readers, hidden marks)
     const bgs = backdrops(el);
     if (!bgs) continue;
     const size = parseFloat(cs.fontSize);
