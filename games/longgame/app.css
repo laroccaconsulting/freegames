@@ -371,6 +371,22 @@ body.framed .app {
   color: var(--text-muted);
   margin: 4px 0 6px;
 }
+.run-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.run-kinds .btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+}
+.run-kinds small {
+  font-weight: 400;
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
 .title-links {
   display: flex;
   gap: 8px;

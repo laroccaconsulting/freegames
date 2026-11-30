@@ -4,17 +4,20 @@
 // are given; app.js saves it after every step.
 //
 // run.screen says what the player is looking at:
-//   boon → map → fight | event | shop | camp | reward → map … → boss → won
-//   (or over, when HP runs out)
+//   boon → map → fight | event | shop | camp | reward → map … → boss
+//   → interlude → the next act's map … → the last boss → won
+//   (or over, when HP runs out). A short run is one act; a journey is three.
 
 import { mulberry32, shuffle } from '../core/rng.js';
 import { hashSeed } from '../core/golf.js';
 import { KINDS, KIND_IDS, LEVELS, MAX_LEVEL } from './catalog.js';
 import { RELICS, RELIC, has } from './relics.js';
-import { ENEMIES, NORMALS, ELITES, ELITE_IDS, BOSS, EVENTS, EVENT_IDS } from './world.js';
+import { WORLDS, EVENTS, SHARED_EVENTS } from './worlds.js';
 
 export const VERSION = 1;
-export const FLOORS = 12; // floors 0..11, then the boss
+export const FLOORS = 12; // a short run's floors (0..11), then the boss
+export const ACT_FLOORS = 10; // each act of a journey
+export const LENGTHS = { short: 1, journey: 3 };
 export const COLS = 4;
 export const START_HP = 50;
 export const STARTER = ['mines.field', 'nonograms.picture', 'sudoku.fill', 'codebreaker.lock', 'snake.pit'];
@@ -40,8 +43,8 @@ const int = (random, lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
 
 // Paths climb from floor 0 to floor 11, moving at most one column per floor
 // and never crossing; every top node leads to the boss.
-export function makeMap(seed) {
-  const random = mulberry32(hashSeed(`${seed}:map`));
+export function makeMap(seed, FLOORS = 12, act = 1) {
+  const random = mulberry32(hashSeed(act === 1 ? `${seed}:map` : `${seed}:map:${act}`));
   const nodes = new Map();
   const edges = new Set();
   const starts = shuffle([...Array(COLS).keys()], random);
@@ -63,15 +66,15 @@ export function makeMap(seed) {
   for (const n of nodes.values()) {
     n.next.sort();
     if (n.f === FLOORS - 1) n.next = ['boss'];
-    n.type = nodeType(n, random);
+    n.type = nodeType(n, random, FLOORS);
   }
   const floors = Array.from({ length: FLOORS }, (_, f) => [...nodes.values()].filter((n) => n.f === f).sort((a, b) => a.c - b.c));
   return { floors, boss: { id: 'boss', f: FLOORS, c: 1.5, type: 'boss', next: [] } };
 }
 
-function nodeType({ f }, random) {
+function nodeType({ f }, random, FLOORS) {
   if (f === 0) return 'fight';
-  if (f === 6) return 'treasure';
+  if (f === Math.floor(FLOORS / 2)) return 'treasure';
   if (f === FLOORS - 1) return 'camp';
   const roll = random();
   if (f >= 4 && roll < 0.14) return 'elite';
@@ -80,6 +83,11 @@ function nodeType({ f }, random) {
   if (roll < 0.6) return 'event';
   return 'fight';
 }
+
+export const floorsOf = (run) => run.map.floors.length;
+export const actOf = (run) => run.act || 1;
+export const actsOf = (run) => LENGTHS[run.length] || 1;
+export const worldOf = (run) => WORLDS[actOf(run) - 1];
 
 export const nodeById = (run, id) => (id === 'boss' ? run.map.boss : run.map.floors.flat().find((n) => n.id === id));
 
@@ -92,7 +100,7 @@ export function choices(run) {
 
 // ---------- A new run ----------
 
-export function newRun({ seed, heat = 0, daily = null }) {
+export function newRun({ seed, heat = 0, daily = null, length = 'short' }) {
   const maxHp = heat >= 2 ? 42 : START_HP;
   const run = {
     v: VERSION,
@@ -105,7 +113,9 @@ export function newRun({ seed, heat = 0, daily = null }) {
     deck: STARTER.map((kind, i) => ({ uid: i + 1, kind, level: 1 })),
     nextUid: STARTER.length + 1,
     relics: [],
-    map: makeMap(seed),
+    length: LENGTHS[length] ? length : 'short',
+    act: 1,
+    map: makeMap(seed, length === 'journey' ? ACT_FLOORS : FLOORS, 1),
     pos: null,
     floor: -1,
     path: [],
@@ -152,22 +162,27 @@ export function enter(run, id) {
 
 // ---------- Fights ----------
 
-const baseRank = (run) => 1 + Math.floor(Math.max(0, run.floor) * 0.45);
+const baseRank = (run) => actOf(run) + Math.floor(Math.max(0, run.floor) * 0.45);
+const ACT_HP = [1, 1.35, 1.8];
+const BOSS_RANK = [5, 6, 7];
 
 function startFight(run, tier) {
   const random = rng(run, `enemy:${run.floor}`);
-  const grow = 1 + 0.08 * Math.max(0, run.floor);
+  const grow = (1 + 0.08 * Math.max(0, run.floor)) * ACT_HP[actOf(run) - 1];
   const hpHeat = run.heat >= 1 ? 1.15 : 1;
+  const world = worldOf(run);
   let enemy;
   if (tier === 'boss') {
+    const BOSS = world.boss;
     enemy = { id: BOSS.id, name: BOSS.name, line: BOSS.line, tier, maxHp: Math.round(BOSS.hp * hpHeat * (run.heat >= 5 ? 1.2 : 1)), atk: BOSS.atk, weak: [], resist: [], traits: [] };
   } else {
-    const pool = tier === 'elite' ? ELITE_IDS : NORMALS.filter((id) => id !== run.lastEnemy);
+    const table = tier === 'elite' ? world.elites : world.enemies;
+    const pool = Object.keys(table).filter((id) => id !== run.lastEnemy);
     const id = pick(random, pool);
-    const base = (tier === 'elite' ? ELITES : ENEMIES)[id];
+    const base = table[id];
     const traits = [...(base.traits || [])];
     if (tier === 'elite' && run.heat >= 3 && !traits.includes('haste')) traits.push('haste');
-    enemy = { id, name: base.name, line: base.line, tier, maxHp: Math.round(base.hp * grow * hpHeat), atk: Math.round(base.atk + run.floor * 0.4), weak: base.weak, resist: base.resist, traits };
+    enemy = { id, name: base.name, line: base.line, tier, maxHp: Math.round(base.hp * grow * hpHeat), atk: Math.round(base.atk + run.floor * 0.4 + 2 * (actOf(run) - 1)), weak: base.weak, resist: base.resist, traits };
     run.lastEnemy = id;
   }
   enemy.hp = enemy.maxHp;
@@ -198,7 +213,7 @@ export function redraw(run) {
   return true;
 }
 
-export const bossPhase = (run) => BOSS.phases[run.fight.phase];
+export const bossPhase = (run) => worldOf(run).boss.phases[run.fight.phase];
 
 // The card a boss phase is played with: your best card of that game, or a
 // borrowed level I card if you have none.
@@ -223,7 +238,7 @@ export function prepare(run, uid) {
   let spec;
   const seed = seedFor(run, `${f.round}:${card.kind}`);
   if (boss) {
-    rank = clamp(5 + f.cycle + (run.heat >= 5 ? 1 : 0), 1, 10);
+    rank = clamp(BOSS_RANK[actOf(run) - 1] + f.cycle + (run.heat >= 5 ? 1 : 0), 1, 10);
     spec = bossPhase(run).make({ rank, seed, carry: f.carry });
   } else {
     rank = clamp(baseRank(run) + (f.enemy.tier === 'elite' ? 1 : 0) + LEVELS[card.level].rank, 1, 10);
@@ -335,10 +350,12 @@ export function resolve(run, outcome) {
 
   if (enemy.tier === 'boss') {
     f.carry[bossPhase(run).id] = outcome.carry || null;
-    f.phase = (f.phase + 1) % BOSS.phases.length;
+    // What the next phase may build on: how this one went.
+    f.carry.prev = { won: grade.won, timeLeft: Math.max(0, pend.spec.limit - (outcome.timeMs || 0) / 1000), moves: outcome.moves ?? outcome.steps ?? outcome.guesses, par: outcome.par, hints: outcome.hints || 0, extra: Boolean(outcome.extra) };
+    f.phase = (f.phase + 1) % worldOf(run).boss.phases.length;
     if (f.phase === 0) {
       f.cycle++;
-      f.carry = {};
+      f.carry = { prev: f.carry.prev };
     }
   } else f.used.push(pend.uid);
   f.pending = null;
@@ -376,8 +393,18 @@ export function resolve(run, outcome) {
 function win(run, enemy) {
   const random = rng(run, `reward:${run.floor}`);
   if (enemy.tier === 'boss') {
-    run.screen = 'won';
     run.fight.won = true;
+    run.stats.bosses = (run.stats.bosses || 0) + 1;
+    if (actOf(run) >= actsOf(run)) {
+      run.screen = 'won';
+      return;
+    }
+    // Between acts: grow a little, heal fully and pick a rare relic.
+    run.maxHp += 5;
+    const healed = run.maxHp - run.hp;
+    run.hp = run.maxHp;
+    run.interlude = { relics: randomRelics(run, random, 3, 'rare'), healed, coins: gain(run, 40) };
+    run.screen = 'interlude';
     return;
   }
   const elite = enemy.tier === 'elite';
@@ -410,6 +437,23 @@ function cardOffers(run, random, better = false) {
 function randomRelics(run, random, n, rarity = null) {
   const pool = RELICS.filter((r) => !run.relics.includes(r.id) && (!rarity || r.rarity === rarity)).map((r) => r.id);
   return shuffle(pool, random).slice(0, n);
+}
+
+// ---------- Between acts ----------
+
+export function nextAct(run, relicId = null) {
+  if (run.screen !== 'interlude') return false;
+  if (relicId && run.interlude.relics.includes(relicId)) run.relics.push(relicId);
+  run.act = actOf(run) + 1;
+  run.map = makeMap(run.seed, ACT_FLOORS, run.act);
+  run.pos = null;
+  run.floor = -1;
+  run.path = [];
+  run.fight = null;
+  run.interlude = null;
+  run.lastEnemy = null;
+  run.screen = 'map';
+  return true;
 }
 
 // ---------- Rewards ----------
@@ -536,8 +580,10 @@ export function train(run, uid) {
 
 function startEvent(run) {
   const random = rng(run, `event:${run.floor}`);
-  const fresh = EVENT_IDS.filter((id) => !run.seen.includes(id));
-  const id = pick(random, fresh.length ? fresh : EVENT_IDS);
+  const own = Object.keys(worldOf(run).events).filter((id) => !run.seen.includes(id));
+  const shared = SHARED_EVENTS.filter((id) => !run.seen.includes(id));
+  const pool = own.length && (random() < 0.65 || !shared.length) ? own : shared.length ? shared : [...Object.keys(worldOf(run).events), ...SHARED_EVENTS];
+  const id = pick(random, pool);
   run.seen.push(id);
   run.event = { id, chosen: null, check: null, outcome: null, pick: null, done: false };
   run.screen = 'event';
@@ -582,10 +628,19 @@ function apply(run, effect = {}) {
   const e = run.event;
   const random = rng(run, `effect:${run.floor}`);
   const got = [];
-  if (effect.maxHp) {
+  if (effect.maxHp > 0) {
     run.maxHp += effect.maxHp;
     run.hp += effect.maxHp;
     got.push(`+${effect.maxHp} max HP`);
+  } else if (effect.maxHp < 0) {
+    run.maxHp = Math.max(10, run.maxHp + effect.maxHp);
+    run.hp = Math.max(1, Math.min(run.hp, run.maxHp));
+    got.push(`${effect.maxHp} max HP`);
+  }
+  if (effect.card) {
+    const kind = pick(random, KIND_IDS);
+    addCard(run, kind, effect.card);
+    got.push(`Card: ${KINDS[kind].name} ${LEVELS[effect.card].roman}`);
   }
   if (effect.hp > 0) {
     const n = Math.min(effect.hp, run.maxHp - run.hp);
@@ -604,7 +659,7 @@ function apply(run, effect = {}) {
       got.push(`Relic: ${RELIC[id].name}`);
     }
   }
-  if (effect.upgrade) {
+  for (let k = 0; k < (effect.upgrade ? (effect.upgrade2 ? 2 : 1) : 0); k++) {
     const cards = run.deck.filter((c) => c.level < MAX_LEVEL);
     if (cards.length) {
       const card = pick(random, cards);
@@ -637,7 +692,13 @@ export function pickCard(run, uid) {
 
 // ---------- Summary ----------
 
+// How far a run got: floors climbed across every act (a boss counts as a floor).
+export function depth(run) {
+  const per = run.length === 'journey' ? ACT_FLOORS + 1 : FLOORS + 1;
+  return (actOf(run) - 1) * per + run.floor + 1;
+}
+
 export function summary(run) {
   const won = run.screen === 'won';
-  return { won, floor: won ? FLOORS + 1 : run.floor + 1, heat: run.heat, ...run.stats, deck: run.deck.length, relics: run.relics.length };
+  return { won, floor: depth(run), act: actOf(run), acts: actsOf(run), length: run.length || 'short', heat: run.heat, ...run.stats, deck: run.deck.length, relics: run.relics.length };
 }

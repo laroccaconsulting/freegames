@@ -3,13 +3,14 @@
 // damage and prices. A player has a skill (the rank they win about half
 // the time) and plays sensibly: best card for the enemy, rest when low.
 //
-//   node scripts/longgame/simulate.mjs [runs=300] [heat=0]
+//   node scripts/longgame/simulate.mjs [runs=300] [heat=0] [short|journey]
 import * as R from '../../games/longgame/js/run.js';
 import { KINDS } from '../../games/longgame/js/catalog.js';
 import { mulberry32 } from '../../games/longgame/core/rng.js';
 
 const runs = Number(process.argv[2] || 300);
 const heat = Number(process.argv[3] || 0);
+const length = process.argv[4] || 'short';
 
 function play(spec, rank, skill, random) {
   const edge = skill - rank;
@@ -23,7 +24,7 @@ function play(spec, rank, skill, random) {
 
 function simulate(skill, seed) {
   const random = mulberry32(seed * 7 + 1);
-  const run = R.newRun({ seed, heat });
+  const run = R.newRun({ seed, heat, length });
   R.takeBoon(run, run.boon.relics[0]);
   for (let guard = 0; guard < 400; guard++) {
     if (run.screen === 'won' || run.screen === 'over') break;
@@ -37,6 +38,8 @@ function simulate(skill, seed) {
       const uid = f.enemy.tier === 'boss' ? 0 : f.hand.map((u) => R.preview(run, u)).sort((a, b) => b.mult * (b.weak ? 1.5 : 1) * (b.resist ? 0.5 : 1) - a.mult * (a.weak ? 1.5 : 1) * (a.resist ? 0.5 : 1))[0].card.uid;
       const pend = R.prepare(run, uid);
       R.resolve(run, play(pend.spec, pend.rank, skill, random));
+    } else if (run.screen === 'interlude') {
+      R.nextAct(run, run.interlude.relics[0]);
     } else if (run.screen === 'reward') {
       if (run.reward.cards.length) R.takeCard(run, run.reward.cards.findIndex((c) => c.level === 2) >= 0 ? run.reward.cards.findIndex((c) => c.level === 2) : 0);
       if (run.reward.relics.length) R.takeRelic(run, run.reward.relics[0]);
@@ -71,14 +74,17 @@ for (const skill of [3, 4, 5, 6, 7, 8]) {
   let floors = 0;
   let bossHp = 0;
   let reached = 0;
+  const acts = [0, 0, 0, 0];
   for (let s = 1; s <= runs; s++) {
     const run = simulate(skill, s * 101 + skill);
     if (run.screen === 'won') wins++;
-    floors += run.floor + 1;
-    if (run.floor === R.FLOORS) {
+    floors += R.depth(run);
+    acts[R.actOf(run)]++;
+    if (run.floor === R.floorsOf(run) && R.actOf(run) === R.actsOf(run)) {
       reached++;
       bossHp += run.fight ? run.fight.enemy.hp / run.fight.enemy.maxHp : 0;
     }
   }
-  console.log(`skill ${skill}: win ${((100 * wins) / runs).toFixed(0)}% · avg floor ${(floors / runs).toFixed(1)} · reached boss ${((100 * reached) / runs).toFixed(0)}% · boss hp left when lost ${reached - wins ? ((100 * bossHp) / (reached - wins || 1)).toFixed(0) : '-'}%`);
+  const actText = length === 'journey' ? ` · ended in act 1/2/3: ${acts.slice(1).map((n) => `${Math.round((100 * n) / runs)}%`).join(' ')}` : '';
+  console.log(`skill ${skill}: win ${((100 * wins) / runs).toFixed(0)}% · avg floor ${(floors / runs).toFixed(1)} · reached boss ${((100 * reached) / runs).toFixed(0)}% · boss hp left when lost ${reached - wins ? ((100 * bossHp) / (reached - wins || 1)).toFixed(0) : '-'}%${actText}`);
 }
