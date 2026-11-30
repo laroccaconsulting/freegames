@@ -213,7 +213,7 @@ body {
 }
 .num {
   width: 1.4em;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.75);
   font-weight: 700;
   font-size: 0.72rem;
   text-align: right;

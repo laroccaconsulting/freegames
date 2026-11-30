@@ -135,6 +135,19 @@ saved game into localStorage (`<slug>:game` and friends) from the script and
 can be imported in-page (`await import('./js/rules.js')`) to compute such
 states.
 
+`scripts/contrast.mjs` checks text contrast (WCAG AA: 4.5:1, 3:1 for large
+text) on a page in any look, and lists every failure with its colours:
+
+```sh
+node scripts/contrast.mjs http://localhost:8080/games/sort/ --look christmas
+node scripts/contrast.mjs http://localhost:8080/games/sort/ --look classic --scheme light --script open-menu.js
+```
+
+Run it for changed screens in each look (christmas, hallows, classic with
+light and dark). Text over a canvas or picture can't be measured: check
+that by eye. Dim things with colour, not low opacity: faded text is the
+usual failure (used keys, locked entries, unaffordable items).
+
 ## Gotchas
 
 - Paths are relative everywhere: a game must work at a domain root and in a subfolder.

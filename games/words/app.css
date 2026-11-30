@@ -16,7 +16,7 @@
     --paper: #23262b;
     --ink: #eceae4;
     --block: #0d0e10;
-    --sel: #7a6420;
+    --sel: #5e4c14;
     --given: #30343a;
     --wrong: #6e2d27;
     --wheel: #2a2e34;
@@ -28,7 +28,7 @@
   --paper: #23262b;
   --ink: #eceae4;
   --block: #0d0e10;
-  --sel: #7a6420;
+  --sel: #5e4c14;
   --given: #30343a;
   --wrong: #6e2d27;
   --wheel: #2a2e34;
@@ -39,7 +39,7 @@
   --paper: #2a2140;
   --ink: #f4e8cc;
   --block: #0d0818;
-  --sel: #8a5a14;
+  --sel: #6a430e;
   --given: #3a2d52;
   --wrong: #6e2d3a;
   --wheel: #2a2140;
@@ -203,7 +203,7 @@ body {
   font-size: max(7px, 27cqi);
   line-height: 1;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .cw-cell b {
@@ -255,7 +255,7 @@ body {
 .cw-keycell small {
   display: block;
   font-size: 0.62rem;
-  color: var(--text-muted);
+  color: var(--text);
   font-weight: 600;
 }
 .cw-keycell b {
@@ -305,7 +305,7 @@ body {
   flex: 1.5;
 }
 .kb-key.used {
-  opacity: 0.4;
+  opacity: 0.62;
 }
 .kb-key:active {
   background: var(--accent-soft);

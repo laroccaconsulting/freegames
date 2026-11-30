@@ -135,6 +135,7 @@ body {
   cursor: pointer;
 }
 .count {
+  color: #fff;
   position: absolute;
   bottom: -1.4em;
   left: 50%;
@@ -142,7 +143,6 @@ body {
   white-space: nowrap;
   font-size: 0.75rem;
   font-weight: 700;
-  opacity: 0.75;
 }
 .card {
   position: absolute;
