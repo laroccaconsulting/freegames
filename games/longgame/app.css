@@ -103,6 +103,19 @@
   --map: #ead3a6;
 }
 
+/* Christmas: the same table on a snowy winter night (the season's look;
+   core/seasons.js). Snow falls behind the cards; holly on the ribbons. */
+:root[data-season='christmas'] {
+  --table: #0d1a1f;
+  --table-2: #183034;
+  --table-glow: rgba(255, 214, 150, 0.16);
+  --parch: #f3ead6;
+  --parch-2: #e5d8b8;
+  --on-table: #f2ecde;
+  --on-table-soft: #b9c6b8;
+  --map: #ece3cb;
+}
+
 /* ---------- The table ---------- */
 html,
 body {
@@ -144,6 +157,43 @@ body {
 }
 body.framed .table {
   visibility: hidden;
+}
+.table > * {
+  position: relative;
+  z-index: 1;
+}
+:root[data-season='christmas'] .table::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 80px 120px, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(2.5px 2.5px at 150px 60px, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 210px 170px, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(2px 2px at 270px 90px, rgba(255, 255, 255, 0.65), transparent 60%),
+    radial-gradient(1.5px 1.5px at 330px 20px, rgba(255, 255, 255, 0.5), transparent 60%);
+  background-size: 360px 200px;
+  animation: snowfall 14s linear infinite;
+}
+@keyframes snowfall {
+  to {
+    background-position: 30px 200px;
+  }
+}
+:root[data-season='christmas'] .plaque > .ribbon {
+  padding-left: 30px;
+  padding-right: 30px;
+  background:
+    radial-gradient(circle at 12px 50%, #ff5a4e 0 3px, transparent 3.5px),
+    radial-gradient(circle at 18px 42%, #ff5a4e 0 2.6px, transparent 3px),
+    radial-gradient(ellipse 7px 4px at 10px 38%, #2f9e5b 0 100%, transparent 100%),
+    radial-gradient(circle at calc(100% - 12px) 50%, #ff5a4e 0 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 18px) 42%, #ff5a4e 0 2.6px, transparent 3px),
+    radial-gradient(ellipse 7px 4px at calc(100% - 10px) 38%, #2f9e5b 0 100%, transparent 100%),
+    linear-gradient(180deg, #c0392f, #8c231d);
 }
 
 /* ---------- HUD ---------- */
@@ -1181,6 +1231,15 @@ body[data-screen='title'] .scene {
   width: 100%;
   height: 100%;
 }
+.ts-xmas {
+  display: none;
+}
+:root[data-season='christmas'] .ts-xmas {
+  display: inline;
+}
+.ts-bulb {
+  animation: ts-twinkle 1.6s ease-in-out infinite alternate;
+}
 .ts-star {
   animation: ts-twinkle 3.6s ease-in-out infinite alternate;
 }
@@ -1537,6 +1596,7 @@ body[data-screen='title'] .scene {
   .ts-fog,
   .ts-fly,
   .ts-road,
+  .ts-bulb,
   .title-logo,
   .title-logo h1,
   .fan-card,
@@ -2002,6 +2062,7 @@ span.relic {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root[data-season='christmas'] .table::before,
   .node.open,
   .health.low .heart,
   .fire .flame,

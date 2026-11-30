@@ -43,7 +43,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, reduced.matches ? 0 : ms))
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -1154,7 +1154,7 @@ function openSettings() {
     body: el(
       'div',
       {},
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'), segmented('theme', [['auto', 'Auto'], ['light', 'Day'], ['dark', 'Night'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'), segmented('theme', [['auto', 'Auto'], ['light', 'Day'], ['dark', 'Night'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Relaxed timers', settings.get('gentle'), (v) => settings.set('gentle', v), 'Half as much time again on every challenge (from the next run)'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
       el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: openHelp }, 'How to play'), view === 'run' && el('button', { class: 'btn', onclick: () => ((view = 'title'), render(), document.querySelector('dialog[open]')?.closeWith?.(null)) }, 'Main menu')),

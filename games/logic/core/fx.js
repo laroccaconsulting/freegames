@@ -38,6 +38,8 @@ export class Particles {
         this.add({ ...base, kind: 'petal', size: 4 + Math.random() * 3, spin: (Math.random() - 0.5) * 6, gravity: 260, drag: 3, life: base.life + 0.8 });
       else if (style === 'leaves')
         this.add({ ...base, kind: 'leaf', size: 5 + Math.random() * 4, spin: (Math.random() - 0.5) * 7, gravity: 240, drag: 3, life: base.life + 1 });
+      else if (style === 'snow')
+        this.add({ ...base, kind: 'spark', color: i % 3 ? '#ffffff' : color || '#dff1ff', vy: base.vy * 0.5, size: 2 + Math.random() * 2.5, gravity: 120, drag: 2.4, life: base.life + 1.2 });
       else if (style === 'stars')
         this.add({ ...base, kind: 'star', size: 3 + Math.random() * 4, spin: (Math.random() - 0.5) * 8, gravity: 420, drag: 1.8 });
       else this.add({ ...base, kind: 'spark', size: 1.5 + Math.random() * 2.5, gravity: 620, drag: 1.1 });

@@ -15,12 +15,15 @@
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <script>
-      // Pick the look before first paint (same rule as isHallowsSeason in hallows.js).
+      // Pick the look before first paint (the same dates as SEASONS in seasons.js).
       try {
         const d = new Date();
-        const season = d.getMonth() === 8 || d.getMonth() === 9 || (d.getMonth() === 10 && d.getDate() <= 7);
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        const season = m === 9 || m === 10 || (m === 11 && day <= 7) ? 'hallows' : (m === 11 && day >= 24) || m === 12 || (m === 1 && day <= 6) ? 'christmas' : 'classic';
         const saved = JSON.parse(localStorage.getItem('freegames:look'));
-        if ((saved?.look ?? (season ? 'hallows' : 'classic')) === 'hallows') document.documentElement.dataset.theme = 'hallows';
+        const look = saved?.look ?? season;
+        if (look !== 'classic') document.documentElement.dataset.theme = look;
       } catch {}
     </script>
     <style>
@@ -203,17 +206,54 @@
         .hw-candle { display: none; }
         .hw-moon { top: calc(env(safe-area-inset-top, 0px) + 18px) !important; right: 16px !important; width: 52px !important; }
       }
-      .hallows-only { display: none; }
+      .hallows-only, .christmas-only { display: none; }
       :root[data-theme='hallows'] .hallows-only { display: inline; }
+      :root[data-theme='christmas'] .christmas-only { display: inline; }
+
+      /* Christmas: a snowy winter night (scenery drawn by christmas.js). */
+      :root[data-theme='christmas'] {
+        color-scheme: dark;
+        --bg: #0b1a22;
+        --surface: rgba(16, 38, 30, 0.8);
+        --text: #f6f0e2;
+        --muted: #bccab8;
+        --border: rgba(231, 196, 120, 0.3);
+        --accent: #e0483e;
+      }
+      :root[data-theme='christmas'] body {
+        background:
+          radial-gradient(ellipse at 82% 10%, rgba(255, 236, 170, 0.12), transparent 42%),
+          radial-gradient(ellipse at 50% 120%, #1d3b4d 0%, transparent 60%),
+          linear-gradient(#050b16 0%, #0b1a2a 50%, #12263a 100%);
+        min-height: 100vh;
+      }
+      :root[data-theme='christmas'] h1 {
+        font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+        font-weight: 700;
+        letter-spacing: 0;
+        color: #f3d27a;
+        text-shadow: 0 0 24px rgba(255, 220, 140, 0.35);
+      }
+      :root[data-theme='christmas'] .game {
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+      }
+      :root[data-theme='christmas'] a.game:hover { box-shadow: 0 0 0 1px rgba(231, 196, 120, 0.5), 0 10px 30px -10px rgba(224, 72, 62, 0.45); }
+      :root[data-theme='christmas'] .soon-icon { background: rgba(255, 255, 255, 0.06); }
+      :root[data-theme='christmas'] main { padding-bottom: min(30vh, 260px); }
+      @media (max-width: 900px) {
+        .xm-star { top: calc(env(safe-area-inset-top, 0px) + 18px) !important; right: 18px !important; }
+      }
     </style>
   </head>
   <body>
     <main>
       <h1>Free Games</h1>
-      <p class="lede"><span class="hallows-only">A spellbook of games for long autumn nights. </span>Classic games without the ads. No tracking, no accounts, and every game works offline. Add this page to your home screen for the whole arcade.</p>
+      <p class="lede"><span class="hallows-only">A spellbook of games for long autumn nights. </span><span class="christmas-only">A box of games for long winter nights. </span>Classic games without the ads. No tracking, no accounts, and every game works offline. Add this page to your home screen for the whole arcade.</p>
       <div class="look">
         <span class="look-label" id="look-label">Theme for every game</span>
         <div class="look-options" role="radiogroup" aria-labelledby="look-label">
+          <label><input type="radio" name="look" value="christmas" /><span>Christmas</span></label>
           <label><input type="radio" name="look" value="hallows" /><span>Hallows</span></label>
           <label><input type="radio" name="look" value="classic" /><span>Classic</span></label>
         </div>
@@ -405,14 +445,17 @@
       // One theme for every game. Games opened from here read it (see
       // themeFor in hallows.js); picking a theme inside a game later
       // overrides it for that game only.
-      import { isHallowsSeason, setHallows, readLook, saveLook, onLookChange } from './hallows.js';
-      const current = () => readLook()?.look ?? (isHallowsSeason() ? 'hallows' : 'classic');
+      import { seasonFor, readLook, saveLook, onLookChange } from './seasons.js';
+      import { setHallows } from './hallows.js';
+      import { setChristmas } from './christmas.js';
+      const current = () => readLook()?.look ?? seasonFor() ?? 'classic';
       const apply = () => {
-        const on = current() === 'hallows';
-        if (on) document.documentElement.dataset.theme = 'hallows';
+        const look = current();
+        if (look !== 'classic') document.documentElement.dataset.theme = look;
         else delete document.documentElement.dataset.theme;
-        setHallows(on);
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', on ? '#120c22' : '#f4f1ea');
+        setHallows(look === 'hallows');
+        setChristmas(look === 'christmas');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', { hallows: '#120c22', christmas: '#0b1a22' }[look] || '#f4f1ea');
         for (const input of document.querySelectorAll('input[name="look"]')) input.checked = input.value === current();
       };
       for (const input of document.querySelectorAll('input[name="look"]')) {

@@ -24,7 +24,7 @@ const pickTheme = (id) => {
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());

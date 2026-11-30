@@ -73,6 +73,21 @@ export const THEMES = [
     preview: 'radial-gradient(circle at 78% 22%, #fff3c4 0 7%, #ffd98a55 9%, transparent 26%), radial-gradient(ellipse at 50% 120%, #ff8a1f66, transparent 55%), linear-gradient(#0b0718, #23133b)',
   },
   {
+    id: 'christmas',
+    name: 'Christmas',
+    dark: true,
+    // Festive cordials in frosted glass.
+    colors: ['#d8453b', '#2f9e5b', '#f3c843', '#e8f2ff', '#3b6fd8', '#b0346b', '#7fd3ff', '#8b5a2b', '#ff8a3d', '#5e3fa6', '#9fe08a', '#c0c7d6'],
+    names: ['red', 'green', 'gold', 'snow white', 'blue', 'berry', 'ice blue', 'brown', 'orange', 'purple', 'mint', 'silver'],
+    glass: { fill: 'rgba(230,242,255,0.07)', edge: 'rgba(220,236,255,0.55)', rim: 'rgba(255,255,255,0.9)', shine: 0.35, shade: 0.35, glow: 0.5 },
+    bubbles: true,
+    additive: true,
+    particles: 'snow',
+    cap: '#b8892f',
+    sound: { wave: 'sine', root: 523.25, scale: [0, 2, 4, 7, 9, 12, 14, 16, 19] },
+    preview: 'radial-gradient(circle at 80% 20%, #fffbe8 0 5%, #ffe9a855 8%, transparent 24%), radial-gradient(ellipse at 50% 125%, #e8f2ff66, transparent 55%), linear-gradient(#050b16, #12263a)',
+  },
+  {
     id: 'calm',
     name: 'Calm',
     dark: false,

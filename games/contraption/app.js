@@ -43,7 +43,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function pal() {
   const t = themeId();
   if (t === 'hallows') return PALETTES.hallows;
-  if (t === 'dark' || (t === 'auto' && darkQuery.matches)) return PALETTES.ink;
+  if (t === 'dark' || t === 'christmas' || (t === 'auto' && darkQuery.matches)) return PALETTES.ink;
   return PALETTES.paper;
 }
 
@@ -99,7 +99,7 @@ applyTheme(themeId());
 setSoundEnabled(settings.get('sound'));
 watchSystemTheme(() => themeId());
 darkQuery.addEventListener?.('change', () => applySettings());
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applySettings());
 settings.onChange(() => applySettings());
 
@@ -1509,7 +1509,7 @@ function settingsBody() {
   return el(
     'div',
     {},
-    el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Look'), segmented('theme', [['light', 'Paper'], ['dark', 'Ink'], ['auto', 'Auto'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+    el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Look'), segmented('theme', [['light', 'Paper'], ['dark', 'Ink'], ['auto', 'Auto'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
     toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     toggle('Show the last path', settings.get('trails'), (v) => settings.set('trails', v), 'Dots where things went on the last run'),
     toggle('Show gear ratios', settings.get('ratios'), (v) => settings.set('ratios', v), 'Speed of each axle next to the motor'),

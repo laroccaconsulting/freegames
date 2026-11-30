@@ -49,14 +49,16 @@ Bigger apps hold several modes behind one shell:
 ## The shared core (`template/core/`)
 
 Edit only in `template/core/`, then `node scripts/sync-core.mjs` copies it to
-every game (and `hallows.js` to `site/`).
+every game (and `seasons.js`, `hallows.js` and `christmas.js` to `site/`).
 
 | File | What you use |
 |---|---|
 | `storage.js` | `makeStore('<slug>')` → `get(key, fallback)`, `set`, `remove`. Keys are `<slug>:<key>` in localStorage; never throws |
 | `settings.js` | `makeSettings(store, defaults)` → `get`, `set`, `onChange(fn)` |
 | `ui.js` | `el(tag, attrs, ...children)`, `openDialog({ title, body, actions })` (resolves to the picked value), `toast(msg, { duration, action, position: 'top' })` (`duration: 0` stays up), `hideToast()`, `applyTheme`, `watchSystemTheme`, `offerHallows`, `segmented`, `toggle`, `formatTime` |
-| `hallows.js` | Seasonal look: `themeFor(picked, pickedAt, normal)`, `onLookChange(fn)`, `isHallowsSeason()`; draws the autumn scenery |
+| `seasons.js` | Seasonal looks: `SEASONS`, `seasonFor(date)`, `themeFor(picked, pickedAt, normal)`, `readLook`/`saveLook`, `onLookChange(fn)` |
+| `hallows.js` | Draws the autumn scenery (`setHallows`); re-exports `seasons.js` |
+| `christmas.js` | Draws the winter scenery (`setChristmas`) |
 | `achievements.js` | `makeAchievements('<slug>', ACHIEVEMENTS)` → `unlock(id)`, `add(id, n = 1)`, `at(id, value)`, `has(id)`, `open()` |
 | `golf.js` | Puzzle golf: `dailySeed`, `dateKey`, `dailyNumber`, `dailyStreak`, `rating(moves, par)`, `squares`, `shareText`, `parseHash`/`buildHash` share links |
 | `results.js` | `showResults({...})`: the slot-reel results card |
@@ -82,7 +84,7 @@ or reuse one. `tests/achievements.test.js` fails if an id is never used.
 of variables in `app.css` and an option in the Settings segmented control.
 Canvas games with a theme plug-in list (`js/themes.js` in Pour, Trio, Gems,
 Blocks): append an object as the file's header describes. Seasons are
-planned in PLAN.md ("Seasons (planned)"); Hallows is the model to copy.
+described in PLAN.md ("Seasons"); Christmas is the model to copy.
 
 **Add a mode to Logic.** Write `js/<mode>.js` (generator with a uniqueness
 check, rules, hint) and `js/<mode>-view.js`, register it in `js/modes.js`,

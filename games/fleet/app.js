@@ -35,7 +35,7 @@ const cellName = (i) => `${'ABCDEFGHIJ'[i % SIZE]}${Math.floor(i / SIZE) + 1}`;
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -425,7 +425,7 @@ function openStats() {
 function openSettings() {
   openDialog({
     title: 'Settings',
-    body: el('div', {}, el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)), toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v))),
+    body: el('div', {}, el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)), toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v))),
   });
 }
 

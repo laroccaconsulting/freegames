@@ -200,6 +200,35 @@ body[data-skin='hallows'] .b3 {
   display: none;
 }
 
+/* Christmas: a snowy winter night. The star, the cottage, the lit fir and
+   the falling snow are drawn by core/christmas.js behind everything. */
+body[data-skin='christmas'] {
+  --ink: #f6f0e2;
+  --ink-muted: rgba(246, 240, 226, 0.65);
+  --bar: rgba(8, 22, 30, 0.55);
+  --bar-border: rgba(231, 196, 120, 0.24);
+  --pop: #ff6a5c;
+}
+body[data-skin='christmas'] .title-main {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+body[data-skin='christmas'] .b1 {
+  background: radial-gradient(circle, #d8453b 0%, transparent 60%);
+  left: -30vmax;
+  top: auto;
+  bottom: -45vmax;
+  opacity: 0.16;
+}
+body[data-skin='christmas'] .b2 {
+  background: radial-gradient(circle, #2f9e5b 0%, transparent 60%);
+  opacity: 0.16;
+}
+body[data-skin='christmas'] .b3 {
+  display: none;
+}
+
 /* Calm: quiet paper, nothing moves. */
 body[data-skin='calm'] {
   --ink: #2a2723;

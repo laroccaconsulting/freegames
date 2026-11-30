@@ -32,7 +32,7 @@ const SPEEDS = { slow: 170, normal: 120, fast: 80 };
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -367,7 +367,7 @@ function openMenu() {
       el('p', { class: 'muted small' }, 'Classic: walls are deadly. Wrap: go off one side, come back on the other. Zen: you can’t lose; biting your tail just shortens you.'),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Speed'), segmented('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], settings.get('speed'), (v) => settings.set('speed', v))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Best scores'), el('div', { class: 'stat-grid' }, ...['classic', 'wrap', 'zen'].map((m) => el('div', { class: 'stat' }, el('b', {}, Math.max(...['slow', 'normal', 'fast'].map((s) => best[`${m}-${s}`] || 0))), el('span', {}, MODE_NAMES[m]))))),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Arrow buttons', settings.get('pad'), (v) => settings.set('pad', v), 'On-screen buttons as well as swipes'),
       toggle('Effects', settings.get('effects'), (v) => settings.set('effects', v)),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),

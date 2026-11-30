@@ -32,7 +32,7 @@ const announce = (text) => ($('announce').textContent = text);
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 document.body.classList.toggle('big', settings.get('big'));
 settings.onChange((key, value) => {
@@ -437,7 +437,7 @@ function openSettings() {
     body: el(
       'div',
       {},
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Show mistakes'), segmented('mistakes', [['off', 'Never'], ['rules', 'Repeats'], ['answer', 'Wrong numbers']], settings.get('mistakes'), (v) => settings.set('mistakes', v))),
       toggle('Highlight row, column, box and matching numbers', settings.get('highlight'), (v) => settings.set('highlight', v)),
       toggle('Large print', settings.get('big'), (v) => settings.set('big', v), 'Bigger numbers and buttons'),

@@ -25,7 +25,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -360,7 +360,7 @@ function openMenu() {
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Opponent'), segmented('opponent', OPPONENTS, settings.get('opponent'), (v) => settings.set('opponent', v))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Match'), segmented('to', [[3, 'To 3'], [5, 'To 5'], [7, 'To 7'], [11, 'To 11']], settings.get('to'), (v) => settings.set('to', Number(v)))),
       record(),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Effects', settings.get('effects'), (v) => settings.set('effects', v), 'Sparks, trail and confetti'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),

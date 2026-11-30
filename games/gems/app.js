@@ -44,8 +44,8 @@ $('canvas').board = board; // reachable from browser tests
 function applySettings() {
   const theme = themeById(skinId());
   document.body.dataset.skin = theme.id;
-  applyTheme(theme.id === 'hallows' ? 'hallows' : theme.dark ? 'dark' : 'light');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.id === 'hallows' ? '#120c22' : theme.dark ? '#0d0724' : '#fff0f6');
+  applyTheme(theme.id === 'hallows' || theme.id === 'christmas' ? theme.id : theme.dark ? 'dark' : 'light');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.id === 'hallows' ? '#120c22' : theme.id === 'christmas' ? '#0b1a22' : theme.dark ? '#0d0724' : '#fff0f6');
   setSoundEnabled(settings.get('sound'));
   setSoundTheme(theme);
   board.setTheme(theme);
@@ -55,7 +55,7 @@ function applySettings() {
 settings.onChange(applySettings);
 reducedMotion.addEventListener?.('change', applySettings);
 applySettings();
-offerHallows(store, skinId(), () => pickSkin('hallows'));
+offerHallows(store, skinId(), (id) => pickSkin(id));
 onLookChange(applySettings);
 
 const announce = (text) => ($('announce').textContent = text);

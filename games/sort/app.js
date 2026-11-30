@@ -57,8 +57,8 @@ $('canvas').renderer = renderer; // reachable from browser tests
 function applySettings() {
   const theme = themeById(skinId());
   document.body.dataset.skin = theme.id;
-  applyTheme(theme.id === 'hallows' ? 'hallows' : theme.dark ? 'dark' : 'light');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.id === 'hallows' ? '#120c22' : theme.dark ? '#0d0724' : '#fff6e2');
+  applyTheme(theme.id === 'hallows' || theme.id === 'christmas' ? theme.id : theme.dark ? 'dark' : 'light');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.id === 'hallows' ? '#120c22' : theme.id === 'christmas' ? '#0b1a22' : theme.dark ? '#0d0724' : '#fff6e2');
   setSoundEnabled(settings.get('sound'));
   setSoundTheme(theme);
   renderer.setTheme(theme);
@@ -76,7 +76,7 @@ function applySettings() {
 settings.onChange(applySettings);
 reducedMotion.addEventListener?.('change', applySettings);
 applySettings();
-offerHallows(store, skinId(), () => pickSkin('hallows'));
+offerHallows(store, skinId(), (id) => pickSkin(id));
 onLookChange(applySettings);
 
 const colorName = (c) => (themeById(skinId()).names || COLOR_NAMES)[c] || `colour ${c + 1}`;

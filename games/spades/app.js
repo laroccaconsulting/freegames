@@ -31,7 +31,7 @@ const pace = () => ({ fast: 0.45, normal: 1, slow: 1.6 })[settings.get('speed')]
 applyTheme(themeId());
 watchSystemTheme(() => themeId());
 setSoundEnabled(settings.get('sound'));
-offerHallows(store, themeId(), () => pickTheme('hallows'));
+offerHallows(store, themeId(), (id) => pickTheme(id));
 onLookChange(() => applyTheme(themeId()));
 settings.onChange((key, value) => {
   if (key === 'theme' || key === 'themeAt') applyTheme(themeId());
@@ -265,7 +265,7 @@ function openMenu() {
       el('p', {}, 'Follow suit if you can. Spades are trumps: the highest spade wins, otherwise the highest card of the suit led. Spades can’t be led until one has been played. Making the bid scores 10 a trick, each extra trick is a bag (1 point), and every 10 bags cost 100. First team to 500 wins.'),
       el('div', { class: 'stat-grid' }, el('div', { class: 'stat' }, el('b', {}, stats.played), el('span', {}, 'Games')), el('div', { class: 'stat' }, el('b', {}, stats.won), el('span', {}, 'Won'))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Speed'), segmented('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], settings.get('speed'), (v) => settings.set('speed', v))),
-      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+      el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),
   });

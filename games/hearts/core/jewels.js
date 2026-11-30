@@ -200,6 +200,83 @@ export function shapePath(ctx, shape, r) {
         ctx.arc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.42, 0, TAU);
       }
       break;
+    // Christmas shapes (the winter look).
+    case 'tree':
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.5, -r * 0.35);
+      ctx.lineTo(r * 0.28, -r * 0.35);
+      ctx.lineTo(r * 0.78, r * 0.35);
+      ctx.lineTo(r * 0.14, r * 0.35);
+      ctx.lineTo(r * 0.14, r * 0.85);
+      ctx.lineTo(-r * 0.14, r * 0.85);
+      ctx.lineTo(-r * 0.14, r * 0.35);
+      ctx.lineTo(-r * 0.78, r * 0.35);
+      ctx.lineTo(-r * 0.28, -r * 0.35);
+      ctx.lineTo(-r * 0.5, -r * 0.35);
+      ctx.closePath();
+      break;
+    case 'bell':
+      ctx.moveTo(0, -r * 0.9);
+      ctx.bezierCurveTo(r * 0.55, -r * 0.9, r * 0.55, -r * 0.2, r * 0.62, r * 0.35);
+      ctx.lineTo(r * 0.85, r * 0.6);
+      ctx.lineTo(-r * 0.85, r * 0.6);
+      ctx.lineTo(-r * 0.62, r * 0.35);
+      ctx.bezierCurveTo(-r * 0.55, -r * 0.2, -r * 0.55, -r * 0.9, 0, -r * 0.9);
+      circleAt(ctx, 0, r * 0.78, r * 0.17);
+      break;
+    case 'gift':
+      ctx.roundRect(-r * 0.8, -r * 0.4, r * 1.6, r * 1.25, r * 0.12);
+      ctx.moveTo(0, -r * 0.4);
+      ctx.bezierCurveTo(-r * 0.2, -r * 1.05, -r * 0.8, -r * 0.85, -r * 0.35, -r * 0.4);
+      ctx.moveTo(0, -r * 0.4);
+      ctx.bezierCurveTo(r * 0.2, -r * 1.05, r * 0.8, -r * 0.85, r * 0.35, -r * 0.4);
+      break;
+    case 'bauble':
+      circleAt(ctx, 0, r * 0.15, r * 0.78);
+      ctx.rect(-r * 0.2, -r * 0.88, r * 0.4, r * 0.26);
+      break;
+    case 'cane':
+      ctx.moveTo(-r * 0.62, -r * 0.35);
+      ctx.arc(-r * 0.08, -r * 0.35, r * 0.54, Math.PI, 0);
+      ctx.lineTo(r * 0.46, r * 0.95);
+      ctx.lineTo(r * 0.12, r * 0.95);
+      ctx.lineTo(r * 0.12, -r * 0.35);
+      ctx.arc(-r * 0.08, -r * 0.35, r * 0.2, 0, Math.PI, true);
+      ctx.closePath();
+      break;
+    case 'snowflake':
+      for (let i = 0; i < 6; i++) {
+        const a = (i * TAU) / 6 - Math.PI / 2;
+        const c = Math.cos(a);
+        const sn = Math.sin(a);
+        const px = -sn * r * 0.13;
+        const py = c * r * 0.13;
+        ctx.moveTo(px, py);
+        ctx.lineTo(c * r + px, sn * r + py);
+        ctx.lineTo(c * r - px, sn * r - py);
+        ctx.lineTo(-px, -py);
+        ctx.closePath();
+      }
+      circleAt(ctx, 0, 0, r * 0.3);
+      break;
+    case 'stocking':
+      ctx.moveTo(-r * 0.3, -r * 0.95);
+      ctx.lineTo(r * 0.4, -r * 0.95);
+      ctx.lineTo(r * 0.4, r * 0.25);
+      ctx.quadraticCurveTo(r * 0.4, r * 0.95, -r * 0.35, r * 0.85);
+      ctx.quadraticCurveTo(-r * 0.95, r * 0.75, -r * 0.6, r * 0.25);
+      ctx.lineTo(-r * 0.3, r * 0.05);
+      ctx.closePath();
+      break;
+    case 'holly':
+      for (const [x, y] of [[-r * 0.28, r * 0.15], [r * 0.28, r * 0.15], [0, -r * 0.15]]) circleAt(ctx, x, y, r * 0.3);
+      ctx.moveTo(-r * 0.15, r * 0.3);
+      ctx.quadraticCurveTo(-r * 0.95, r * 0.05, -r * 0.9, r * 0.75);
+      ctx.quadraticCurveTo(-r * 0.4, r * 0.55, -r * 0.15, r * 0.3);
+      ctx.moveTo(r * 0.15, r * 0.3);
+      ctx.quadraticCurveTo(r * 0.95, r * 0.05, r * 0.9, r * 0.75);
+      ctx.quadraticCurveTo(r * 0.4, r * 0.55, r * 0.15, r * 0.3);
+      break;
   }
 }
 
