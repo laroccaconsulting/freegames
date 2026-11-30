@@ -677,7 +677,7 @@ function paintStill(canvas, w, h, dpr, L, tableColor) {
   rimRidge(ctx, r2, moon, L, 0.55);
   const lx = w * 0.5;
   library(ctx, lx, yAt(r2, lx) + 4, Math.max(0.75, w / 520), rgba(mix(hills[1], [8, 6, 14], 0.45)), rgba(hex(L.light), 0.28), L, out.lights);
-  pineRow(ctx, r2, 41, -10, w + 10, 7, 19, 4.5, rgba(mix(hills[1], [5, 5, 10], 0.5)), snow && 'rgba(150,170,205,0.4)', (x) => Math.abs(x - lx) < 58);
+  pineRow(ctx, r2, 41, -10, w + 10, 8, 20, 4, rgba(mix(hills[1], [5, 5, 10], 0.5)), null, (x) => Math.abs(x - lx) < 58);
   mistBand(ctx, w, h * 0.66, h * 0.1, L.mist, 0.3);
 
   // Range 3: the near hill, with the Vale tower.
