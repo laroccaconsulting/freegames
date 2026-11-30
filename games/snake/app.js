@@ -11,6 +11,10 @@ import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
 import { newGame, turn, step, DIRS } from './js/snake.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 
 const store = makeStore('snake');
 const ach = makeAchievements('snake', ACHIEVEMENTS);
@@ -71,7 +75,8 @@ const ctx = canvas.getContext('2d');
 let cell = 20;
 
 function reset() {
-  state = newGame({ mode: settings.get('mode'), seed: randomSeed() });
+  const c = host?.spec;
+  state = c ? newGame({ w: c.w, h: c.h, mode: c.mode, seed: c.seed, walls: c.walls }) : newGame({ mode: settings.get('mode'), seed: randomSeed() });
   prev = state.body.slice();
   phase = 'ready';
   acc = 0;
@@ -82,6 +87,7 @@ function reset() {
 
 function tickMs() {
   // A little faster as the snake grows (not in Zen).
+  if (host) return Math.max(host.spec.tick * 0.7, host.spec.tick * 0.99 ** state.score);
   const base = SPEEDS[settings.get('speed')];
   return settings.get('mode') === 'zen' ? base : Math.max(base * 0.6, base * 0.985 ** state.score);
 }
@@ -105,6 +111,17 @@ function tick() {
     sfx.eat(state.score);
     burst(state.body[0]);
     navigator.vibrate?.(8);
+    if (host) {
+      host.progress(state.score / host.spec.target);
+      if (state.score >= host.spec.target) {
+        phase = 'over';
+        sounds.win();
+        showOverlay('Fed!', `${state.score} apples`);
+        host.finish({ won: true });
+        hud();
+        return;
+      }
+    }
   } else if (event === 'cut') sfx.cut();
   else if (event === 'die') gameOver();
   if (state.food < 0) gameOver(true);
@@ -121,6 +138,12 @@ function gameOver(won = false) {
   phase = 'over';
   sfx.die();
   navigator.vibrate?.(60);
+  if (host) {
+    showOverlay('Bitten', `${state.score} of ${host.spec.target} apples`);
+    host.finish({ won: false, p: state.score / host.spec.target });
+    hud();
+    return;
+  }
   const key = `${settings.get('mode')}-${settings.get('speed')}`;
   const best = store.get('best', {});
   const isBest = state.score > (best[key] || 0);
@@ -184,6 +207,17 @@ function draw(f) {
   ctx.fillRect(0, 0, size, size);
   ctx.fillStyle = css('--board-b');
   for (let y = 0; y < h; y++) for (let x = (y % 2); x < w; x += 2) ctx.fillRect(x * cell, y * cell, cell, cell);
+  // Rocks (Long Game pits only).
+  if (state.walls?.length) {
+    ctx.fillStyle = css('--rock') || '#6b6257';
+    for (const c of state.walls) {
+      const x = (c % w) * cell;
+      const y = Math.floor(c / w) * cell;
+      ctx.beginPath();
+      ctx.roundRect?.(x + cell * 0.08, y + cell * 0.08, cell * 0.84, cell * 0.84, cell * 0.22) ?? ctx.rect(x + cell * 0.08, y + cell * 0.08, cell * 0.84, cell * 0.84);
+      ctx.fill();
+    }
+  }
   // Food, gently pulsing.
   if (state.food >= 0) {
     const [fx, fy] = center(state.food);
@@ -251,6 +285,12 @@ function draw(f) {
 // ---------- Screen ----------
 
 function hud() {
+  if (host) {
+    $('score').textContent = state.score;
+    $('best').textContent = host.spec.target;
+    $('subtitle').textContent = `Snake Pit · eat ${host.spec.target}`;
+    return;
+  }
   const key = `${settings.get('mode')}-${settings.get('speed')}`;
   $('score').textContent = state.score;
   $('best').textContent = Math.max(state.score, store.get('best', {})[key] || 0);
@@ -279,8 +319,9 @@ document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (KEYS[e.key]) steer(KEYS[e.key]);
   else if (e.key === ' ' || e.key === 'Enter') {
-    if (phase === 'over') reset();
-    else if (phase === 'playing') pause();
+    if (phase === 'over') {
+      if (!host) reset();
+    } else if (phase === 'playing') pause();
     else steer(state.dir);
   } else if (e.key === 'p' || e.key === 'Escape') pause();
   else return;
@@ -302,7 +343,7 @@ $('stage').addEventListener('pointermove', (e) => {
   touch = { x: e.clientX, y: e.clientY, used: false };
 });
 $('stage').addEventListener('pointerup', () => {
-  if (touch && phase === 'over') reset();
+  if (touch && phase === 'over' && !host) reset();
   touch = null;
 });
 for (const b of document.querySelectorAll('#pad button')) b.addEventListener('pointerdown', (e) => {
@@ -338,6 +379,12 @@ function openMenu() {
   });
 }
 
+if (host) {
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  $('best').previousElementSibling.textContent = 'Goal';
+  host.ready();
+}
 $('menu-btn').addEventListener('click', openMenu);
 $('mode-btn').addEventListener('click', openMenu);
 $('menu-btn').prepend(icon('settings', { size: 22 }));

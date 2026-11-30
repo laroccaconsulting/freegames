@@ -1,0 +1,261 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import * as R from '../games/longgame/js/run.js';
+import { CARTRIDGES, KINDS, KIND_IDS } from '../games/longgame/js/catalog.js';
+import { RELICS, RELIC } from '../games/longgame/js/relics.js';
+import { BOSS, EVENTS, ENEMIES, ELITES, TRAITS } from '../games/longgame/js/world.js';
+import { encodeSpec, decodeSpec, timeStars } from '../template/core/challenge.js';
+import { pitWalls } from '../games/snake/js/challenge.js';
+import { startCells } from '../games/snake/js/snake.js';
+import { pictureFrom } from '../games/nonograms/js/challenge.js';
+import { fromPicture, solve } from '../games/nonograms/js/nonogram.js';
+
+const win = (spec, f = 0.3) => ({ won: true, p: 1, hints: 0, timeMs: spec.limit * 1000 * f, guesses: 4, par: 5 });
+const lose = (p = 0.5) => ({ won: false, p, hints: 0, timeMs: 0 });
+
+test('spec links round-trip, unicode included', () => {
+  const spec = { game: 'mines', w: 9, note: 'café ★', walls: [1, 2, 3] };
+  assert.deepEqual(decodeSpec(encodeSpec(spec)), spec);
+  assert.match(encodeSpec(spec), /^[A-Za-z0-9_-]+$/);
+});
+
+test('time stars: fast is three, slow is one, hints cost a star', () => {
+  assert.equal(timeStars(40_000, 100), 3);
+  assert.equal(timeStars(70_000, 100), 2);
+  assert.equal(timeStars(99_000, 100), 1);
+  assert.equal(timeStars(40_000, 100, 1), 2);
+  assert.equal(timeStars(40_000, 100, 1, 1), 3);
+  assert.equal(timeStars(40_000, 100, 5), 1);
+});
+
+test('every cartridge: each rank makes the same spec from a seed, grades wins and losses', () => {
+  for (const c of CARTRIDGES) {
+    assert.ok(existsSync(new URL(`../games/${c.slug}/js/challenge.js`, import.meta.url)), c.slug);
+    for (const [kind, def] of Object.entries(c.kinds)) {
+      assert.ok(def.name && def.attrs?.length && def.blurb, `${c.slug}.${kind} described`);
+      let last = null;
+      for (let rank = 1; rank <= 10; rank++) {
+        const a = def.make(rank, 77);
+        assert.deepEqual(def.make(rank, 77), a, 'deterministic');
+        assert.equal(a.game, c.slug);
+        assert.ok(a.limit > 10, 'has a time limit');
+        assert.ok(def.describe(a).length < 60, 'short enough for a phone');
+        const w = def.grade(a, win(a));
+        assert.ok(w.won && w.stars >= 1 && w.stars <= 3 && w.p === 1);
+        const l = def.grade(a, lose(0.5));
+        assert.ok(!l.won && l.stars === 0 && l.p <= 0.95);
+        if (def.assist) assert.notDeepEqual(def.assist.apply(a), a, 'assist changes the spec');
+        last = a;
+      }
+      assert.ok(last);
+    }
+  }
+});
+
+test('snake pits keep the start clear and every open square reachable', () => {
+  const walls = pitWalls(12, 12, [...Array(144).keys()].filter((i) => i % 7 === 0));
+  for (const c of startCells(12, 12)) assert.ok(!walls.includes(c));
+  // A walled-off corner becomes rock too.
+  const corner = pitWalls(10, 10, [1, 10, 11]);
+  assert.ok(corner.includes(0));
+});
+
+test('a cleared minefield becomes a line-solvable picture', () => {
+  const w = 12;
+  const open = Array.from({ length: w * w }, (_, i) => (Math.hypot((i % w) - 5.5, Math.floor(i / w) - 5.5) < 4.5 ? 1 : 0));
+  const rows = pictureFrom(open, w, w, 10, 3);
+  assert.ok(rows && rows.length === 10);
+  const p = fromPicture(rows);
+  const s = solve(p);
+  assert.ok(s.every((v, i) => (v === 1) === (p.solution[i] === 1)));
+});
+
+test('relics and world data are well formed', () => {
+  assert.equal(new Set(RELICS.map((r) => r.id)).size, RELICS.length, 'unique ids');
+  for (const r of RELICS) assert.ok(r.name && r.desc && ['common', 'rare'].includes(r.rarity), r.id);
+  for (const id of KIND_IDS) if (KINDS[id].def.assist) assert.ok(RELIC[`assist:${id}`], `assist relic for ${id}`);
+  for (const e of [...Object.values(ENEMIES), ...Object.values(ELITES)]) for (const t of e.traits || []) assert.ok(TRAITS[t], t);
+  for (const [id, e] of Object.entries(EVENTS)) {
+    for (const c of e.choices) {
+      if (c.check) assert.ok(KINDS[c.check.kind], `${id} check kind`);
+      for (const eff of [c.effect, c.win, c.lose]) if (eff?.relic && !['random', 'rare'].includes(eff.relic)) assert.ok(RELIC[eff.relic], eff.relic);
+    }
+  }
+  for (const p of BOSS.phases) assert.ok(KINDS[p.kind], p.id);
+});
+
+test('map: same seed, same map; four columns, paths reach the boss', () => {
+  const a = R.makeMap(42);
+  assert.deepEqual(R.makeMap(42), a);
+  assert.equal(a.floors.length, R.FLOORS);
+  for (const floor of a.floors) {
+    assert.ok(floor.length >= 1 && floor.length <= R.COLS);
+    for (const n of floor) {
+      assert.ok(n.next.length >= 1, `${n.id} leads somewhere`);
+      if (n.f === R.FLOORS - 1) assert.deepEqual(n.next, ['boss']);
+      else for (const id of n.next) assert.ok(Math.abs(Number(id.split(':')[1]) - n.c) <= 1);
+    }
+  }
+  assert.ok(a.floors[0].every((n) => n.type === 'fight'));
+  assert.ok(a.floors[R.FLOORS - 1].every((n) => n.type === 'camp'));
+});
+
+test('a new run: starter deck, a boon to pick, then the map', () => {
+  const run = R.newRun({ seed: 5 });
+  assert.equal(run.deck.length, R.STARTER.length);
+  assert.equal(run.screen, 'boon');
+  assert.equal(run.boon.relics.length, 3);
+  assert.ok(!R.takeBoon(run, 'not-a-relic'));
+  assert.ok(R.takeBoon(run, run.boon.relics[1]));
+  assert.equal(run.screen, 'map');
+  assert.equal(R.choices(run).length, run.map.floors[0].length);
+});
+
+test('a fight: hand of three, damage is chips × mult, wins pay, losses hurt', () => {
+  const run = R.newRun({ seed: 9 });
+  R.takeBoon(run, run.boon.relics[0]);
+  run.relics = [];
+  R.enter(run, R.choices(run)[0]);
+  assert.equal(run.screen, 'fight');
+  const f = run.fight;
+  assert.equal(f.hand.length, 3);
+  f.enemy.hp = f.enemy.maxHp = 1000;
+  const pend = R.prepare(run, f.hand[0]);
+  assert.ok(pend.spec.limit > 0);
+  const hp = run.hp;
+  const r = R.resolve(run, lose(0.5));
+  assert.equal(r.damage, Math.round(r.chips * r.mult * r.x));
+  assert.equal(r.chips, 30);
+  assert.ok(r.taken > 0 && run.hp === hp - r.taken);
+  assert.ok(!f.hand.includes(pend.uid), 'a played card rests');
+  // A big win kills a normal enemy.
+  f.enemy.hp = 50;
+  const p2 = R.prepare(run, f.hand[0]);
+  const r2 = R.resolve(run, win(p2.spec, 0.3));
+  assert.ok(r2.killed && r2.grade.stars === 3);
+  assert.equal(run.screen, 'reward');
+  assert.equal(run.reward.cards.length, 3);
+  assert.ok(R.takeCard(run, 0));
+  assert.ok(!R.takeCard(run, 1), 'one card per reward');
+  assert.equal(run.deck.length, R.STARTER.length + 1);
+  assert.ok(R.leave(run));
+  assert.equal(run.screen, 'map');
+});
+
+test('traits and relics change the challenge and the score', () => {
+  const run = R.newRun({ seed: 11 });
+  R.takeBoon(run, run.boon.relics[0]);
+  run.relics = ['hourglass', 'glass-cannon', 'assist:sudoku.fill'];
+  R.enter(run, R.choices(run)[0]);
+  const f = run.fight;
+  f.enemy.traits = ['haste', 'iron'];
+  f.enemy.hp = 5000;
+  const sudoku = run.deck.find((c) => c.kind === 'sudoku.fill');
+  f.hand = [sudoku.uid];
+  const plain = KINDS['sudoku.fill'].def.make(1, 1);
+  const pend = R.prepare(run, sudoku.uid);
+  assert.equal(pend.spec.empties, plain.empties - 4, "Scholar's Quill");
+  assert.equal(pend.spec.limit, Math.round(Math.round(plain.limit * 0.6) * 1.25), 'haste then hourglass');
+  // Iron Will: a one-star win is a loss.
+  const r = R.resolve(run, win(pend.spec, 0.99));
+  assert.ok(!r.grade.won && r.grade.iron);
+  assert.ok(r.lines.some((l) => l.label === 'Glass Cannon'));
+  assert.ok(r.lines.some((l) => l.label === 'Haste'));
+});
+
+test('the boss: phases in order, the minefield becomes the pit and the picture', () => {
+  const run = R.newRun({ seed: 3 });
+  R.takeBoon(run, run.boon.relics[0]);
+  run.relics = [];
+  run.pos = run.map.floors[R.FLOORS - 1][0].id;
+  run.floor = R.FLOORS - 1;
+  assert.ok(R.enter(run, 'boss'));
+  const f = run.fight;
+  assert.equal(f.enemy.tier, 'boss');
+  const chart = R.prepare(run, 0);
+  assert.equal(chart.kind, 'mines.field');
+  assert.equal(chart.spec.w, chart.spec.h, 'square field');
+  assert.ok(chart.spec.fog);
+  const mines = [5, 17, 40, 77, 100];
+  const open = Array.from({ length: chart.spec.w * chart.spec.h }, (_, i) => (mines.includes(i) ? 0 : 1)).join('');
+  R.resolve(run, { ...win(chart.spec), carry: { w: chart.spec.w, h: chart.spec.h, mines, open } });
+  const pit = R.prepare(run, 0);
+  assert.equal(pit.kind, 'snake.pit');
+  assert.equal(pit.spec.w, chart.spec.w);
+  for (const m of mines) if (!startCells(pit.spec.w, pit.spec.h).includes(m)) assert.ok(pit.spec.walls.includes(m), 'mines are rocks');
+  R.resolve(run, win(pit.spec));
+  const map = R.prepare(run, 0);
+  assert.equal(map.kind, 'nonograms.picture');
+  assert.ok(map.spec.rows?.length === 10, 'picture drawn from the cleared field');
+  f.enemy.hp = 1;
+  R.resolve(run, win(map.spec));
+  assert.equal(run.screen, 'won');
+});
+
+test('shops, camps and events', () => {
+  const run = R.newRun({ seed: 21 });
+  R.takeBoon(run, run.boon.relics[0]);
+  run.floor = 4;
+  run.coins = 500;
+  run.screen = 'map';
+  // Shop
+  run.screen = 'shop';
+  R.leave(run);
+  const shopRun = structuredClone(run);
+  shopRun.screen = 'map';
+  shopRun.pos = null;
+  shopRun.map.floors[0][0].type = 'shop';
+  assert.ok(R.enter(shopRun, shopRun.map.floors[0][0].id));
+  assert.equal(shopRun.screen, 'shop');
+  assert.ok(R.buyCard(shopRun, 0));
+  assert.ok(!R.buyCard(shopRun, 0), 'sold');
+  assert.ok(R.buyUpgrade(shopRun, shopRun.deck[0].uid));
+  assert.equal(shopRun.deck[0].level, 2);
+  assert.ok(R.buyRemove(shopRun, shopRun.deck[1].uid));
+  // Camp
+  const camp = structuredClone(run);
+  camp.screen = 'camp';
+  camp.camp = { done: false };
+  camp.hp = 10;
+  assert.ok(R.rest(camp));
+  assert.equal(camp.hp, 10 + R.restAmount(camp));
+  assert.ok(!R.train(camp, camp.deck[0].uid), 'one thing per camp');
+  // An event with a check
+  const ev = structuredClone(run);
+  ev.screen = 'event';
+  ev.event = { id: 'locked-chest', chosen: null, check: null, outcome: null, pick: null, done: false };
+  assert.ok(R.choose(ev, 0));
+  assert.equal(ev.event.check.kind, 'codebreaker.lock');
+  const relics = ev.relics.length;
+  R.resolveCheck(ev, win(ev.event.check.spec));
+  assert.equal(ev.relics.length, relics + 1);
+  assert.ok(ev.event.done);
+});
+
+test('whole runs play through to a win or a loss without getting stuck', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const run = R.newRun({ seed, heat: seed % 6 });
+    R.takeBoon(run, run.boon.relics[0]);
+    let steps = 0;
+    while (!['won', 'over'].includes(run.screen) && steps++ < 500) {
+      if (run.screen === 'map') R.enter(run, R.choices(run)[0]);
+      else if (run.screen === 'fight') {
+        const pend = R.prepare(run, run.fight.hand[0] ?? 0);
+        R.resolve(run, seed % 2 ? win(pend.spec, 0.4) : steps % 3 ? win(pend.spec, 0.7) : lose(0.6));
+      } else if (run.screen === 'event') {
+        let i = 0;
+        while (!R.canChoose(run, i) && i < 3) i++;
+        R.choose(run, i);
+        if (run.event.check) R.resolveCheck(run, lose(0.3));
+        if (run.event.pick) R.pickCard(run, run.deck[0].uid);
+        R.leave(run);
+      } else if (run.screen === 'camp') {
+        R.rest(run);
+        R.leave(run);
+      } else R.leave(run);
+    }
+    assert.ok(['won', 'over'].includes(run.screen), `seed ${seed} ended (${run.screen})`);
+    assert.ok(R.summary(run).floor >= 1);
+  }
+});

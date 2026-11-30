@@ -138,9 +138,9 @@ export function solve(p, start = null) {
 }
 
 // A blobby random picture (smoothed noise), kept only if line solving alone
-// finishes it, so it never needs a guess.
+// finishes it, so it never needs a guess. `size` is a SIZES key or { w, h }.
 export function generate(seed, size = 'medium') {
-  const { w, h } = SIZES[size];
+  const { w, h } = typeof size === 'string' ? SIZES[size] : size;
   const random = mulberry32(seed);
   for (let t = 0; t < 400; t++) {
     let g = Array.from({ length: w * h }, () => (random() < 0.5 ? 1 : 0));

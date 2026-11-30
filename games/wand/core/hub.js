@@ -3,6 +3,8 @@
 // the rest of the visit, reloads included. A game installed on its own, or
 // hosted on its own domain, shows nothing.
 
+import { inChallenge } from './challenge.js';
+
 const KEY = 'freegames:hub';
 const RECENT = 'freegames:recent';
 
@@ -31,6 +33,8 @@ function hubUrl() {
 }
 
 export function addHubLink() {
+  // Inside a Long Game fight the frame has its own way back.
+  if (inChallenge) return;
   markPlayed();
   const href = hubUrl();
   const bar = document.querySelector('.topbar');

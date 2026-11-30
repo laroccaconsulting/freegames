@@ -12,6 +12,10 @@ import { MODES, score, allCodes, consistent, nextGuess, solverGuesses, secretFro
 import { mulberry32 } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 
 const LAUNCH_DAY = '2026-09-25';
 const store = makeStore('codebreaker');
@@ -76,7 +80,7 @@ const sfx = {
 // spec: { mode: 'classic' | 'hard', daily: date } or { mode, n }
 const specId = (s) => `${s.mode}:${s.daily ? `d${s.daily}` : `n${s.n}`}`;
 const seedOf = (s) => (s.daily ? dailySeed(`codebreaker-${s.mode}`, s.daily) : hashSeed(`codebreaker-${s.mode}:${s.n}`));
-const titleOf = (s) => (s.daily ? `Daily #${dailyNumber(s.daily, LAUNCH_DAY)}` : `Code #${s.n}`);
+const titleOf = (s) => (s.mode === 'lg' ? 'Code Lock' : s.daily ? `Daily #${dailyNumber(s.daily, LAUNCH_DAY)}` : `Code #${s.n}`);
 const today = () => dateKey();
 
 let spec = null;
@@ -163,9 +167,11 @@ function submit() {
   save();
   render();
   if (game.done) finish();
+  else host?.progress((0.8 * Math.max(...game.guesses.map((g) => g.result.exact))) / mode.pegs);
 }
 
 async function hint() {
+  if (host?.silence) return;
   if (game.done) return;
   const mode = MODES[spec.mode];
   const all = allCodes(mode);
@@ -202,7 +208,7 @@ function render() {
   cur.replaceChildren(...Array.from({ length: mode.pegs }, (_, i) => el('button', { class: 'slot', onclick: () => removeAt(i), 'aria-label': game.current[i] != null ? `Remove ${COLOR_NAMES[game.current[i]]}` : 'Empty' }, peg(game.current[i] ?? null))));
   $('check').disabled = game.done || game.current.length < mode.pegs;
   $('title').textContent = titleOf(spec);
-  $('subtitle').textContent = `${spec.mode === 'hard' ? 'Hard · 5 × 8' : 'Classic · 4 × 6'}${spec.daily ? streakText() : ''}`;
+  $('subtitle').textContent = `${spec.mode === 'lg' ? `${mode.pegs} pegs · ${mode.colors} colours · ${mode.rows} guesses` : spec.mode === 'hard' ? 'Hard · 5 × 8' : 'Classic · 4 × 6'}${spec.daily ? streakText() : ''}`;
   $('moves').textContent = game.guesses.length;
   $('par').textContent = game.par;
   $('hint-btn').disabled = game.done;
@@ -223,6 +229,16 @@ function resultRating() {
 
 function finish() {
   const n = game.guesses.length;
+  if (host) {
+    if (game.won) {
+      sfx.win();
+      ach.unlock('first');
+      ach.add('cracked-50');
+      if (n <= game.par && !game.hints) ach.unlock('par');
+    } else sfx.lose();
+    host.finish({ won: game.won, guesses: n, par: game.par, hints: game.hints });
+    return;
+  }
   if (spec.daily) {
     const log = store.get(`daily-${spec.mode}`, {});
     if (!log[spec.daily]) store.set(`daily-${spec.mode}`, { ...log, [spec.daily]: { n, par: game.par, won: game.won, hints: game.hints } });
@@ -399,10 +415,25 @@ function fromLink() {
   return null;
 }
 
-const link = fromLink();
-if (link) load(link.spec, { challenge: link.challenge });
+// A fight: a lock of the spec's size, par from the same solver.
+function openChallenge(c) {
+  MODES.lg = { pegs: c.pegs, colors: c.colors, rows: c.rows };
+  spec = { mode: 'lg' };
+  const secret = secretFrom(MODES.lg, c.seed);
+  game = { secret, par: solverGuesses(MODES.lg, secret, c.seed), guesses: [], current: [], hints: 0, done: false, won: false, challenge: null };
+  build();
+  render();
+  host.ready();
+}
+
+const link = host ? null : fromLink();
+if (host) {
+  host.hide('new-btn', 'menu-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+} else if (link) load(link.spec, { challenge: link.challenge });
 else load(store.get('last') || { mode: 'classic', daily: today() });
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

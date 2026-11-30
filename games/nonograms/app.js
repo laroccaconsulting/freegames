@@ -11,6 +11,11 @@ import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
 import * as N from './js/nonogram.js';
 import { PICTURES } from './js/pictures.js';
+import { challengeHost } from './core/challenge.js';
+import { mulberry32, shuffle } from './core/rng.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 
 const LAUNCH_DAY = '2026-09-25';
 const LABELS = { small: '5×5', medium: '10×10', large: '15×15' };
@@ -245,6 +250,12 @@ function after() {
   save();
   paint();
   if (N.isSolved(puzzle, play.cells)) finish();
+  else if (host) {
+    const total = puzzle.solution.filter(Boolean).length;
+    const right = play.cells.filter((v, i) => v === 1 && puzzle.solution[i]).length;
+    const wrong = play.cells.filter((v, i) => v === 1 && !puzzle.solution[i]).length;
+    host.progress((right - wrong) / total);
+  }
 }
 
 function paintCell(i) {
@@ -303,6 +314,7 @@ function check() {
 // A hint finds a square the clues decide from what's correctly marked, and
 // fills or crosses it, lighting up the line that tells you.
 function hint() {
+  if (host?.silence) return;
   if (play.done) return;
   const known = play.cells.map((v, i) => (v === 1 && puzzle.solution[i] ? 1 : v === -1 && !puzzle.solution[i] ? -1 : 0));
   const wrong = play.cells.findIndex((v, i) => v !== 0 && known[i] === 0);
@@ -351,6 +363,12 @@ function finish() {
   save();
   paint();
   sfx.win();
+  if (host) {
+    ach.unlock('first');
+    ach.add('solved-50');
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
   if (spec.daily) {
     const log = store.get('daily', {});
     if (!log[spec.daily]) store.set('daily', { ...log, [spec.daily]: { time: Math.round(play.time), hints: play.hints } });
@@ -573,8 +591,25 @@ function fromLink() {
   if (k >= 0 && k < PICTURES.length) return { pic: k };
   return null;
 }
-open(fromLink() || store.get('last') || { size: 'medium', daily: today() });
-if (!store.get('welcomed')) {
+// A fight: the spec's size (or the picture a boss drew), nothing saved.
+function openChallenge(c) {
+  LABELS.lg = `${c.w}×${c.h}`;
+  spec = { size: 'lg', challenge: true };
+  puzzle = c.rows ? N.fromPicture(c.rows) : N.generate(c.seed, { w: c.w, h: c.h });
+  play = { cells: new Array(puzzle.w * puzzle.h).fill(0), history: [], hints: 0, checks: 0, time: 0, done: false };
+  if (c.reveal) for (const i of shuffle(puzzle.solution.flatMap((v, i) => (v ? [i] : [])), mulberry32(c.seed + 1)).slice(0, c.reveal)) play.cells[i] = 1;
+  build();
+  $('title').textContent = 'Hidden Picture';
+  startClock();
+}
+
+if (host) {
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+  host.ready();
+} else open(fromLink() || store.get('last') || { size: 'medium', daily: today() });
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

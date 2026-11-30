@@ -11,6 +11,11 @@ import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
 import { SIZES, neighbours, counts, reveal, deduce, generate } from './js/mines.js';
+import { challengeHost } from './core/challenge.js';
+import { mulberry32, shuffle } from './core/rng.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 
 const LAUNCH_DAY = '2026-09-25';
 const store = makeStore('mines');
@@ -65,9 +70,9 @@ let explain = null; // { from, cells }
 const cellName = (i) => `row ${Math.floor(i / game.w) + 1}, column ${(i % game.w) + 1}`;
 const save = () => game && store.set('game', game);
 
-function newGame(size, { daily = null } = {}) {
+function newGame(size, { daily = null, seed = null } = {}) {
   const { w, h } = SIZES[size];
-  game = { size, w, h, daily, seed: daily ? dailySeed(`mines-${size}`, daily) : randomSeed(), board: null, open: new Array(w * h).fill(false), flags: [], lost: -1, done: false, time: 0, hints: 0, undos: 0, history: [] };
+  game = { size, w, h, daily, seed: seed ?? (daily ? dailySeed(`mines-${size}`, daily) : randomSeed()), board: null, open: new Array(w * h).fill(false), flags: [], lost: -1, done: false, time: 0, hints: 0, undos: 0, history: [] };
   num = null;
   explain = null;
   store.set('size', size);
@@ -83,7 +88,17 @@ function firstClick(i) {
   game.board = { mines: b.mines, start: i };
   num = counts(game.w, game.h, b.mines);
   game.open = reveal(game.w, game.h, num, game.open, i);
+  // A Long Game relic can open a few extra safe squares to start with.
+  if (host?.spec.reveal) {
+    const mines = new Set(b.mines);
+    const safe = shuffle([...Array(game.w * game.h).keys()].filter((j) => !mines.has(j) && !game.open[j]), mulberry32(game.seed + 1));
+    for (const j of safe.slice(0, host.spec.reveal)) game.open = reveal(game.w, game.h, num, game.open, j);
+  }
 }
+
+// What a fight carries to the next phase of a boss: the field and how much was cleared.
+const carry = () => ({ w: game.w, h: game.h, mines: game.board?.mines || [], open: game.open.map((v) => (v ? 1 : 0)).join('') });
+const safeOpened = () => game.open.filter(Boolean).length / (game.w * game.h - SIZES[game.size].mines);
 
 function restore(saved) {
   game = saved;
@@ -145,6 +160,12 @@ function open(cells) {
   }
   const before = game.open.filter(Boolean).length;
   game.open = opened;
+  if (game.lost >= 0 && host) {
+    sfx.boom();
+    render();
+    host.finish({ won: false, p: safeOpened(), hints: game.hints, carry: carry() });
+    return;
+  }
   if (game.lost >= 0) {
     countGame(false);
     sfx.boom();
@@ -165,9 +186,15 @@ function after() {
     game.flags = game.board.mines.slice();
     save();
     render();
-    win();
+    if (host) {
+      sfx.win();
+      ach.unlock('first');
+      ach.add('cleared-25');
+      host.finish({ won: true, hints: game.hints, carry: carry() });
+    } else win();
     return;
   }
+  host?.progress(safeOpened());
   save();
   render();
 }
@@ -219,6 +246,7 @@ const WHY = {
 };
 
 function hint() {
+  if (host?.silence) return;
   if (!game || game.done || game.lost >= 0) return;
   if (!game.board) {
     toast('Tap any square to start. The first square is always safe.');
@@ -471,7 +499,15 @@ registerServiceWorker({
 });
 
 const h = parseHash(location.hash);
-if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
+if (host) {
+  const { w, h: rows, mines, seed, fog } = host.spec;
+  SIZES.lg = { w, h: rows, mines, label: 'Minefield' };
+  if (fog) document.documentElement.dataset.fog = '';
+  host.hide('new-btn', 'menu-btn');
+  host.lock('mode-btn');
+  newGame('lg', { seed });
+  host.ready();
+} else if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
   history.replaceState(null, '', location.pathname + location.search);
   newGame('intermediate', { daily: h.d > dateKey() ? dateKey() : h.d });
 } else {
@@ -479,7 +515,7 @@ if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
   if (saved && SIZES[saved.size] && Array.isArray(saved.open) && !saved.done) restore(saved);
   else newGame(store.get('size', 'beginner'));
 }
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

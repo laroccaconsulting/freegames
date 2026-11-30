@@ -1,0 +1,975 @@
+/* The Long Game. Colours as variables, so each theme only swaps values:
+   light (an atlas on parchment), dark (ink at night) and hallows. */
+:root {
+  --ink: #2c3e50;
+  --gold: #b7841f;
+  --blood: #b83a32;
+  --logic: #2f6fb0;
+  --reflex: #c2571a;
+  --strategy: #7a4bb0;
+  --lore: #1f7a6d;
+  --craft: #8a6a1f;
+  --fortune: #b0306a;
+  --paper: #fbf6ea;
+  --paper-2: #f1e8d3;
+  --edge: rgba(80, 60, 20, 0.22);
+  --fog: #e9e2d2;
+  --map-line: rgba(70, 55, 30, 0.28);
+  --node: #fffaf0;
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='hallows']) {
+    --ink: #c9d6e6;
+    --gold: #e2b04f;
+    --blood: #ff6b5e;
+    --logic: #6fa8e8;
+    --reflex: #f0884a;
+    --strategy: #b48cf0;
+    --lore: #4fc3b0;
+    --craft: #d6b35a;
+    --fortune: #f06aa4;
+    --paper: #1f2226;
+    --paper-2: #272b30;
+    --edge: rgba(255, 255, 255, 0.12);
+    --fog: #15171a;
+    --map-line: rgba(255, 255, 255, 0.2);
+    --node: #2a2e34;
+  }
+}
+:root[data-theme='dark'] {
+  --ink: #c9d6e6;
+  --gold: #e2b04f;
+  --blood: #ff6b5e;
+  --logic: #6fa8e8;
+  --reflex: #f0884a;
+  --strategy: #b48cf0;
+  --lore: #4fc3b0;
+  --craft: #d6b35a;
+  --fortune: #f06aa4;
+  --paper: #1f2226;
+  --paper-2: #272b30;
+  --edge: rgba(255, 255, 255, 0.12);
+  --fog: #15171a;
+  --map-line: rgba(255, 255, 255, 0.2);
+  --node: #2a2e34;
+}
+:root[data-theme='hallows'] {
+  --ink: #f4e8cc;
+  --gold: #e8b04a;
+  --blood: #ff7a5c;
+  --logic: #8fb4ff;
+  --reflex: #ff9a4a;
+  --strategy: #c79bff;
+  --lore: #6fe0c8;
+  --craft: #e8c46a;
+  --fortune: #ff7ab8;
+  --paper: #1f1633;
+  --paper-2: #2c2144;
+  --edge: rgba(232, 176, 74, 0.25);
+  --fog: #120c22;
+  --map-line: rgba(232, 176, 74, 0.3);
+  --node: #2c2144;
+  --display: var(--font-display);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  overflow: hidden;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+body.framed .app {
+  visibility: hidden;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.title-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.title-main {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.title-sub {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+/* Phones: the vitals need the room more than the subtitle does. */
+@media (max-width: 480px) {
+  body[data-run] .title-sub {
+    display: none;
+  }
+}
+.vitals {
+  display: flex;
+  gap: 6px;
+}
+.vitals[hidden] {
+  display: none;
+}
+.vital {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.vital svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vital.hp svg {
+  fill: var(--blood);
+  stroke: var(--blood);
+}
+.vital.hp.low {
+  animation: pulse 1s ease-in-out infinite alternate;
+  border-color: var(--blood);
+}
+.vital.coins svg {
+  stroke: var(--gold);
+}
+.deck-btn {
+  cursor: pointer;
+}
+@keyframes pulse {
+  to {
+    background: color-mix(in srgb, var(--blood) 22%, var(--surface));
+  }
+}
+
+.relic-bar {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.relic-bar[hidden] {
+  display: none;
+}
+.relic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0;
+  cursor: pointer;
+}
+.relic.rare {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 25%, transparent);
+}
+.relic.big {
+  width: 44px;
+  height: 44px;
+}
+.relic .art {
+  width: 62%;
+  height: 62%;
+}
+.relic .game-icon {
+  width: 72%;
+  height: 72%;
+  border-radius: 22%;
+}
+.art {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Stage and panels ---------- */
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px 20px;
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel h2 {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  margin: 0;
+}
+.panel p {
+  margin: 0;
+  line-height: 1.45;
+}
+.small {
+  font-size: 0.82rem;
+}
+.center {
+  text-align: center;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.row > .btn {
+  flex: 1;
+}
+.btn.big {
+  width: 100%;
+  padding: 14px;
+  font-size: 1rem;
+}
+.row > .btn.big {
+  width: auto;
+}
+.btn.small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+.good {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bad {
+  color: var(--blood);
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+.choice:not(:disabled):hover {
+  border-color: var(--accent);
+}
+.choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.choice small {
+  color: var(--text-muted);
+}
+.dim {
+  opacity: 0.45;
+}
+
+/* ---------- Title ---------- */
+.title-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-top: 4px;
+}
+.hero {
+  text-align: center;
+}
+.hero-art svg {
+  width: 100%;
+  max-height: 190px;
+}
+.hero-art .moon {
+  fill: color-mix(in srgb, var(--gold) 55%, var(--paper));
+}
+.hero-art .hill {
+  fill: color-mix(in srgb, var(--ink) 14%, var(--bg));
+}
+.hero-art .tower {
+  fill: var(--ink);
+}
+.hero-art .road {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.hero-art .lamp {
+  fill: var(--gold);
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+.hero-title {
+  font-family: var(--display);
+  font-size: 2rem;
+  margin: 2px 0 0;
+  letter-spacing: 0.01em;
+}
+.hero-sub {
+  color: var(--text-muted);
+  margin: 4px 0 6px;
+}
+.title-links {
+  display: flex;
+  gap: 8px;
+}
+.title-links .btn {
+  flex: 1;
+}
+.heat .segmented {
+  width: 100%;
+}
+.heat-note {
+  margin: 4px 0 0;
+}
+.dialog.story p {
+  font-family: var(--display);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+/* ---------- Map ---------- */
+.map-screen {
+  max-width: 420px;
+  margin: 0 auto;
+}
+.map-wrap {
+  position: relative;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--gold) 8%, transparent), transparent 60%),
+    var(--paper);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.map-svg {
+  position: relative;
+  width: 100%;
+}
+.map-svg > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.edge {
+  stroke: var(--map-line);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+.edge.walked {
+  stroke: var(--gold);
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+.node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--map-line);
+  background: var(--node);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: default;
+}
+.node .art {
+  width: 22px;
+  height: 22px;
+}
+.node.elite {
+  color: var(--blood);
+}
+.node.shop,
+.node.treasure {
+  color: var(--gold);
+}
+.node.camp {
+  color: var(--reflex);
+}
+.node.boss {
+  width: 60px;
+  height: 60px;
+  color: var(--blood);
+  border-width: 3px;
+}
+.node.boss .art {
+  width: 32px;
+  height: 32px;
+}
+.node.closed {
+  opacity: 0.55;
+}
+.node.done {
+  opacity: 0.4;
+  background: var(--paper-2);
+}
+.node.here {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.node.open {
+  cursor: pointer;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent-soft);
+  animation: beckon 1.4s ease-out infinite;
+}
+@keyframes beckon {
+  70% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: center;
+  padding: 10px 4px 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.legend .art {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Fights ---------- */
+.enemy {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.enemy.elite {
+  border-color: color-mix(in srgb, var(--blood) 50%, var(--edge));
+}
+.enemy.boss {
+  border: 2px solid var(--blood);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--blood) 9%, var(--paper)), var(--paper));
+}
+.enemy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.enemy-head h2 {
+  font-family: var(--display);
+  margin: 0;
+  font-size: 1.3rem;
+}
+.tier {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+}
+.intent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--blood);
+  font-size: 1.1rem;
+}
+.intent .art {
+  width: 20px;
+  height: 20px;
+}
+.enemy-line {
+  margin: 0;
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.88rem;
+}
+.bar {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  overflow: hidden;
+  border: 1px solid var(--edge);
+}
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--blood);
+  transition: width 0.6s ease;
+}
+.bar span {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--text);
+  mix-blend-mode: normal;
+  text-shadow: 0 0 3px var(--paper);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.tag.trait {
+  border-color: var(--blood);
+  color: var(--blood);
+  cursor: pointer;
+}
+.tag.weak {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.tag.resist {
+  color: var(--text-muted);
+}
+
+.hand,
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hand.one {
+  grid-template-columns: minmax(0, 200px);
+  justify-content: center;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  min-width: 0;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+button.card {
+  cursor: pointer;
+}
+button.card:hover {
+  transform: translateY(-2px);
+}
+.card.lvl2 {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
+}
+.card.lvl3 {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 12%, var(--surface)), var(--surface));
+}
+.card.chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  transform: translateY(-3px);
+}
+.card.good .card-note {
+  color: var(--accent);
+}
+.card.bad .card-note {
+  color: var(--text-muted);
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.game-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.level {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--gold);
+  font-size: 1rem;
+}
+.card-name {
+  font-size: 0.88rem;
+  line-height: 1.15;
+}
+.card-game {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+.attrs {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.attr {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #fff;
+  background: var(--logic);
+}
+.attr.reflex {
+  background: var(--reflex);
+}
+.attr.strategy {
+  background: var(--strategy);
+}
+.attr.lore {
+  background: var(--lore);
+}
+.attr.craft {
+  background: var(--craft);
+}
+.attr.fortune {
+  background: var(--fortune);
+}
+.card-spec,
+.card-time,
+.card-note {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+.card-time {
+  color: var(--text);
+  font-weight: 600;
+}
+.card-note {
+  font-weight: 700;
+}
+.blurb {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* The round's result: chips, then mult, then the hit. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+  animation: line-in 0.3s ease-out both;
+}
+.line.chips {
+  background: color-mix(in srgb, var(--logic) 12%, transparent);
+}
+.line.chips b {
+  color: var(--logic);
+}
+.line.mult,
+.line.x {
+  background: color-mix(in srgb, var(--blood) 10%, transparent);
+}
+.line.mult b,
+.line.x b {
+  color: var(--blood);
+}
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 2px solid var(--edge);
+  padding: 8px 4px 0;
+  animation: line-in 0.4s ease-out both;
+}
+.eq {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dmg {
+  font-family: var(--display);
+  font-size: 2.2rem;
+  color: var(--blood);
+}
+.after p {
+  margin: 2px 0;
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+/* ---------- Rewards, shop, camp ---------- */
+.coins-line {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+.relic-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.relic-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.relic-row b {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.relic-row p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.rarity {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.rarity.rare {
+  color: var(--gold);
+}
+.ware {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.service {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.camp-art svg {
+  display: block;
+  width: 120px;
+  margin: 0 auto;
+}
+.camp-art .flame {
+  fill: var(--reflex);
+  transform-origin: 60px 60px;
+  animation: flicker 1.6s ease-in-out infinite alternate;
+}
+.camp-art .logs {
+  stroke: var(--craft);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+@keyframes flicker {
+  to {
+    transform: scale(0.94, 1.05);
+  }
+}
+.got {
+  font-weight: 600;
+}
+.end.won .panel:first-child {
+  border-color: var(--gold);
+}
+.end .stat-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* ---------- The challenge frame ---------- */
+.frame {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+.strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.strip-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.strip-title b {
+  font-family: var(--display);
+}
+.strip-title small {
+  opacity: 0.75;
+  font-size: 0.75rem;
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.3rem;
+}
+.strip .btn {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.timebar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: color-mix(in srgb, var(--paper) 20%, transparent);
+}
+.timebar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--gold);
+}
+.frame.hurry .timebar i {
+  background: var(--blood);
+}
+.frame.hurry .clock {
+  color: #ffb3a8;
+  animation: pulse-text 0.5s ease-in-out infinite alternate;
+}
+@keyframes pulse-text {
+  to {
+    opacity: 0.6;
+  }
+}
+.frame-body {
+  position: relative;
+  flex: 1;
+}
+.frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bg);
+}
+.frame-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.frame.live .frame-loading {
+  display: none;
+}
+.frame.timeout .frame-body::after {
+  content: 'Time!';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 3rem;
+  color: var(--blood);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node.open,
+  .vital.hp.low,
+  .camp-art .flame {
+    animation: none;
+  }
+}

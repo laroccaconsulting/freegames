@@ -16,6 +16,7 @@ Start here, then read:
 - The utilities idea (QR, PDF tools, tuner, white noise…) belongs in a separate `freeutilities` repo. See the end of PLAN.md.
 - Add every new game to `site/index.html` with its icon in `site/` (`tests/hub.test.js` checks) and to the README games table (`tests/docs.test.js` checks); the hub saves each game for offline.
 - Every game must meet "Every game has" in PLAN.md: themes (incl. seasonal looks), achievements (`achievements.js` + `makeAchievements`), hub card, offline. `tests/achievements.test.js` enforces it; new games from the template start compliant.
+- The Long Game (`games/longgame/`) plays other games through their `js/challenge.js` cartridges (docs/longgame.md). Changing a game's start-up, saving or win/lose code? Keep its challenge mode (`challengeHost()`) working. Card, relic, enemy and event ids there are save keys too.
 - Achievement ids and fixed content indexes (e.g. Nonograms pictures) are save keys: append only, never rename or reorder.
 
 ## Working style the owner expects

@@ -1,5 +1,6 @@
 // Dialogs, toasts, and theme handling shared by every game.
 import { icon } from './icons.js';
+import { inChallenge } from './challenge.js';
 import { setHallows, isHallowsSeason, readLook } from './hallows.js';
 
 // Games fill exactly the visible window (see --app-height in base.css). The
@@ -181,7 +182,7 @@ export function applyTheme(theme) {
 // already chosen a look for every game on the games list.
 export function offerHallows(store, current, apply) {
   const year = new Date().getFullYear();
-  if (!isHallowsSeason() || current === 'hallows' || readLook() || store.get('hallowsOffered') === year) return;
+  if (inChallenge || !isHallowsSeason() || current === 'hallows' || readLook() || store.get('hallowsOffered') === year) return;
   store.set('hallowsOffered', year);
   setTimeout(() => toast('The autumn Hallows theme is here', { duration: 4000, action: { label: 'Try it', onClick: apply } }), 1200);
 }

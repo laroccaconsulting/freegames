@@ -1,0 +1,40 @@
+// Every game The Long Game can fight with. Each game folder ships a pure
+// cartridge (`js/challenge.js`): kinds of challenge, how to make one at a
+// rank, how to grade it. The games sit next to this one in the arcade, so
+// the paths reach into sibling folders (see docs/longgame.md).
+//
+// To add a game: write its cartridge and challenge mode, then add it here.
+// Card ids ('mines.field') are save keys: never rename one.
+
+import { cartridge as mines } from '../../mines/js/challenge.js';
+import { cartridge as nonograms } from '../../nonograms/js/challenge.js';
+import { cartridge as sudoku } from '../../sudoku/js/challenge.js';
+import { cartridge as codebreaker } from '../../codebreaker/js/challenge.js';
+import { cartridge as snake } from '../../snake/js/challenge.js';
+
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake];
+
+// Attributes: what kind of skill a card asks for. Enemies resist or fear them.
+export const ATTRS = {
+  logic: { name: 'Logic', short: 'LOG' },
+  reflex: { name: 'Reflex', short: 'REF' },
+  strategy: { name: 'Strategy', short: 'STR' },
+  lore: { name: 'Lore', short: 'LOR' },
+  craft: { name: 'Craft', short: 'CRF' },
+  fortune: { name: 'Fortune', short: 'FOR' },
+};
+
+// One entry per challenge kind: { id, game, gameName, kind, name, attrs, blurb, def }.
+export const KINDS = {};
+for (const c of CARTRIDGES) {
+  for (const [kind, def] of Object.entries(c.kinds)) {
+    const id = `${c.slug}.${kind}`;
+    KINDS[id] = { id, game: c.slug, gameName: c.name, kind, name: def.name, attrs: def.attrs, blurb: def.blurb, def };
+  }
+}
+export const KIND_IDS = Object.keys(KINDS);
+
+// Card levels: each one multiplies harder and plays one rank higher.
+export const LEVELS = [null, { mult: 1, rank: 0, roman: 'I' }, { mult: 1.5, rank: 1, roman: 'II' }, { mult: 2.2, rank: 2, roman: 'III' }];
+export const MAX_LEVEL = 3;
+export const cardName = (card) => `${KINDS[card.kind].name} ${LEVELS[card.level].roman}`;
