@@ -13,6 +13,7 @@ import { hashSeed } from '../core/golf.js';
 import { KINDS, KIND_IDS, LEVELS, MAX_LEVEL } from './catalog.js';
 import { RELICS, RELIC, has } from './relics.js';
 import { WORLDS, EVENTS, SHARED_EVENTS } from './worlds.js';
+import { DECK } from './meta.js';
 
 export const VERSION = 1;
 export const FLOORS = 12; // a short run's floors (0..11), then the boss
@@ -100,7 +101,10 @@ export function choices(run) {
 
 // ---------- A new run ----------
 
-export function newRun({ seed, heat = 0, daily = null, length = 'short' }) {
+// deck: a starting deck id (meta.js); locked: relic ids not yet unlocked,
+// which never turn up in this run.
+export function newRun({ seed, heat = 0, daily = null, length = 'short', deck = 'wanderer', locked = [] }) {
+  const start = DECK[deck] || DECK.wanderer;
   const maxHp = heat >= 2 ? 42 : START_HP;
   const run = {
     v: VERSION,
@@ -109,10 +113,12 @@ export function newRun({ seed, heat = 0, daily = null, length = 'short' }) {
     daily,
     hp: maxHp,
     maxHp,
-    coins: 30,
-    deck: STARTER.map((kind, i) => ({ uid: i + 1, kind, level: 1 })),
-    nextUid: STARTER.length + 1,
-    relics: [],
+    coins: start.coins ?? 30,
+    start: start.id,
+    deck: start.cards.map((kind, i) => ({ uid: i + 1, kind, level: 1 })),
+    nextUid: start.cards.length + 1,
+    relics: start.relic ? [start.relic] : [],
+    locked: locked.filter((id) => RELIC[id]),
     length: LENGTHS[length] ? length : 'short',
     act: 1,
     map: makeMap(seed, length === 'journey' ? ACT_FLOORS : FLOORS, 1),
@@ -126,7 +132,7 @@ export function newRun({ seed, heat = 0, daily = null, length = 'short' }) {
   };
   // A first relic to start the build: one of three.
   const random = rng(run, 'boon');
-  run.boon = { relics: shuffle(RELICS.filter((r) => r.rarity === 'common').map((r) => r.id), random).slice(0, 3) };
+  run.boon = { relics: shuffle(RELICS.filter((r) => r.rarity === 'common' && !run.relics.includes(r.id) && !run.locked.includes(r.id)).map((r) => r.id), random).slice(0, 3) };
   return run;
 }
 
@@ -345,6 +351,7 @@ export function resolve(run, outcome) {
     run.stats.stars += grade.stars;
     if (!run.stats.games) run.stats.games = [];
     if (!run.stats.games.includes(info.game)) run.stats.games.push(info.game);
+    if (info.attrs.includes('fortune')) run.stats.fortune = (run.stats.fortune || 0) + 1;
   }
   const result = { kind: pend.kind, grade, lines: b.lines, chips: b.chips, mult: b.mult, x: b.x, damage, killed, taken: 0, healed: 0, coins: 0, dead: false };
 
@@ -435,7 +442,7 @@ function cardOffers(run, random, better = false) {
 }
 
 function randomRelics(run, random, n, rarity = null) {
-  const pool = RELICS.filter((r) => !run.relics.includes(r.id) && (!rarity || r.rarity === rarity)).map((r) => r.id);
+  const pool = RELICS.filter((r) => !run.relics.includes(r.id) && !run.locked?.includes(r.id) && (!rarity || r.rarity === rarity)).map((r) => r.id);
   return shuffle(pool, random).slice(0, n);
 }
 

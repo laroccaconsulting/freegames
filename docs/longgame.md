@@ -330,6 +330,13 @@ players (per-attribute skill) to tune damage, health and prices.
 - **The Cartographer**: a 16×16-at-most fogged minefield, then a snake pit
   whose rocks are that field's mines, then a nonogram of the ground you
   cleared (checked line-solvable). Then again, a rank harder.
+- **Between runs** (`js/meta.js`): renown (a point a floor, 15 a boss, 20 a
+  win, +20% a heat level) unlocks seven stronger relics in a fixed order;
+  locked relics never turn up. Starting decks: the Wanderer, then the Scholar
+  (beat the Cartographer), the Tinker (the Archivist), the Duelist (the
+  Great Gear) and the Gambler (15 Fortune wins), each with its own relic.
+  The **Codex** lists every game card (played, won), relic (unknown,
+  locked) and foe met, by world.
 - **Heat 0–5**, each unlocked by a win; **daily run** with a share line;
   `#s=<seed>&h=<heat>` links to share a run; **Relaxed timers** setting.
 - **Balance**: `node scripts/longgame/simulate.mjs [runs] [heat]` plays runs

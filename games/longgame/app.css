@@ -387,6 +387,81 @@ body.framed .app {
   font-size: 0.78rem;
   opacity: 0.85;
 }
+.renown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 2px;
+}
+.renown-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+}
+.renown-head small {
+  color: var(--text-muted);
+}
+.renown-bar {
+  height: 8px;
+}
+.renown-bar i {
+  background: var(--gold);
+}
+.codex {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.codex .segmented {
+  width: 100%;
+}
+.codex-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.codex-list h3 {
+  font-family: var(--display);
+  margin: 8px 0 0;
+  font-size: 1rem;
+}
+.codex-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.codex-item > div {
+  min-width: 0;
+}
+.codex-item b {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.codex-item small {
+  color: var(--text-muted);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.codex-item p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.codex-item.unseen {
+  opacity: 0.55;
+}
+.codex-item.unseen .game-icon {
+  filter: grayscale(1);
+}
+span.relic {
+  cursor: default;
+  font-weight: 700;
+  color: var(--text-muted);
+}
 .title-links {
   display: flex;
   gap: 8px;

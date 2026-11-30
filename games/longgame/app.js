@@ -17,6 +17,8 @@ import * as R from './js/run.js';
 import { KINDS, LEVELS, ATTRS, CARTRIDGES, cardName, MAX_LEVEL } from './js/catalog.js';
 import { RELIC } from './js/relics.js';
 import { WORLDS, TRAITS, EVENTS } from './js/worlds.js';
+import { STARTING_DECKS, DECK, RELIC_UNLOCKS, renownFor, lockedRelics, nextUnlock, deckUnlocked } from './js/meta.js';
+import { RELICS } from './js/relics.js';
 import { NODE_ART, NODE_NAMES, RELIC_ART, RELIC_FALLBACK } from './js/art.js';
 
 const LAUNCH_DAY = '2026-11-30';
@@ -78,8 +80,37 @@ function loadRun() {
   const saved = store.get('run');
   return saved && saved.v === R.VERSION ? saved : null;
 }
-const save = () => (run ? store.set('run', run) : store.remove('run'));
-const records = () => store.get('records', { runs: 0, wins: 0, heat: 0, best: 0, daily: {} });
+const save = () => {
+  if (run) {
+    store.set('run', run);
+    noteSeen();
+  } else store.remove('run');
+};
+const records = () => ({ runs: 0, wins: 0, heat: 0, best: 0, daily: {}, renown: 0, bosses: {}, fortune: 0, ...store.get('records', {}) });
+
+// The Codex: what you've met so far, across every run.
+const codex = () => ({ kinds: {}, relics: {}, enemies: {}, ...store.get('codex', {}) });
+function noteSeen() {
+  const c = codex();
+  let changed = false;
+  const mark = (table, id, value = 1) => {
+    if (id && !table[id]) {
+      table[id] = value;
+      changed = true;
+    }
+  };
+  for (const id of run.relics) mark(c.relics, id);
+  for (const card of run.deck) mark(c.kinds, card.kind, { played: 0, won: 0 });
+  if (run.fight) mark(c.enemies, run.fight.enemy.id);
+  if (changed) store.set('codex', c);
+}
+function notePlayed(kind, won) {
+  const c = codex();
+  const k = (c.kinds[kind] ||= { played: 0, won: 0 });
+  k.played++;
+  if (won) k.won++;
+  store.set('codex', c);
+}
 
 // ---------- Small pieces ----------
 
@@ -188,6 +219,10 @@ function titleScreen() {
   const daily = rec.daily[today];
   const heatMax = Math.min(R.MAX_HEAT, rec.heat);
   let heat = Math.min(store.get('heat', 0), heatMax);
+  let deck = DECK[store.get('deck')] && deckUnlocked(DECK[store.get('deck')], rec) ? store.get('deck') : 'wanderer';
+  const deckNote = el('p', { class: 'muted small heat-note' }, DECK[deck].desc);
+  const decks = STARTING_DECKS.filter((d) => deckUnlocked(d, rec));
+  const nu = nextUnlock(rec.renown);
   const heatNote = el('p', { class: 'muted small heat-note' }, R.HEAT[heat]);
   return el(
     'div',
@@ -200,11 +235,28 @@ function titleScreen() {
       el('p', { class: 'hero-sub' }, 'A roguelite played with every game in the arcade.'),
     ),
     run && el('button', { class: 'btn btn-primary big', onclick: () => ((view = 'run'), render()) }, `Continue · ${run.screen === 'boon' ? 'start' : `${R.actsOf(run) > 1 ? `act ${R.actOf(run)}, ` : ''}${run.floor >= R.floorsOf(run) ? 'the boss' : `floor ${run.floor + 1}`}`}`),
+    decks.length > 1 &&
+      el(
+        'div',
+        { class: 'field heat' },
+        el('span', { class: 'field-label' }, 'Starting deck'),
+        segmented(
+          'deck',
+          decks.map((d) => [d.id, d.name.replace('The ', '')]),
+          deck,
+          (v) => {
+            deck = v;
+            store.set('deck', v);
+            deckNote.textContent = DECK[v].desc;
+          },
+        ),
+        deckNote,
+      ),
     el(
       'div',
       { class: 'run-kinds' },
-      el('button', { class: `btn ${run ? '' : 'btn-primary'} big`, onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey' })) }, el('b', {}, 'Journey'), el('small', {}, 'Three acts, three bosses')),
-      el('button', { class: 'btn big', onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short' })) }, el('b', {}, 'Short run'), el('small', {}, 'The first act only')),
+      el('button', { class: `btn ${run ? '' : 'btn-primary'} big`, onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck })) }, el('b', {}, 'Journey'), el('small', {}, 'Three acts, three bosses')),
+      el('button', { class: 'btn big', onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck })) }, el('b', {}, 'Short run'), el('small', {}, 'The first act only')),
     ),
     heatMax > 0 &&
       el(
@@ -232,7 +284,14 @@ function titleScreen() {
       'div',
       { class: 'title-links' },
       el('button', { class: 'btn', onclick: openHelp }, 'How to play'),
+      el('button', { class: 'btn', onclick: openCodex }, 'Codex'),
       el('button', { class: 'btn', onclick: openRecords }, 'Records'),
+    ),
+    el(
+      'div',
+      { class: 'renown' },
+      el('div', { class: 'renown-head' }, el('b', {}, `Renown ${rec.renown}`), el('small', {}, nu ? `${RELIC[nu.relic].name} at ${nu.renown}` : 'Every relic unlocked')),
+      nu && el('div', { class: 'bar renown-bar' }, el('i', { style: `width: ${Math.min(100, (100 * rec.renown) / nu.renown)}%` })),
     ),
     el('p', { class: 'muted small center' }, `${CARTRIDGES.length} games so far. Every new game in the arcade joins the deck.`),
   );
@@ -252,7 +311,8 @@ function confirmNew(go) {
 
 function begin(opts) {
   if (run) finishRun(); // an abandoned run still counts as played
-  run = R.newRun(opts);
+  run = R.newRun({ ...opts, locked: lockedRelics(records().renown) });
+  run.decksAtStart = STARTING_DECKS.filter((d) => deckUnlocked(d, records())).map((d) => d.id);
   run.gentle = settings.get('gentle');
   view = 'run';
   save();
@@ -624,6 +684,7 @@ function finishRound(outcome) {
   const r = R.resolve(run, outcome);
   if (!r) return;
   result = r;
+  notePlayed(r.kind, r.grade.won);
   if (r.grade.won) ach.unlock('first-round');
   if (r.damage >= 400) ach.unlock('big-hit');
   if ((run.stats.games || []).length >= 5) ach.unlock('polymath');
@@ -633,6 +694,8 @@ function finishRound(outcome) {
     const e = run.fight?.enemy;
     if (e?.tier === 'elite') ach.unlock('elite');
     if (e?.tier === 'boss') {
+      const rec = records();
+      store.set('records', { ...rec, bosses: { ...rec.bosses, [e.id]: (rec.bosses[e.id] || 0) + 1 } });
       ach.unlock({ cartographer: 'boss', archivist: 'archivist', 'great-gear': 'great-gear' }[e.id]);
       if (!run.fight.hit) ach.unlock('untouched');
     }
@@ -838,7 +901,9 @@ function finishRun() {
   run.finished = true;
   const s = R.summary(run);
   const rec = records();
-  const next = { ...rec, best: Math.max(rec.best, s.floor) };
+  const earned = renownFor(s);
+  const next = { ...rec, best: Math.max(rec.best, s.floor), renown: rec.renown + earned, fortune: rec.fortune + (s.fortune || 0) };
+  run.renown = { earned, relics: RELIC_UNLOCKS.filter((u) => rec.renown < u.renown && next.renown >= u.renown).map((u) => u.relic), decks: STARTING_DECKS.filter((d) => !(run.decksAtStart || []).includes(d.id) && deckUnlocked(d, next)).map((d) => d.id) };
   if (s.won) {
     next.wins = rec.wins + 1;
     next.heat = Math.max(rec.heat, Math.min(R.MAX_HEAT, run.heat + 1));
@@ -882,6 +947,9 @@ function endScreen() {
         el('div', { class: 'stat' }, el('b', {}, s.relics), el('span', {}, 'Relics')),
       ),
       s.won && run.heat < R.MAX_HEAT && rec.heat > run.heat && el('p', { class: 'good' }, `Heat ${run.heat + 1} unlocked: ${R.HEAT[run.heat + 1]}`),
+      run.renown && el('p', { class: 'coins-line' }, `+${run.renown.earned} renown (${rec.renown} in all)`),
+      ...(run.renown?.relics || []).map((id) => el('p', { class: 'good' }, `Unlocked: ${RELIC[id].name}. It can now turn up in runs.`)),
+      ...(run.renown?.decks || []).map((id) => el('p', { class: 'good' }, `New starting deck: ${DECK[id].name}. ${DECK[id].desc}`)),
       el('button', {
         class: 'btn share-btn',
         onclick: async () => {
@@ -909,6 +977,56 @@ function openDeck() {
   openDialog({ title: `Your deck (${run.deck.length})`, body: el('div', {}, deckGrid(run.deck), run.relics.length && el('h3', {}, 'Relics'), ...run.relics.map((id) => relicRow(id))) });
 }
 
+function openCodex() {
+  const c = codex();
+  const rec = records();
+  const locked = new Map(RELIC_UNLOCKS.filter((u) => rec.renown < u.renown).map((u) => [u.relic, u.renown]));
+  const games = el(
+    'div',
+    { class: 'codex-list' },
+    ...Object.values(KINDS).map((k) => {
+      const seen = c.kinds[k.id];
+      return el('div', { class: `codex-item${seen ? '' : ' unseen'}` }, gameIcon(k.game), el('div', {}, el('b', {}, k.name), el('small', {}, `${k.gameName} · `, attrTags(k.attrs)), el('p', {}, seen ? `Played ${seen.played} · won ${seen.won}` : 'Not in a deck yet')));
+    }),
+  );
+  const relics = el(
+    'div',
+    { class: 'codex-list' },
+    ...RELICS.map((r) => {
+      const seen = c.relics[r.id];
+      if (seen) return relicRow(r.id);
+      return el('div', { class: 'codex-item unseen' }, el('span', { class: 'relic big' }, '?'), el('div', {}, el('b', {}, locked.has(r.id) ? 'Locked relic' : 'Unknown relic'), el('p', {}, locked.has(r.id) ? `Unlocks at ${locked.get(r.id)} renown` : 'Not found yet')));
+    }),
+  );
+  const foes = el(
+    'div',
+    { class: 'codex-list' },
+    ...WORLDS.flatMap((w) => [
+      el('h3', {}, w.name),
+      ...[...Object.entries(w.enemies), ...Object.entries(w.elites), [w.boss.id, w.boss]].map(([id, e]) => {
+        const met = c.enemies[id] || (id === w.boss.id && rec.bosses[id]);
+        const tier = id === w.boss.id ? 'Boss' : w.elites[id] ? 'Elite' : '';
+        return el('div', { class: `codex-item foe${met ? '' : ' unseen'}` }, el('div', {}, el('b', {}, met ? e.name : '???', tier && el('small', { class: 'rarity rare' }, tier)), el('p', {}, met ? e.line : 'Not met yet')));
+      }),
+    ]),
+  );
+  const decks = el(
+    'div',
+    { class: 'codex-list' },
+    ...STARTING_DECKS.map((d) => {
+      const open = deckUnlocked(d, rec);
+      return el('div', { class: `codex-item${open ? '' : ' unseen'}` }, el('div', {}, el('b', {}, d.name), el('p', {}, open ? `${d.desc} ${d.cards.map((k) => KINDS[k].name).join(', ')}.` : `Locked: ${d.unlock.text}.`)));
+    }),
+  );
+  const panes = { games, relics, foes, decks };
+  const body = el('div', { class: 'codex' });
+  const show = (k) => body.replaceChildren(tabs, panes[k]);
+  const tabs = segmented('codex', [['games', 'Games'], ['relics', 'Relics'], ['foes', 'Foes'], ['decks', 'Decks']], 'games', show);
+  show('games');
+  const met = Object.keys(c.relics).length + Object.keys(c.enemies).length;
+  openDialog({ title: `Codex · ${met} of ${RELICS.length + Object.keys(WORLDS.reduce((a, w) => ({ ...a, ...w.enemies, ...w.elites }), {})).length} found`, body });
+}
+
 function openRecords() {
   const rec = records();
   openDialog({
@@ -923,6 +1041,8 @@ function openRecords() {
         el('div', { class: 'stat' }, el('b', {}, rec.wins), el('span', {}, 'Wins')),
         el('div', { class: 'stat' }, el('b', {}, rec.best), el('span', {}, 'Best floor')),
         el('div', { class: 'stat' }, el('b', {}, rec.heat), el('span', {}, 'Heat unlocked')),
+        el('div', { class: 'stat' }, el('b', {}, rec.renown), el('span', {}, 'Renown')),
+        ...WORLDS.map((w) => el('div', { class: 'stat' }, el('b', {}, rec.bosses[w.boss.id] || 0), el('span', {}, w.boss.name.replace('The ', '')))),
       ),
       el('p', { class: 'muted small' }, `Best floor counts every floor climbed in a run, bosses included: ${R.FLOORS + 1} for a short run, ${3 * (R.ACT_FLOORS + 1)} for a journey.`),
     ),
