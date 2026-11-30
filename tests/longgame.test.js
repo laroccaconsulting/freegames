@@ -261,3 +261,100 @@ test('whole runs play through to a win or a loss without getting stuck', () => {
     assert.ok(R.summary(run).floor >= 1);
   }
 });
+
+test('a journey: three acts, each with its own map, enemies and boss', async () => {
+  const { WORLDS, EVENTS: ALL } = await import('../games/longgame/js/worlds.js');
+  assert.equal(WORLDS.length, 3);
+  for (const w of WORLDS) {
+    assert.ok(w.name && w.intro.length && w.victory && w.boss.phases.length === 3, w.id);
+    for (const e of [...Object.values(w.enemies), ...Object.values(w.elites)]) for (const t of e.traits || []) assert.ok(TRAITS[t], t);
+    for (const p of w.boss.phases) assert.ok(KINDS[p.kind], `${w.id} ${p.id}`);
+    for (const [id, e] of Object.entries(w.events)) for (const c of e.choices) if (c.check) assert.ok(KINDS[c.check.kind], `${id} check`);
+  }
+  assert.equal(Object.keys(ALL).length, new Set(Object.keys(ALL)).size);
+  const run = R.newRun({ seed: 8, length: 'journey' });
+  R.takeBoon(run, run.boon.relics[0]);
+  assert.equal(R.actsOf(run), 3);
+  assert.equal(R.floorsOf(run), R.ACT_FLOORS);
+  // Beat the first boss: an interlude, then act 2 with a fresh map.
+  run.pos = run.map.floors[R.ACT_FLOORS - 1][0].id;
+  run.floor = R.ACT_FLOORS - 1;
+  R.enter(run, 'boss');
+  run.fight.enemy.hp = 1;
+  const pend = R.prepare(run, 0);
+  run.hp = 20;
+  R.resolve(run, win(pend.spec));
+  assert.equal(run.screen, 'interlude');
+  assert.ok(run.hp > 20, 'heals between acts');
+  assert.ok(run.interlude.relics.every((id) => RELIC[id].rarity === 'rare'));
+  const relic = run.interlude.relics[0];
+  assert.ok(R.nextAct(run, relic));
+  assert.ok(run.relics.includes(relic));
+  assert.equal(R.actOf(run), 2);
+  assert.equal(run.screen, 'map');
+  assert.equal(R.worldOf(run).id, 'library');
+  R.enter(run, R.choices(run)[0]);
+  assert.ok(R.worldOf(run).enemies[run.fight.enemy.id], 'a library enemy');
+  assert.equal(R.depth(run), R.ACT_FLOORS + 2);
+});
+
+test('the Archivist carries time left over; the Great Gear punishes wasted moves', () => {
+  const run = R.newRun({ seed: 13, length: 'journey' });
+  R.takeBoon(run, run.boon.relics[0]);
+  run.relics = [];
+  run.act = 2;
+  run.pos = run.map.floors[R.ACT_FLOORS - 1][0].id;
+  run.floor = R.ACT_FLOORS - 1;
+  R.enter(run, 'boss');
+  const a = R.prepare(run, 0);
+  assert.equal(a.kind, 'words.ladder');
+  R.resolve(run, { won: true, p: 1, hints: 0, timeMs: (a.spec.limit - 40) * 1000, steps: 5, par: 5 });
+  const b = R.prepare(run, 0);
+  assert.equal(b.kind, 'sudoku.fill');
+  assert.equal(b.spec.bonus, 40);
+  // The Gear
+  const gear = R.newRun({ seed: 14, length: 'journey' });
+  R.takeBoon(gear, gear.boon.relics[0]);
+  gear.relics = [];
+  gear.act = 3;
+  gear.pos = gear.map.floors[R.ACT_FLOORS - 1][0].id;
+  gear.floor = R.ACT_FLOORS - 1;
+  R.enter(gear, 'boss');
+  const flood = R.prepare(gear, 0);
+  assert.equal(flood.kind, 'flood.tide');
+  R.resolve(gear, { won: true, p: 1, hints: 0, timeMs: 1000, moves: 20, par: 17 });
+  const pour = R.prepare(gear, 0);
+  assert.equal(pour.spec.extraColors, 2, 'capped at two extra colours');
+  R.resolve(gear, { won: true, p: 1, hints: 1, timeMs: 1000, moves: 30, par: 25 });
+  const duel = R.prepare(gear, 0);
+  assert.equal(duel.kind, 'four.duel');
+  assert.equal(duel.spec.first, 'computer', 'a hint lets the Gear start');
+});
+
+test('whole journeys end in a win or a loss', () => {
+  for (let seed = 30; seed < 36; seed++) {
+    const run = R.newRun({ seed, length: 'journey' });
+    R.takeBoon(run, run.boon.relics[0]);
+    let steps = 0;
+    while (!['won', 'over'].includes(run.screen) && steps++ < 1500) {
+      if (run.screen === 'map') R.enter(run, R.choices(run)[0]);
+      else if (run.screen === 'fight') {
+        const pend = R.prepare(run, run.fight.hand[0] ?? 0);
+        R.resolve(run, seed % 2 ? win(pend.spec, 0.3) : steps % 4 ? win(pend.spec, 0.6) : lose(0.6));
+      } else if (run.screen === 'interlude') R.nextAct(run, run.interlude.relics[0]);
+      else if (run.screen === 'event') {
+        let i = 0;
+        while (!R.canChoose(run, i) && i < 3) i++;
+        R.choose(run, i);
+        if (run.event.check) R.resolveCheck(run, win(run.event.check.spec));
+        if (run.event.pick) R.pickCard(run, run.deck[0].uid);
+        R.leave(run);
+      } else if (run.screen === 'camp') {
+        R.rest(run);
+        R.leave(run);
+      } else R.leave(run);
+    }
+    assert.ok(['won', 'over'].includes(run.screen), `seed ${seed} ended (${run.screen})`);
+    if (seed % 2) assert.ok(R.actOf(run) >= 2, 'a strong player gets past the first boss, even without building');
+  }
+});

@@ -16,7 +16,7 @@ import ACHIEVEMENTS from './achievements.js';
 import * as R from './js/run.js';
 import { KINDS, LEVELS, ATTRS, CARTRIDGES, cardName, MAX_LEVEL } from './js/catalog.js';
 import { RELIC } from './js/relics.js';
-import { WORLD, TRAITS, EVENTS, BOSS } from './js/world.js';
+import { WORLDS, TRAITS, EVENTS } from './js/worlds.js';
 import { NODE_ART, NODE_NAMES, RELIC_ART, RELIC_FALLBACK } from './js/art.js';
 
 const LAUNCH_DAY = '2026-11-30';
@@ -142,11 +142,13 @@ function chrome() {
   $('relic-bar').hidden = !inRun || !run.relics.length;
   if (!inRun) {
     $('title').textContent = 'The Long Game';
-    $('subtitle').textContent = WORLD.name;
+    $('subtitle').textContent = 'A roguelite played with every game';
     return;
   }
-  $('title').textContent = run.floor >= R.FLOORS ? 'The tower' : run.floor >= 0 ? `Floor ${run.floor + 1}` : 'Setting out';
-  $('subtitle').textContent = `${run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)}` : WORLD.name}${run.heat ? ` · heat ${run.heat}` : ''}`;
+  const acts = R.actsOf(run);
+  const act = acts > 1 ? `${['I', 'II', 'III'][R.actOf(run) - 1]} · ` : '';
+  $('title').textContent = run.floor >= R.floorsOf(run) ? `${act}Boss` : run.floor >= 0 ? `${act}Floor ${run.floor + 1}` : acts > 1 ? `Act ${R.actOf(run)}` : 'Setting out';
+  $('subtitle').textContent = `${run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)}` : R.worldOf(run).name}${run.heat ? ` · heat ${run.heat}` : ''}`;
   $('hp-text').textContent = `${run.hp}/${run.maxHp}`;
   $('hp').classList.toggle('low', run.hp <= run.maxHp * 0.3);
   $('coins').textContent = run.coins;
@@ -171,6 +173,7 @@ function render() {
       shop: shopScreen,
       camp: campScreen,
       event: eventScreen,
+      interlude: interludeScreen,
       over: endScreen,
       won: endScreen,
     }[run.screen]();
@@ -196,8 +199,13 @@ function titleScreen() {
       el('h2', { class: 'hero-title' }, 'The Long Game'),
       el('p', { class: 'hero-sub' }, 'A roguelite played with every game in the arcade.'),
     ),
-    run && el('button', { class: 'btn btn-primary big', onclick: () => ((view = 'run'), render()) }, `Continue · ${run.screen === 'boon' ? 'start' : run.floor >= R.FLOORS ? 'the boss' : `floor ${run.floor + 1}`}`),
-    el('button', { class: `btn ${run ? '' : 'btn-primary'} big`, onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat })) }, 'New run'),
+    run && el('button', { class: 'btn btn-primary big', onclick: () => ((view = 'run'), render()) }, `Continue · ${run.screen === 'boon' ? 'start' : `${R.actsOf(run) > 1 ? `act ${R.actOf(run)}, ` : ''}${run.floor >= R.floorsOf(run) ? 'the boss' : `floor ${run.floor + 1}`}`}`),
+    el(
+      'div',
+      { class: 'run-kinds' },
+      el('button', { class: `btn ${run ? '' : 'btn-primary'} big`, onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey' })) }, el('b', {}, 'Journey'), el('small', {}, 'Three acts, three bosses')),
+      el('button', { class: 'btn big', onclick: () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short' })) }, el('b', {}, 'Short run'), el('small', {}, 'The first act only')),
+    ),
     heatMax > 0 &&
       el(
         'div',
@@ -218,7 +226,7 @@ function titleScreen() {
     el(
       'button',
       { class: 'btn big', disabled: Boolean(daily), onclick: () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })) },
-      daily ? `Daily #${dailyNumber(today, LAUNCH_DAY)}: ${daily.won ? 'won' : `floor ${daily.floor}`}` : `Daily run #${dailyNumber(today, LAUNCH_DAY)}`,
+      daily ? `Daily #${dailyNumber(today, LAUNCH_DAY)}: ${daily.won ? 'won' : `floor ${daily.floor}`}` : `Daily run #${dailyNumber(today, LAUNCH_DAY)} · one act`,
     ),
     el(
       'div',
@@ -251,13 +259,42 @@ function begin(opts) {
   const rec = records();
   store.set('records', { ...rec, runs: rec.runs + 1 });
   ach.add('runs-10');
-  openDialog({
-    title: WORLD.name,
-    className: 'story',
-    body: el('div', {}, ...WORLD.intro.map((p) => el('p', {}, p))),
-    actions: [{ label: 'Set out', value: true, primary: true }],
-  }).then(render);
   render();
+  actIntro();
+}
+
+function actIntro() {
+  const w = R.worldOf(run);
+  openDialog({
+    title: R.actsOf(run) > 1 ? `Act ${R.actOf(run)}: ${w.name}` : w.name,
+    className: 'story',
+    body: el('div', {}, ...w.intro.map((p) => el('p', {}, p))),
+    actions: [{ label: R.actOf(run) === 1 ? 'Set out' : 'Go on', value: true, primary: true }],
+  });
+}
+
+function interludeScreen() {
+  const it = run.interlude;
+  const w = R.worldOf(run);
+  const next = WORLDS[R.actOf(run)];
+  const go = (id) => {
+    R.nextAct(run, id);
+    if (id && run.relics.length >= 8) ach.unlock('collector');
+    save();
+    render();
+    actIntro();
+  };
+  return el(
+    'div',
+    { class: 'screen' },
+    section(`${w.boss.name} falls`, el('p', {}, w.victory), el('p', { class: 'good' }, `You rest and recover fully (+5 max HP) · +${it.coins} coins`)),
+    section(
+      'Take a rare relic for the road',
+      ...it.relics.map((id) => el('button', { class: 'choice', onclick: () => go(id) }, relicRow(id))),
+      !it.relics.length && el('p', { class: 'muted' }, 'You already carry every relic there is.'),
+    ),
+    el('button', { class: 'btn big', onclick: () => go(null) }, `On to ${next.name}${it.relics.length ? ' (no relic)' : ''}`),
+  );
 }
 
 function boonScreen() {
@@ -296,7 +333,7 @@ const MAP_W = 360;
 const ROW_H = 74;
 function mapScreen() {
   const floors = run.map.floors;
-  const height = (R.FLOORS + 1) * ROW_H + 60;
+  const height = (R.floorsOf(run) + 1) * ROW_H + 60;
   const pos = (n) => (n.type === 'boss' ? [MAP_W / 2, 40] : [((n.c + 0.5) / R.COLS) * MAP_W, height - 40 - n.f * ROW_H]);
   const next = new Set(R.choices(run));
   const visited = new Set(run.path);
@@ -319,7 +356,7 @@ function mapScreen() {
       {
         class: `node ${n.type} ${state}`,
         style: `left: ${(x / MAP_W) * 100}%; top: ${y}px`,
-        'aria-label': `${NODE_NAMES[n.type]}${n.f < R.FLOORS ? `, floor ${n.f + 1}` : ''}${state === 'open' ? ', go here' : ''}`,
+        'aria-label': `${NODE_NAMES[n.type]}${n.type !== 'boss' ? `, floor ${n.f + 1}` : ''}${state === 'open' ? ', go here' : ''}`,
         disabled: state !== 'open',
         onclick: () => go(n.id),
       },
@@ -349,10 +386,11 @@ function go(id) {
 }
 
 function bossIntro() {
+  const BOSS = R.worldOf(run).boss;
   openDialog({
     title: BOSS.name,
     className: 'story',
-    body: el('div', {}, el('p', {}, BOSS.line), el('p', { class: 'muted' }, `${BOSS.phases.length} phases, each a different game. What you do in one phase builds the next. After the last, it starts again, one rank harder.`)),
+    body: el('div', {}, el('p', {}, BOSS.line), el('p', { class: 'muted' }, `${BOSS.phases.length} phases, each a different game. ${BOSS.rule || 'What you do in one phase builds the next.'} After the last, it starts again, one rank harder.`)),
     actions: [{ label: 'Face it', value: true, primary: true }],
   });
 }
@@ -406,6 +444,9 @@ function fightScreen() {
         `Phase ${f.phase + 1}: ${phase.name}${f.cycle ? ` (again, rank +${f.cycle})` : ''}`,
         el('p', {}, phase.story),
         el('div', { class: 'hand one' }, cardFace(pv.card, { spec: pend.spec, note: pv.card.borrowed ? 'Borrowed: you have no card of this game' : null, cls: 'chosen' })),
+        pend.spec.bonus && el('p', { class: 'good' }, `+${pend.spec.bonus}s carried over from the last phase`),
+        pend.spec.extraColors && el('p', { class: 'bad' }, `+${pend.spec.extraColors} colour${pend.spec.extraColors > 1 ? 's' : ''} for wasted moves`),
+        phase.kind === 'four.duel' && f.carry.prev && el('p', { class: pend.spec.first === 'you' ? 'good' : 'bad' }, pend.spec.first === 'you' ? 'You move first.' : 'The Gear moves first.'),
         el('button', { class: 'btn btn-primary big', onclick: () => launch(R.prepare(run, 0)) }, 'Play'),
       ),
     );
@@ -589,7 +630,12 @@ function finishRound(outcome) {
   if (r.taken) sfx.hurt();
   if (r.killed) {
     ach.unlock('first-fight');
-    if (run.fight?.enemy.tier === 'elite') ach.unlock('elite');
+    const e = run.fight?.enemy;
+    if (e?.tier === 'elite') ach.unlock('elite');
+    if (e?.tier === 'boss') {
+      ach.unlock({ cartographer: 'boss', archivist: 'archivist', 'great-gear': 'great-gear' }[e.id]);
+      if (!run.fight.hit) ach.unlock('untouched');
+    }
   }
   save();
   announce(`${r.grade.won ? 'Won' : 'Lost'} the round. ${r.damage} damage.${r.taken ? ` You take ${r.taken}.` : ''}`);
@@ -796,11 +842,10 @@ function finishRun() {
   if (s.won) {
     next.wins = rec.wins + 1;
     next.heat = Math.max(rec.heat, Math.min(R.MAX_HEAT, run.heat + 1));
-    ach.unlock('boss');
+    if (R.actsOf(run) > 1) ach.unlock('journey');
     if (run.heat >= 1) ach.unlock('heat-1');
     if (run.heat >= 3) ach.unlock('heat-3');
     if (run.heat >= 5) ach.unlock('heat-5');
-    if (run.fight && !run.fight.hit) ach.unlock('untouched');
   }
   if (run.daily) {
     next.daily = { ...rec.daily, [run.daily]: { won: s.won, floor: s.floor } };
@@ -813,8 +858,8 @@ function finishRun() {
 function shareLine() {
   const s = R.summary(run);
   const name = run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)}` : 'a seeded run';
-  const text = `The Long Game · ${name}${run.heat ? ` · heat ${run.heat}` : ''}\n${s.won ? '👑 Beat the Cartographer' : `🌫️ Fell on floor ${s.floor}`}\n⚔️ ${s.rounds} rounds · ⭐ ${s.stars} · best hit ${s.best}`;
-  const url = location.origin + location.pathname + buildHash(run.daily ? { d: run.daily } : { s: run.seed, h: run.heat || '' });
+  const text = `The Long Game · ${name}${s.acts > 1 ? ' · journey' : ''}${run.heat ? ` · heat ${run.heat}` : ''}\n${s.won ? `👑 Beat ${R.worldOf(run).boss.name}${s.acts > 1 ? ' and won the journey' : ''}` : `🌫️ Fell in ${R.worldOf(run).name}, floor ${run.floor + 1}`}\n⚔️ ${s.rounds} rounds · ⭐ ${s.stars} · best hit ${s.best}`;
+  const url = location.origin + location.pathname + buildHash(run.daily ? { d: run.daily } : { s: run.seed, h: run.heat || '', j: run.length === 'journey' ? 1 : '' });
   return { text, url };
 }
 
@@ -827,7 +872,7 @@ function endScreen() {
     { class: `screen end ${s.won ? 'won' : 'lost'}` },
     section(
       s.won ? 'Victory' : 'The fog closes in',
-      el('p', {}, s.won ? WORLD.victory : `You fell on floor ${s.floor}. The Vale keeps its maps a while longer.`),
+      el('p', {}, s.won ? R.worldOf(run).victory : `You fell ${s.acts > 1 ? `in act ${s.act}, ` : ''}on floor ${run.floor + 1} of ${R.worldOf(run).name}.`),
       el(
         'div',
         { class: 'stat-grid' },
@@ -879,7 +924,7 @@ function openRecords() {
         el('div', { class: 'stat' }, el('b', {}, rec.best), el('span', {}, 'Best floor')),
         el('div', { class: 'stat' }, el('b', {}, rec.heat), el('span', {}, 'Heat unlocked')),
       ),
-      el('p', { class: 'muted small' }, `Floors 1 to ${R.FLOORS}, then the boss (floor ${R.FLOORS + 1}).`),
+      el('p', { class: 'muted small' }, `Best floor counts every floor climbed in a run, bosses included: ${R.FLOORS + 1} for a short run, ${3 * (R.ACT_FLOORS + 1)} for a journey.`),
     ),
   });
 }
@@ -962,7 +1007,7 @@ function fromLink() {
   if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
     const d = h.d > today ? today : h.d;
     if (!records().daily[d]) confirmNew(() => begin({ seed: dailySeed('longgame', d), daily: d }));
-  } else if (/^\d+$/.test(h.s)) confirmNew(() => begin({ seed: Number(h.s), heat: Math.min(Number(h.h) || 0, records().heat) }));
+  } else if (/^\d+$/.test(h.s)) confirmNew(() => begin({ seed: Number(h.s), heat: Math.min(Number(h.h) || 0, records().heat), length: h.j ? 'journey' : 'short' }));
 }
 
 render();

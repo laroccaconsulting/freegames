@@ -1,4 +1,5 @@
-// World 1: the Fogbound Vale. Story, enemies, events and the boss, as data.
+// Act 1: the Fogbound Vale. Story, enemies, events and the boss, as data.
+// The traits and the events here are shared by every act (see worlds.js).
 // Enemy, event and boss ids are save keys: append only, never rename.
 
 import { KINDS } from './catalog.js';
@@ -155,3 +156,5 @@ export const EVENTS = {
   },
 };
 export const EVENT_IDS = Object.keys(EVENTS);
+
+export const VALE = { ...WORLD, focus: ['logic', 'reflex'], enemies: ENEMIES, elites: ELITES, boss: BOSS, events: {} };

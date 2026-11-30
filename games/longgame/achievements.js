@@ -16,4 +16,7 @@ export default [
   { id: 'daily', title: 'Same road for everyone', desc: 'Finish a daily run.' },
   { id: 'runs-10', title: 'The long game', desc: 'Play 10 runs.', goal: 10 },
   { id: 'untouched', title: 'Not a scratch', desc: 'Beat the boss without being hit in that fight.', secret: true },
+  { id: 'archivist', title: 'Overdue', desc: 'Beat the Archivist.' },
+  { id: 'great-gear', title: 'Gears stop turning', desc: 'Beat the Great Gear.' },
+  { id: 'journey', title: 'The whole journey', desc: 'Win a journey: all three acts.' },
 ];

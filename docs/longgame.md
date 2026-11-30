@@ -307,6 +307,17 @@ players (per-attribute skill) to tune damage, health and prices.
     stars from par; an extra tube costs a star)
   - Fortune: Fleet (Hidden Fleet: par plus spare shells), Dice (Gambler's
     Table: a short Yacht game with a score to reach)
+- **Journey or short run**: a journey is three acts of 10 floors, each a
+  world with its own enemies, elites, events and boss (`js/world.js`,
+  `js/library.js`, `js/foundry.js`, assembled in `js/worlds.js`). Between
+  acts you heal fully, gain 5 max HP and take one of three rare relics.
+  Ranks start one higher each act; enemy HP grows ×1.35 and ×1.8. A short run
+  (and the daily) is the first act with 12 floors.
+  - **The Archivist** (Lantern Library: Lore, Logic): Word Ladder → Fill the
+    Grid → Code Lock; time left in one phase is added to the next.
+  - **The Great Gear** (Clockwork Foundry: Craft, Strategy): Rising Tide →
+    Potion Rack (+1 colour per move over par, up to 2) → Duel of Four (it
+    starts if you needed help with the potions).
 - **A run**: a boon relic, then a 12-floor map (fights, events, shops,
   camps, elites, a treasure on floor 7, a camp before the boss). Draw three
   cards per round; played cards rest until the hand runs dry.
@@ -323,7 +334,7 @@ players (per-attribute skill) to tune damage, health and prices.
   `#s=<seed>&h=<heat>` links to share a run; **Relaxed timers** setting.
 - **Balance**: `node scripts/longgame/simulate.mjs [runs] [heat]` plays runs
   with modelled players. At heat 0 a player who wins rank-5 challenges about
-  half the time wins about one run in five; rank 6, half; rank 7, nine in ten.
+  half the time wins about one run in five; rank 6, half; rank 7, three in four. A journey (`… journey`): rank 7 wins about one in four, rank 8 about half.
 
 ## Phases
 
