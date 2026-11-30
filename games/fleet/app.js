@@ -11,6 +11,10 @@ import { icon, withIcon } from './core/icons.js';
 import { mulberry32, randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { SIZE, SHIPS, SHIP_NAMES, cellsOf, randomFleet, fire, allSunk, afloat, aim, heat, parFor } from './js/fleet.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -84,7 +88,7 @@ function newBattle(level = store.get('level', 'medium')) {
 }
 
 function newSolo(spec) {
-  const seed = spec.daily ? dailySeed('fleet', spec.daily) : hashSeed(`fleet:${spec.n}`);
+  const seed = spec.seedOverride ?? (spec.daily ? dailySeed('fleet', spec.daily) : hashSeed(`fleet:${spec.n}`));
   const theirs = randomFleet(mulberry32(seed));
   game = { mode: 'solo', ...spec, theirs, myShots: {}, par: parFor(theirs, seed), hints: 0, done: false };
   hintCell = -1;
@@ -93,7 +97,7 @@ function newSolo(spec) {
   announce(`${soloTitle()}. Sink every ship. Par ${game.par} shots.`);
 }
 
-const soloTitle = () => (game.daily ? `Daily #${dailyNumber(game.daily, LAUNCH_DAY)}` : `Sea #${game.n}`);
+const soloTitle = () => (game.lg ? 'Hidden Fleet' : game.daily ? `Daily #${dailyNumber(game.daily, LAUNCH_DAY)}` : `Sea #${game.n}`);
 const shotsTaken = (shots) => Object.keys(shots).length;
 
 // ---------- Firing ----------
@@ -131,6 +135,16 @@ async function shoot(i) {
   } else {
     save();
     render();
+    if (host) {
+      // Partial credit: each hit counts, a sunk ship a little more.
+      const cells = Object.values(game.myShots);
+      host.progress((cells.filter((v) => v === 'hit').length * 0.8 + cells.filter((v) => v === 'sunk').length) / 17);
+      if (shotsTaken(game.myShots) >= game.cap) {
+        game.done = true;
+        sfx.lose?.();
+        host.finish({ won: false });
+      }
+    }
   }
 }
 
@@ -170,6 +184,7 @@ function splash(i, result, mine = false) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function hint() {
+  if (host?.silence) return;
   if (!game || (game.mode === 'battle' && (game.phase !== 'play' || game.turn !== 'me')) || (game.mode === 'solo' && game.done)) return;
   const h = heat(game.myShots, afloat(game.theirs, game.myShots));
   let best = -1;
@@ -212,6 +227,7 @@ function finish(won) {
     return;
   }
 
+  const n = shotsTaken(game.myShots);
   ach.unlock('solo');
   ach.add('seas-25');
   if (!game.hints && n <= game.par) ach.unlock('par');
@@ -221,7 +237,11 @@ function finish(won) {
     ach.at('streak-7', streak);
     ach.at('streak-30', streak);
   }
-  const n = shotsTaken(game.myShots);
+  if (host) {
+    sfx.win();
+    host.finish({ won: true, shots: n, par: game.par, hints: game.hints });
+    return;
+  }
   if (game.daily) {
     const log = store.get('daily', {});
     if (!log[game.daily]) store.set('daily', { ...log, [game.daily]: { n, par: game.par, hints: game.hints } });
@@ -329,8 +349,8 @@ function render() {
   const a = $('afloat');
   if (a) a.replaceChildren(el('small', {}, game.mode === 'battle' ? 'Enemy ships' : 'Still afloat'), ...SHIPS.map((len, k) => el('span', { class: `ship-pip ${k < SHIPS.length && isSunkIndex(k) ? 'gone' : ''}`, style: `--len: ${len}`, title: SHIP_NAMES[len] })));
   $('title').textContent = battle ? 'Fleet' : soloTitle();
-  $('subtitle').textContent = battle ? `vs computer · ${LEVEL_NAMES[game.level]}` : `Solo: sink them all${game.daily ? streakText() : ''}`;
   const shots = shotsTaken(game.myShots);
+  $('subtitle').textContent = battle ? `vs computer · ${LEVEL_NAMES[game.level]}` : game.cap ? `${game.cap - shots} shells left` : `Solo: sink them all${game.daily ? streakText() : ''}`;
   $('score').replaceChildren(el('div', { class: 'chip' }, el('small', {}, 'Shots'), el('b', {}, shots)), battle ? el('div', { class: 'chip' }, el('small', {}, 'Afloat'), el('b', {}, `${afloat(game.mine, game.theirShots).length}`)) : el('div', { class: 'chip' }, el('small', {}, 'Par'), el('b', {}, game.par)));
   const status = $('status');
   if (battle) status.textContent = game.phase === 'setup' ? '' : game.phase === 'over' ? (allSunk(game.theirs, game.myShots) ? 'Victory!' : 'Defeat.') : game.turn === 'me' ? 'Your shot: tap enemy waters.' : 'The computer is aiming…';
@@ -449,9 +469,16 @@ function fromLink() {
   return null;
 }
 
-const link = fromLink();
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) {
+if (host) {
+  newSolo({ lg: true, seedOverride: host.spec.seed });
+  game.cap = game.par + host.spec.spare;
+  host.hide('new-btn', 'menu-btn');
+  host.lock('mode-btn');
+  render();
+  host.ready();
+} else if (link) {
   newSolo(link.daily ? { daily: link.daily } : { n: link.n });
   game.challenge = link.challenge;
   save();
@@ -460,7 +487,7 @@ if (link) {
   build();
   if (game.mode === 'battle' && game.phase === 'play' && game.turn === 'them') setTimeout(theirTurn, 600);
 } else newSolo({ daily: dateKey() });
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

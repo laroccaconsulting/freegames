@@ -8,6 +8,10 @@ import { registerServiceWorker } from './core/pwa.js';
 import { icon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { SIZES, newGame, applyMove, replay, isLegal, dropRow, threats } from './js/engine.js';
 import { chooseMove, analyse, explain } from './js/bot.js';
 import { Board } from './js/board.js';
@@ -166,6 +170,17 @@ function undo() {
 
 function finished() {
   const w = state.winner;
+  if (host) {
+    const mine = state.cells.filter((c) => c === game.human).length;
+    if (w === game.human) {
+      setTimeout(sfx.win, 250);
+      ach.unlock('first-win');
+      ach.add('wins-10');
+    } else if (w === 0) sfx.draw();
+    else setTimeout(sfx.lose, 250);
+    host.finish({ won: w === game.human, moves: mine, hints: game.hints, p: w === 0 ? 0.6 : Math.min(0.7, mine / 18) });
+    return;
+  }
   const won = game.mode === 'local' ? w !== 0 : w === game.human;
   if (game.mode === 'bot' && w === game.human) {
     ach.unlock('first-win');
@@ -274,6 +289,7 @@ function maybeBot() {
 }
 
 async function showHint() {
+  if (host?.silence) return;
   if (!canAct()) return;
   const before = state;
   setStatus('Thinking…');
@@ -486,7 +502,11 @@ function resume() {
   }
 }
 
-resume();
+if (host) {
+  host.hide('new-btn', 'undo-btn', 'stats-btn', 'settings-btn');
+  start({ mode: 'bot', level: host.spec.level, first: host.spec.first, size: 'classic' });
+  host.ready();
+} else resume();
 
 addHubLink();
 

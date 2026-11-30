@@ -1,7 +1,7 @@
 # The Long Game: the roguelite that plays every game
 
 Status: **phase 1 built** (`games/longgame/`): one world (the Fogbound Vale),
-five games, 23 relics, events, shops, camps, elites, the Cartographer boss,
+eleven games, 29 relics, events, shops, camps, elites, the Cartographer boss,
 heat 0–5 and a daily run. What's built is summarised in "Built so far"; the
 rest of this document is the long-term design.
 
@@ -295,10 +295,18 @@ players (per-attribute skill) to tune damage, health and prices.
 
 ## Built so far (phase 1)
 
-- **Games**: Minesweeper (Minefield), Nonograms (Hidden Picture), Sudoku
-  (Fill the Grid: a real puzzle with extra givens), Code Breaker (Code Lock:
-  stars from the solver's par) and Snake (Snake Pit: rocks, a target, a
-  speed). Each rank 1–10 is tuned in its cartridge.
+- **Games** (11 games, 12 kinds of card; each rank 1–10 is tuned in its cartridge):
+  - Logic: Minesweeper (Minefield), Nonograms (Hidden Picture), Sudoku (Fill
+    the Grid: a real puzzle with extra givens), Code Breaker (Code Lock:
+    stars from the solver's par)
+  - Reflex: Snake (Snake Pit: rocks, a target, a speed)
+  - Strategy: Four in a Row (Duel of Four: easy to hard, who starts)
+  - Lore: Words (Word Ladder, stars from the shortest way; Word Wheel, find a
+    share of the words)
+  - Craft: Flood (Rising Tide: par plus slack moves), Pour (Potion Rack:
+    stars from par; an extra tube costs a star)
+  - Fortune: Fleet (Hidden Fleet: par plus spare shells), Dice (Gambler's
+    Table: a short Yacht game with a score to reach)
 - **A run**: a boon relic, then a 12-floor map (fights, events, shops,
   camps, elites, a treasure on floor 7, a camp before the boss). Draw three
   cards per round; played cards rest until the hand runs dry.
@@ -307,7 +315,7 @@ players (per-attribute skill) to tune damage, health and prices.
   traits and relics. Losing a round costs the enemy's attack (less the more
   you got done; half if you won).
 - **Traits**: Haste, Iron Will, Silence, Fog (Minefield numbers fade).
-- **23 relics** (`js/relics.js`), five of them made from cartridges.
+- **29 relics** (`js/relics.js`), eleven of them made from cartridges.
 - **The Cartographer**: a 16×16-at-most fogged minefield, then a snake pit
   whose rocks are that field's mines, then a nonogram of the ground you
   cleared (checked line-solvable). Then again, a rank harder.

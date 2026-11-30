@@ -16,6 +16,11 @@ import * as wsearch from './js/search.js';
 import { rating, overText, squares } from './core/golf.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+import { wheelTarget } from './js/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 
 const LAUNCH_DAY = '2026-09-25';
 const store = makeStore('words');
@@ -92,7 +97,7 @@ function open(next) {
   announce(titleOf(spec));
 }
 
-const save = () => spec && store.set(`p:${specId(spec)}`, play);
+const save = () => spec && !spec.lg && store.set(`p:${specId(spec)}`, play);
 const streakText = () => {
   const s = dailyStreak(store.get(`daily-${spec.mode}`, {}), today());
   return s ? ` · ${s}-day streak` : '';
@@ -111,6 +116,8 @@ function markDaily(result) {
 }
 
 function tool(id, name, label, onClick) {
+  // In a Long Game fight there are no menus, new puzzles or answers.
+  if (host && ['new-btn', 'menu-btn', 'reveal-btn', 'help-btn'].includes(id)) return el('span', { hidden: true });
   const b = el('button', { class: 'tool', id, onclick: onClick }, icon(name, { size: 22 }), el('span', {}, label));
   return b;
 }
@@ -347,6 +354,16 @@ function submit() {
   else if (after.tier > before.tier) toast(`${after.label}!`);
   else toast(bonus ? `${word}: bonus word` : `${word} +1`, { duration: 1200 });
   renderWheel();
+  if (host) {
+    const need = wheelTarget(host.spec, puzzle.common.length);
+    host.progress(after.n / need);
+    if (after.n >= need) {
+      play.done = true;
+      sfx.win();
+      host.finish({ won: true });
+    }
+    return;
+  }
   if (after.tier === 4 && before.tier < 4) finishWheel();
 }
 
@@ -361,7 +378,8 @@ function renderWheel() {
   const bar = document.querySelector('.wh-progress i');
   if (bar) bar.style.width = `${(100 * lv.n) / total}%`;
   const label = document.querySelector('.bar-label');
-  if (label) label.textContent = `${lv.label} · ${lv.n} of ${total} words${lv.tier < 4 ? ` · next: ${[t.good, t.great, t.excellent, total][lv.tier]}` : ''}`;
+  if (label && host) label.textContent = `${lv.n} of ${wheelTarget(host.spec, total)} words needed`;
+  else if (label) label.textContent = `${lv.label} · ${lv.n} of ${total} words${lv.tier < 4 ? ` · next: ${[t.good, t.great, t.excellent, total][lv.tier]}` : ''}`;
   const found = $('found');
   if (found) {
     const show = play.revealed ? [...new Set([...puzzle.common, ...play.found])].sort() : [...play.found].sort();
@@ -437,6 +455,11 @@ function ladderKey(k) {
     sfx.good(4);
     save();
     if (word === puzzle.end) finishLadder();
+    else if (host) {
+      const graph = ladder.makeGraph(dict.byLen.get(puzzle.length));
+      const left = ladder.shortest(graph, word, puzzle.end)?.length - 1;
+      host.progress(left > 0 ? 0.85 * (1 - left / (puzzle.par + 1)) : 0);
+    }
   } else if (/^[a-z]$/.test(k) && typed.length < puzzle.length) {
     typed += k;
     sfx.key();
@@ -452,6 +475,7 @@ function ladderBack() {
 }
 
 function ladderHint() {
+  if (host?.silence) return;
   if (play.done) return;
   const graph = ladder.makeGraph(dict.byLen.get(puzzle.length));
   const path = ladder.shortest(graph, ladderLast(), puzzle.end);
@@ -488,6 +512,12 @@ function finishLadder() {
   play.done = true;
   save();
   const n = play.steps.length;
+  if (host) {
+    sfx.win();
+    if (!play.hints && n <= puzzle.par) ach.unlock('ladder-par');
+    host.finish({ won: true, steps: n, par: puzzle.par, hints: play.hints });
+    return;
+  }
   markDaily({ n, par: puzzle.par, hints: play.hints });
   if (!play.hints && n <= puzzle.par) ach.unlock('ladder-par');
   sfx.win();
@@ -976,8 +1006,21 @@ function fromLink() {
   return { mode: h.m, daily: today() };
 }
 
+// A fight: a ladder or a wheel from the spec's seed. Nothing is saved.
+function openChallenge(c) {
+  spec = { mode: c.kind, lg: true };
+  puzzle = c.kind === 'ladder' ? ladder.generate(dict, c.seed, { length: c.length, min: c.min, max: c.max }) : wheel.generate(dict, c.seed);
+  play = c.kind === 'ladder' ? { steps: [], hints: 0, done: false } : { found: [], revealed: false, done: false };
+  (c.kind === 'ladder' ? startLadder : startWheel)();
+  host.lock('mode-btn');
+  $('title').textContent = MODE_NAMES[c.kind];
+  $('subtitle').textContent = c.kind === 'ladder' ? `${puzzle.start.toUpperCase()} to ${puzzle.end.toUpperCase()} · par ${puzzle.par}` : `Find ${wheelTarget(c, puzzle.common.length)} words`;
+  host.ready();
+}
+
 loadDict()
   .then(() => {
+    if (host) return openChallenge(host.spec);
     const last = store.get('last');
     open(fromLink() || (last?.n ? last : { mode: last?.mode || 'codeword', daily: today() }));
     if (!store.get('welcomed')) {

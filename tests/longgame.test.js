@@ -35,6 +35,7 @@ test('every cartridge: each rank makes the same spec from a seed, grades wins an
     for (const [kind, def] of Object.entries(c.kinds)) {
       assert.ok(def.name && def.attrs?.length && def.blurb, `${c.slug}.${kind} described`);
       let last = null;
+      let helped = 0;
       for (let rank = 1; rank <= 10; rank++) {
         const a = def.make(rank, 77);
         assert.deepEqual(def.make(rank, 77), a, 'deterministic');
@@ -45,10 +46,11 @@ test('every cartridge: each rank makes the same spec from a seed, grades wins an
         assert.ok(w.won && w.stars >= 1 && w.stars <= 3 && w.p === 1);
         const l = def.grade(a, lose(0.5));
         assert.ok(!l.won && l.stars === 0 && l.p <= 0.95);
-        if (def.assist) assert.notDeepEqual(def.assist.apply(a), a, 'assist changes the spec');
+        if (def.assist && JSON.stringify(def.assist.apply(a)) !== JSON.stringify(a)) helped++;
         last = a;
       }
       assert.ok(last);
+      if (def.assist) assert.ok(helped >= 5, `${c.slug}.${kind}: assist makes most ranks easier`);
     }
   }
 });

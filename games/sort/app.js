@@ -10,6 +10,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { PLAIN, pourAmount, pour, replay, isComplete, isSolved, isOpen, lockOf, hasLegalMove } from './js/rules.js';
 import { levelColors, levelSeed, generate, generateAdvanced, DAILY_COLORS, LAUNCH_DAY } from './js/levels.js';
 import { solve } from './js/solver.js';
@@ -273,6 +277,7 @@ const save = () => game && store.set('game', game);
 
 function titleText() {
   if (!game) return 'Pour';
+  if (game.mode === 'lg') return 'Potion Rack';
   if (game.mode === 'daily') return `Daily #${dailyNumber(game.date, LAUNCH_DAY)}`;
   return game.mode === 'advanced' ? `Advanced ${game.level}` : `Level ${game.level}`;
 }
@@ -281,6 +286,7 @@ function updateHud() {
   $('title').textContent = titleText();
   const sub = $('subtitle');
   if (!game) sub.textContent = '';
+  else if (game.mode === 'lg') sub.textContent = `${game.colors} colours · par ${game.par}`;
   else if (game.mode === 'daily') {
     const d = new Date(`${game.date}T12:00`);
     const streak = dailyStreak(dailyLog(), today());
@@ -399,7 +405,10 @@ async function move(from, to, n) {
   if (current !== game) return;
   showStatus();
   if (solved && !game.done) win();
-  else if (!solved) checkAhead();
+  else if (!solved) {
+    if (host) host.progress(game.tubes.filter((t) => t.length && isComplete(t, sizeOf())).length / game.colors);
+    checkAhead();
+  }
 }
 
 // After each move, look ahead in the worker and say so at once if the puzzle
@@ -490,6 +499,7 @@ async function restart() {
 }
 
 async function hint() {
+  if (host?.silence) return;
   if (!game || game.done || game.solving || game.hardcore) return;
   $('hint-btn').disabled = true;
   const current = game;
@@ -555,6 +565,12 @@ async function win() {
   const moves = game.history.length;
   const assisted = !!(game.hints || game.extra);
   const r = resultRating();
+  if (host) {
+    sfx.jackpot();
+    ach.unlock('first');
+    host.finish({ won: true, moves, par: game.par, hints: game.hints, extra: game.extra });
+    return;
+  }
   if (game.mode === 'advanced') return winAdvanced(r);
   const p = progress();
   p.solved++;
@@ -858,9 +874,24 @@ function fromLink() {
   return null;
 }
 
-const link = fromLink();
+// A fight: a deal of the spec's colours with par from the solver.
+async function openChallenge(c) {
+  const mixing = setTimeout(() => ($('mixing').hidden = false), 180);
+  const result = await run('generate', { seed: c.seed, colors: c.colors });
+  clearTimeout(mixing);
+  $('mixing').hidden = true;
+  game = { id: 'lg', mode: 'lg', colors: result.colors, start: result.tubes, tubes: result.tubes.map((t) => t.slice()), layout: null, par: result.par, history: [], hints: 0, extra: false, done: false, challenge: null };
+  begin();
+  host.ready();
+}
+
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) load(link.spec, { challenge: link.challenge });
+if (host) {
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+} else if (link) load(link.spec, { challenge: link.challenge });
 else if (saved && !saved.done && saved.tubes) load(specOf(saved));
 else load({ mode: 'level', level: progress().level });
 
