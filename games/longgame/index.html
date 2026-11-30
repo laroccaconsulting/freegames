@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>The Long Game</title>
+    <meta name="description" content="A roguelite where every fight is one of the games. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="The Long Game" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <button class="title-btn" id="home-btn" aria-label="Main menu">
+          <span class="title-main" id="title">The Long Game</span>
+          <small class="title-sub" id="subtitle">The Fogbound Vale</small>
+        </button>
+        <div class="vitals" id="vitals" hidden>
+          <div class="vital hp" id="hp" aria-label="Health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg><b id="hp-text">50</b></div>
+          <div class="vital coins" aria-label="Coins"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" /><path d="M12 8.5v7M9.8 10.2h3.4a1.4 1.4 0 0 1 0 2.8h-2.4a1.4 1.4 0 0 0 0 2.8h3.4" /></svg><b id="coins">0</b></div>
+          <button class="vital deck-btn" id="deck-btn" aria-label="Your deck"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="11" height="15" rx="2" /><path d="M9 4.5V3.8A1.8 1.8 0 0 1 11 2h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-.5" /></svg><b id="deck-count">5</b></button>
+        </div>
+        <button class="icon-btn" id="settings-btn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></svg></button>
+      </header>
+      <div class="relic-bar" id="relic-bar" hidden></div>
+      <main class="stage" id="stage"></main>
+    </div>
+    <p class="visually-hidden" id="announce" aria-live="polite"></p>
+    <noscript><p style="padding: 24px">The Long Game needs JavaScript to run.</p></noscript>
+  </body>
+</html>

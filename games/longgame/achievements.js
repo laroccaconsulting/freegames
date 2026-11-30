@@ -1,0 +1,19 @@
+// This game's achievements: plain data, also shown on the games list
+// (scripts/build-sw.mjs copies every game's list into site/achievements.js).
+// id: stable forever (it's the save key). goal: a count to reach, for
+// achievements that fill up. secret: hidden until unlocked.
+export default [
+  { id: 'first-round', title: 'Opening move', desc: 'Win a round in a fight.' },
+  { id: 'first-fight', title: 'First blood', desc: 'Win a fight.' },
+  { id: 'elite', title: 'Giant killer', desc: 'Beat an elite.' },
+  { id: 'boss', title: 'The maps come home', desc: 'Beat the Cartographer.' },
+  { id: 'heat-1', title: 'Feeling the heat', desc: 'Win a run at heat 1 or higher.' },
+  { id: 'heat-3', title: 'Glowing coals', desc: 'Win a run at heat 3 or higher.' },
+  { id: 'heat-5', title: 'White hot', desc: 'Win a run at heat 5.' },
+  { id: 'big-hit', title: 'Overkill', desc: 'Deal 400 damage in one round.' },
+  { id: 'collector', title: 'Magpie', desc: 'Hold 8 relics in one run.' },
+  { id: 'polymath', title: 'Polymath', desc: 'Win a round with five different games in one run.' },
+  { id: 'daily', title: 'Same road for everyone', desc: 'Finish a daily run.' },
+  { id: 'runs-10', title: 'The long game', desc: 'Play 10 runs.', goal: 10 },
+  { id: 'untouched', title: 'Not a scratch', desc: 'Beat the boss without being hit in that fight.', secret: true },
+];

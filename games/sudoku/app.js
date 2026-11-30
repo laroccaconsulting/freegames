@@ -9,6 +9,11 @@ import { dateKey, dailyNumber, dailySeed, dailyStreak, parseHash, buildHash, sha
 import { icon, withIcon, medal } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+import { mulberry32, shuffle } from './core/rng.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { generate, candidatesOf, nextStep, conflicts, TECHNIQUES, unitName, ROW, COL, BOX } from './js/sudoku.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -93,7 +98,7 @@ let loadToken = 0;
 let clock = null;
 
 const specId = (s) => `${s.level}:${s.daily ? `d${s.daily}` : `n${s.n}`}`;
-const titleOf = (g) => (g.daily ? `Daily #${dailyNumber(g.daily, LAUNCH_DAY)}` : `${LEVEL_NAMES[g.level]} #${g.n}`);
+const titleOf = (g) => (g.challenge ? 'Fill the Grid' : g.daily ? `Daily #${dailyNumber(g.daily, LAUNCH_DAY)}` : `${LEVEL_NAMES[g.level]} #${g.n}`);
 const save = () => game && store.set('game', game);
 
 async function load(spec) {
@@ -148,6 +153,15 @@ function enter(v) {
   save();
   render();
   if (grid.every((x, i) => x === game.solution[i])) finish();
+  else progress();
+}
+
+// How much of a fight's grid is right so far.
+function progress() {
+  if (!host || !game) return;
+  const open = game.puzzle.filter((v) => !v).length;
+  const right = game.grid.filter((v, i) => !game.puzzle[i] && v === game.solution[i]).length;
+  host.progress(right / open);
 }
 
 const unitCells = (u) => [...Array(81).keys()].filter((j) => (u < 9 ? ROW(j) === u : u < 18 ? COL(j) === u - 9 : BOX(j) === u - 18));
@@ -188,6 +202,7 @@ const TECH_TEXT = {
 };
 
 function hint() {
+  if (host?.silence) return;
   if (!game || game.done) return;
   const wrong = game.grid.findIndex((v, i) => v && !game.puzzle[i] && v !== game.solution[i]);
   if (wrong >= 0) {
@@ -247,6 +262,12 @@ function finish() {
   render();
   sfx.win();
   document.querySelector('.su-grid')?.classList.add('solved');
+  if (host) {
+    ach.unlock('first');
+    ach.add('solved-50');
+    host.finish({ won: true, hints: game.hints });
+    return;
+  }
   const t = Math.round(game.time);
   const clean = !game.hints;
   const best = store.get('best', {});
@@ -482,9 +503,26 @@ function fromLink() {
   return null;
 }
 
+// A fight: a real puzzle with extra squares given so only `empties` are left.
+async function openChallenge(c) {
+  $('loading').hidden = false;
+  const made = await make(c.seed, c.level);
+  const puzzle = made.puzzle.slice();
+  const blanks = shuffle(puzzle.flatMap((v, i) => (v ? [] : [i])), mulberry32(c.seed + 1));
+  for (const i of blanks.slice(c.empties)) puzzle[i] = made.solution[i];
+  game = { challenge: true, level: c.level, puzzle, solution: made.solution, grid: puzzle.slice(), notes: new Array(81).fill(0), history: [], hints: 0, checks: 0, time: 0, done: false };
+  sel = game.grid.findIndex((v) => !v);
+  build();
+  host.ready();
+}
+
 const saved = store.get('game');
-load(fromLink() || (saved && !saved.done ? saved : { level: 'medium', daily: dateKey() }));
-if (!store.get('welcomed')) {
+if (host) {
+  host.hide('new-btn', 'menu-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+} else load(fromLink() || (saved && !saved.done ? saved : { level: 'medium', daily: dateKey() }));
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

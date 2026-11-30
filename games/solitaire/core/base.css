@@ -850,3 +850,10 @@ dialog.closing::backdrop {
   text-align: center;
   text-decoration: none;
 }
+
+/* A Long Game challenge (core/challenge.js): the frame has its own way
+   back and timer, so games hide menus and new-game buttons. */
+:root[data-challenge] .no-challenge,
+:root[data-silence] #hint-btn {
+  display: none !important;
+}

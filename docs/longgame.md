@@ -1,7 +1,9 @@
-# Quest: the roguelite that plays every game
+# The Long Game: the roguelite that plays every game
 
-Status: concept, not started. Working title "Quest" (folder `games/quest/`);
-the final name is open (see "Open questions").
+Status: **phase 1 built** (`games/longgame/`): one world (the Fogbound Vale),
+five games, 23 relics, events, shops, camps, elites, the Cartographer boss,
+heat 0–5 and a daily run. What's built is summarised in "Built so far"; the
+rest of this document is the long-term design.
 
 ## The idea in one paragraph
 
@@ -13,7 +15,7 @@ picked up on the way. Lose a fight and you lose health; lose all of it and
 the run ends. Bosses are multi-phase gauntlets across several games, and
 they are hard on purpose. Between runs you unlock new games, relics and
 worlds. The library keeps growing behind it: every new game ships with a
-**cartridge** that lets Quest use it, so each new game makes every run richer.
+**cartridge** that lets The Long Game use it, so each new game makes every run richer.
 
 ## Why this repo can do it well
 
@@ -170,7 +172,7 @@ limited seasonal world.
 - **Heat** (ascension): 20 levels, each adds one permanent trait or a
   tighter limit. Pick your own mix of heat modifiers for more rewards.
 - **Daily run**: seeded by date, same map and relics for everyone, a
-  spoiler-free share line (`Quest · Daily #41 · Act 3 · 🟩🟩🟨🟥 · heat 4`).
+  spoiler-free share line (`The Long Game · Daily #41 · Act 3 · 🟩🟩🟨🟥 · heat 4`).
 - **Seeded runs by link**: "beat my run" with no server.
 - **Unlocks between runs**: new cards (games), relics, worlds, starting
   decks ("The Scholar": Logic-heavy; "The Gambler": Fortune). Unlocks come
@@ -183,7 +185,7 @@ limited seasonal world.
 ### Principles still hold
 
 No ads, accounts, servers or dark patterns. No energy, no daily-login
-rewards, no streak guilt. Fully offline. Timers are the point of Quest,
+rewards, no streak guilt. Fully offline. Timers are the point of The Long Game,
 but the stand-alone games stay timer-free, and a **Gentle** setting swaps
 time limits for move limits so older players can still play every run.
 
@@ -191,55 +193,78 @@ time limits for move limits so older players can still play every run.
 
 ### The cartridge contract
 
-Each game that joins Quest adds one pure file, `games/<slug>/js/challenge.js`
-(no DOM, tested in Node):
+Each game that joins adds one pure file, `games/<slug>/js/challenge.js`
+(no DOM, tested in Node), exporting `cartridge`:
 
 ```js
+import { gradeByTime } from '../core/challenge.js';
+
 export const cartridge = {
   slug: 'mines',
   name: 'Minesweeper',
   kinds: {
     field: {
-      title: 'Minefield',
-      attrs: ['logic'],
-      mods: ['fog', 'haste', 'silence', 'start-size'],   // traits it supports
-      // rank 1..10: difficulty that rises steadily, proven winnable
-      make(rank, seed, mods) { return { size, mines, start, limitSec, ... }; },
-      // what the player must beat, shown before the fight
-      describe(spec) { return 'Clear 16×16 · 40 mines · 4:00'; },
-      // turn what happened into a normalised grade
-      grade(spec, outcome) { return { won, stars, margin }; },
+      name: 'Minefield',
+      attrs: ['logic'],              // logic, reflex, strategy, lore, craft, fortune
+      blurb: 'Clear every safe square. One mine ends it.',
+      mods: ['fog', 'silence'],      // traits the game itself understands
+      // rank 1..10 → a spec the game can play. Same seed, same spec.
+      make(rank, seed, mods) { return { game: 'mines', kind: 'field', w, h, mines, seed, limit, ... }; },
+      describe: (spec) => '12×12 field · 22 mines',   // short: it goes on a card
+      // A relic for this game, made by the run from the cartridge.
+      assist: { name: "Sapper's Lens", desc: '…', apply: (spec) => ({ ...spec, reveal: 5 }) },
+      // outcome (from the game, plus timeMs and freeHints) → { won, stars 0–3, p 0..1 }
+      grade: gradeByTime,
     },
   },
 };
 ```
 
-The game's own `app.js` then accepts a challenge link
-(`../mines/#q=<spec>`): it hides its top bar and saving, applies the spec
-and the mods, and reports the outcome when done. A shared helper in
+`spec.limit` (seconds) and `spec.silence` (no hints) mean the same in every
+game; the rest of a spec is the game's own business.
+
+The game's `app.js` plays a spec when opened as `../mines/#lg=<spec>`.
 `template/core/challenge.js` (synced into every game) does the plumbing:
 
 ```js
 import { challengeHost } from './core/challenge.js';
-const host = challengeHost();          // null when not inside Quest
-if (host) startChallenge(host.spec);   // ...later:
-host.finish({ won: true, timeMs, moves, flags });   // posts to Quest
+const host = challengeHost();           // null when played normally
+if (host) {
+  host.hide('new-btn', 'menu-btn');     // no menus or new games in a fight
+  host.lock('mode-btn');
+  startFromSpec(host.spec);
+  host.ready();                         // the frame starts the clock now
+} else normalStart();
+host?.progress(0.4);                    // as it goes: partial credit on a loss
+host?.finish({ won, hints, ...extras }); // once
 ```
 
-Quest opens the challenge in a full-screen frame over its own screen and
-listens for the result. Everything stays on one origin, so saving,
-themes and offline caching keep working.
+In challenge mode, `core/storage.js` keeps writes in memory (a fight never
+touches the player's saved game), the hub link, update notices and theme
+offers stay quiet, and `:root[data-silence] #hint-btn` is hidden. Guard the
+welcome dialog with `!host`. Achievements still count.
 
-Why a frame rather than importing each game's view: every game keeps its
-own polished screen and input with no rewrite, and adding a game to Quest
-is a small, separate change. Quest imports only the pure `challenge.js`
-files (to plan, preview and grade), never a game's UI.
+The Long Game opens the challenge in a full-screen frame with its own top
+strip (timer, give up) and listens for `ready`, `progress` and `done`
+messages. A boss phase can pass `carry` in its outcome (Minesweeper sends
+its mines and the cleared squares) to build the next phase's spec.
+
+### Adding a game
+
+1. Write `games/<slug>/js/challenge.js` and a test case runs it for free
+   (`tests/longgame.test.js` checks every cartridge at every rank).
+2. Add challenge mode to the game's `app.js` as above, and give a loss a
+   sensible `progress`.
+3. Import the cartridge in `games/longgame/js/catalog.js`. New cards, the
+   assist relic and reward offers follow automatically.
+4. Check it in a browser: `games/<slug>/#lg=<spec>` plays one challenge on
+   its own (encode a spec with `encodeSpec` from `core/challenge.js`).
 
 ### One exception to "self-contained"
 
-Quest uses its sibling folders (`../mines/`), so it works only in the
+The Long Game uses its sibling folders (`../mines/`), so it works only in the
 arcade's layout, where every game sits next to it (as on GitHub Pages).
-That is an explicit exception, like Corridors' online rooms. Quest's
+That is an explicit exception, like Corridors' online rooms. The Long Game's
 service worker precaches the sibling games' files, so a run works offline
 after one visit. The games themselves stay fully self-contained.
 
@@ -254,12 +279,12 @@ players (per-attribute skill) to tune damage, health and prices.
 
 ### Keeping the library growing
 
-- Add "**Quest cartridge**" to "Every game has" in PLAN.md once the
+- Add "**The Long Game cartridge**" to "Every game has" in PLAN.md once the
   contract is stable. `tests/cartridges.test.js` checks every cartridge:
   `make` is deterministic per seed, every rank is winnable (runs the
   game's solver or bot where it has one), `grade` handles wins and losses,
   `describe` is short enough for a phone.
-- New games are picked partly for what they give Quest. Gaps today:
+- New games are picked partly for what they give The Long Game. Gaps today:
   **Chess puzzles** (Strategy: mate-in-N and endgame drills; a small move
   generator and mate search, positions from a public-domain puzzle set or
   generated endgames), **memory** (a pairs game), **speed arithmetic**,
@@ -268,10 +293,34 @@ players (per-attribute skill) to tune damage, health and prices.
 - Relics, enemies and events are data files, so new content is cheap and
   can be added without touching the engine.
 
+## Built so far (phase 1)
+
+- **Games**: Minesweeper (Minefield), Nonograms (Hidden Picture), Sudoku
+  (Fill the Grid: a real puzzle with extra givens), Code Breaker (Code Lock:
+  stars from the solver's par) and Snake (Snake Pit: rocks, a target, a
+  speed). Each rank 1–10 is tuned in its cartridge.
+- **A run**: a boon relic, then a 12-floor map (fights, events, shops,
+  camps, elites, a treasure on floor 7, a camp before the boss). Draw three
+  cards per round; played cards rest until the hand runs dry.
+- **Scoring**: chips (10 + 40 × progress, +20 for a win, +10 a star) ×
+  mult (card level: ×1, ×1.5, ×2.2) × weak spots (×1.5), resistances (×0.5),
+  traits and relics. Losing a round costs the enemy's attack (less the more
+  you got done; half if you won).
+- **Traits**: Haste, Iron Will, Silence, Fog (Minefield numbers fade).
+- **23 relics** (`js/relics.js`), five of them made from cartridges.
+- **The Cartographer**: a 16×16-at-most fogged minefield, then a snake pit
+  whose rocks are that field's mines, then a nonogram of the ground you
+  cleared (checked line-solvable). Then again, a rank harder.
+- **Heat 0–5**, each unlocked by a win; **daily run** with a share line;
+  `#s=<seed>&h=<heat>` links to share a run; **Relaxed timers** setting.
+- **Balance**: `node scripts/longgame/simulate.mjs [runs] [heat]` plays runs
+  with modelled players. At heat 0 a player who wins rank-5 challenges about
+  half the time wins about one run in five; rank 6, half; rank 7, nine in ten.
+
 ## Phases
 
-1. **Prove the fun** (one PR): `core/challenge.js`, cartridges for Mines,
-   Nonograms, Sudoku, Code Breaker and Snake; Quest with one act: a map,
+1. ✅ **Prove the fun**: `core/challenge.js`, cartridges for Mines,
+   Nonograms, Sudoku, Code Breaker and Snake; The Long Game with one act: a map,
    six fights, one elite, one shop, the Cartographer boss, 12 relics,
    health and coins. No story yet. Playtest.
 2. **A real run**: three acts, events and checks, 40 relics, enemy
@@ -284,8 +333,8 @@ players (per-attribute skill) to tune damage, health and prices.
 ## Open questions
 
 - Name. Should say journey, challenge or keeper-of-games without a
-  trademark. Candidates: Quest, Gamekeeper, The Long Game, Waypoint, Grand Tour.
-- Does Quest become the front door (the hub opens to it), or stay one game
+  trademark. Candidates: The Long Game, Gamekeeper, The Long Game, Waypoint, Grand Tour.
+- Does The Long Game become the front door (the hub opens to it), or stay one game
   in the list? Phase 1 keeps it in the list.
-- Should achievements earned inside a Quest fight count for the game too?
+- Should achievements earned inside a The Long Game fight count for the game too?
   (Proposal: yes for skill achievements, no for daily ones.)

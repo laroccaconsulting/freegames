@@ -65,6 +65,7 @@ every game (and `hallows.js` to `site/`).
 | `fx.js`, `jewels.js` | Canvas particles; glossy jewel shapes |
 | `icons.js` | `icon(name)`, `medal(name)`, `withIcon(name, text)`: inline SVG line icons |
 | `hub.js` | `addHubLink()`: back button to the games list |
+| `challenge.js` | The Long Game's challenge mode: `challengeHost()` → `{ spec, ready, progress, finish, hide, lock }` or null; `gradeByTime`, `timeStars`, `encodeSpec`. See docs/longgame.md |
 | `pwa.js` | `registerServiceWorker({ onUpdateReady })` |
 
 ## Recipes
@@ -99,6 +100,11 @@ A level needs a reference solution that passes `node scripts/contraption/check.m
 (slack and exploit gates); `centre.mjs` picks the most forgiving solution.
 If an engine change alters any recorded machine, bump `ENGINE` in `js/physics.js`
 and re-record with `node scripts/contraption/golden.mjs --write`. Details: docs/contraption.md §13.
+
+**Add a game to The Long Game.** A pure `js/challenge.js` cartridge, challenge
+mode in `app.js`, one import in `games/longgame/js/catalog.js`. Steps in
+[docs/longgame.md](longgame.md#adding-a-game). The Long Game reaches into
+sibling folders (`../mines/`), so it only runs in the arcade layout.
 
 **Fixed content (e.g. Nonograms pictures).** Progress is saved by index, so
 only append; never reorder or remove.

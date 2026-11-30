@@ -351,3 +351,13 @@ body {
     animation: none;
   }
 }
+
+/* Long Game "Fog": numbers fade a few seconds after they're opened. */
+:root[data-fog] .sq.open {
+  animation: fog-fade 1s ease-in 2.5s forwards;
+}
+@keyframes fog-fade {
+  to {
+    color: transparent;
+  }
+}

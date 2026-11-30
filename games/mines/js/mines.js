@@ -135,9 +135,10 @@ export function solvable(w, h, mines, start) {
 }
 
 // A no-guess board: mines placed at random away from the start square,
-// re-rolled until the solver clears it by logic.
+// re-rolled until the solver clears it by logic. `size` is a SIZES key or
+// { w, h, mines } (The Long Game's fields).
 export function generate(size, seed, start) {
-  const { w, h, mines: count } = SIZES[size];
+  const { w, h, mines: count } = typeof size === 'string' ? SIZES[size] : size;
   const random = mulberry32(seed);
   const keepClear = new Set([start, ...neighbours(w, h, start)]);
   const cells = [...Array(w * h).keys()].filter((i) => !keepClear.has(i));
