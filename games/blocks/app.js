@@ -11,6 +11,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { PIECES, pieceAt, emptyBoard, place, fitsAnywhere, sweep } from './js/rules.js';
 import { botScore, bestMove } from './js/bot.js';
 import { THEMES, themeById } from './js/themes.js';
@@ -125,7 +129,7 @@ function begin() {
   announce(`${titleText()}. Drag pieces onto the board, or tap a piece and then a square.`);
 }
 
-const save = () => game && store.set('game', game);
+const save = () => game && !host && store.set('game', game);
 const limit = () => (game.mode === 'daily' ? DAILY_PIECES : Infinity);
 
 function nextPieces() {
@@ -143,6 +147,7 @@ function deal() {
 
 function titleText() {
   if (!game) return 'Blocks';
+  if (game.mode === 'lg') return 'Stonemason';
   if (game.mode === 'daily') return `Daily #${dailyNumber(game.date, LAUNCH_DAY)}`;
   return game.mode === 'zen' ? 'Zen' : 'Classic';
 }
@@ -155,10 +160,10 @@ function updateHud(snap = false) {
     const left = Math.max(0, DAILY_PIECES - game.n + game.hand.filter((h) => h != null).length);
     const streak = dailyStreak(dailyLog(), today());
     sub.textContent = `${left} pieces left${streak ? ` · ${streak}-day streak` : ''}`;
-  } else sub.textContent = game.mode === 'zen' ? 'No game over — take your time' : 'Endless';
-  $('target-label').textContent = game.mode === 'daily' ? 'Bot' : 'Best';
+  } else sub.textContent = game.mode === 'lg' ? `Reach ${game.target} points` : game.mode === 'zen' ? 'No game over — take your time' : 'Endless';
+  $('target-label').textContent = game.mode === 'daily' ? 'Bot' : game.mode === 'lg' ? 'Goal' : 'Best';
   const r = records();
-  $('target').textContent = fmt(game.mode === 'daily' ? game.target : game.mode === 'zen' ? r.zenBest : r.best);
+  $('target').textContent = fmt(game.mode === 'daily' || game.mode === 'lg' ? game.target : game.mode === 'zen' ? r.zenBest : r.best);
   // Roll the score up rather than jumping.
   if (snap) shownScore = game.score;
   const el_ = $('score');
@@ -211,6 +216,10 @@ function play(slot, row, col) {
   } else view.next = nextPieces();
   updateHud();
   save();
+  if (host) {
+    host.progress(game.score / host.spec.target);
+    if (game.score >= host.spec.target) return finish(true);
+  }
   afterMove();
 }
 
@@ -245,6 +254,16 @@ function afterMove() {
 async function finish(complete) {
   game.done = true;
   save();
+  if (host) {
+    const won = game.score >= host.spec.target;
+    if (won) await view.celebrate({ onJackpot: () => sfx.jackpot() });
+    else {
+      view.gameOver();
+      sfx.over();
+    }
+    host.finish({ won, score: game.score });
+    return;
+  }
   const r = records();
   r.games++;
   const prevBest = r.best;
@@ -490,9 +509,16 @@ function fromLink() {
   return { date: h.d > today() ? today() : h.d, challenge: /^\d+$/.test(h.m || '') ? Number(h.m) : null };
 }
 
-const link = fromLink();
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) newGame('daily', link);
+if (host) {
+  game = { mode: 'lg', date: null, seed: `blocks:lg:${host.spec.seed}`, target: host.spec.target, challenge: null, n: 0, hand: [null, null, null], board: emptyBoard(), score: 0, streak: 0, done: false, undo: [] };
+  deal();
+  host.hide('menu-btn', 'new-btn');
+  host.lock('mode-btn');
+  begin();
+  host.ready();
+} else if (link) newGame('daily', link);
 else if (saved && !saved.done && saved.board) {
   game = saved;
   begin();

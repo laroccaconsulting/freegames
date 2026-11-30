@@ -10,6 +10,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { COLS, ROWS, trySwap, validSwaps, isCleared, gemsLeft, adjacent } from './js/rules.js';
 import { generate, levelSpec, levelSeed, DAILY_SPEC, LAUNCH_DAY } from './js/levels.js';
 import { solve } from './js/solver.js';
@@ -75,6 +79,7 @@ const specId = (spec) => (spec.mode === 'daily' ? `daily:${spec.date}` : `level:
 
 function titleText() {
   if (!game) return 'Gems';
+  if (game.mode === 'lg') return 'Gem Vault';
   return game.mode === 'daily' ? `Daily #${dailyNumber(game.date, LAUNCH_DAY)}` : `Level ${game.level}`;
 }
 
@@ -103,7 +108,7 @@ function begin(enter) {
   announce(`${titleText()}. ${gemsLeft(game.grid)} gems. Clear them all in ${game.par} swaps for par.`);
 }
 
-const save = () => game && store.set('game', game);
+const save = () => game && !host && store.set('game', game);
 
 function replay() {
   let grid = game.start.slice();
@@ -164,7 +169,8 @@ async function swap(a, b) {
   if (current !== game) return;
   announce(`Cleared ${total} gems${res.steps.length > 1 ? ` in a ${res.steps.length}-step cascade` : ''}. ${gemsLeft(game.grid)} left.`);
   if (solved) win();
-  else if (!validSwaps(game.grid).length) {
+  else if (host) host.progress(1 - gemsLeft(game.grid) / gemsLeft(game.start));
+  if (!solved && !validSwaps(game.grid).length) {
     sfx.stuck();
     toast('No swaps left', { action: { label: 'Undo', onClick: undo } });
   }
@@ -197,6 +203,7 @@ async function restart() {
 }
 
 function hint() {
+  if (host?.silence) return;
   if (!game || game.done || board.busy) return;
   const found = solve(game.grid, { bound: 30, maxNodes: 20000 });
   if (!found.moves?.length) {
@@ -221,6 +228,12 @@ function resultRating() {
 
 async function win() {
   const moves = game.history.length;
+  if (host) {
+    sfx.jackpot();
+    ach.unlock('first');
+    host.finish({ won: true, moves, par: game.par, hints: game.hints });
+    return;
+  }
   const r = resultRating();
   const p = progress();
   p.solved++;
@@ -456,9 +469,17 @@ function fromLink() {
   return null;
 }
 
-const link = fromLink();
+const link = host ? null : fromLink();
 const saved = store.get('game');
-if (link) load(link.spec, { challenge: link.challenge });
+if (host) {
+  const c = host.spec;
+  const puzzle = generate(c.seed, { swaps: c.swaps, colors: c.colors });
+  game = { id: 'lg', mode: 'lg', start: puzzle.grid, grid: puzzle.grid.slice(), par: puzzle.par, proven: puzzle.proven, history: [], hints: 0, done: false, challenge: null };
+  host.hide('menu-btn');
+  host.lock('mode-btn');
+  begin(true);
+  host.ready();
+} else if (link) load(link.spec, { challenge: link.challenge });
 else if (saved && !saved.done && saved.grid) load(specOf(saved));
 else load({ mode: 'level', level: progress().level });
 

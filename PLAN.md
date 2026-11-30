@@ -85,10 +85,22 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): twelve games (Checkmate included),
-  three acts, renown unlocks, starting decks and a Codex. Next: cartridges
-  for Solitaire, Slide, Pipes, Bricks and the rest; more relics that change
-  how a game plays; a fourth world
+- **The Long Game** (`docs/longgame.md`): 26 games, three acts, renown,
+  starting decks, a Codex. Next: a title screen worth landing on
+- **Christmas look** (next, before the Daylight/Mono work): a seasonal look
+  for every game and the hub like Hallows, the default from 24 November to
+  6 January. Generalise `core/hallows.js` into a seasons module (dates,
+  scenery, the hub's "Theme for every game" switch listing each season);
+  games without their own Christmas styling ride on their dark palette under
+  core holly-and-gold tokens; the Long Game gets a snowy table
+- **Screen setting for every game (queued after Christmas): Daylight and
+  Mono.** One device-wide choice (`freegames:display`), on the hub and in
+  every game's Settings, that overrides seasons: Daylight forces a light,
+  high-contrast palette with no scenery, shadows or animation (bright sun,
+  tablets, e-paper); Mono is Daylight in greyscale, and games that rely on
+  colour switch to shapes or patterns (Pour's Mono theme, Flood and Code
+  Breaker symbols, Gems and Trio icons). Contraption's Paper look and Pour's
+  Mono theme are the models; the Long Game needs a paper table
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)

@@ -10,6 +10,10 @@ import { showResults, note } from './core/results.js';
 import { icon, withIcon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import * as P from './js/pipes.js';
 
 const LAUNCH_DAY = '2026-09-25';
@@ -56,7 +60,7 @@ let puzzle = null;
 let play = null;
 const specId = (s) => `${s.size}:${s.daily ? `d${s.daily}` : `n${s.n}`}`;
 const seedOf = (s) => (s.daily ? dailySeed('pipes', s.daily) : hashSeed(`pipes-${s.size}:${s.n}`));
-const titleOf = (s) => (s.daily ? `Daily #${dailyNumber(s.daily, LAUNCH_DAY)}` : `${LABELS[s.size]} #${s.n}`);
+const titleOf = (s) => (s.lg ? 'Waterworks' : s.daily ? `Daily #${dailyNumber(s.daily, LAUNCH_DAY)}` : `${LABELS[s.size]} #${s.n}`);
 const today = () => dateKey();
 
 function open(next) {
@@ -69,7 +73,7 @@ function open(next) {
   build();
   announce(`${titleOf(spec)}. ${puzzle.w} by ${puzzle.h}. Par ${puzzle.par}.`);
 }
-const save = () => spec && store.set(`p:${specId(spec)}`, { ...play, history: play.history.slice(-200) });
+const save = () => spec && !spec.lg && store.set(`p:${specId(spec)}`, { ...play, history: play.history.slice(-200) });
 
 // ---------- Board ----------
 
@@ -132,6 +136,7 @@ function turn(i, dir) {
   else sfx.turn();
   paint();
   if (P.isSolved(puzzle, play.rot)) finish();
+  else host?.progress(P.flow(puzzle, play.rot).filter(Boolean).length / play.rot.length);
 }
 
 function paint() {
@@ -147,7 +152,7 @@ function paint() {
   $('title').textContent = titleOf(spec);
   const n = on.filter(Boolean).length;
   const s = spec.daily ? dailyStreak(store.get('daily', {}), today()) : 0;
-  $('subtitle').textContent = `${LABELS[spec.size]} · ${Math.round((100 * n) / on.length)}% flowing${s ? ` · ${s}-day streak` : ''}`;
+  $('subtitle').textContent = `${LABELS[spec.size] || `${puzzle.w}×${puzzle.h}`} · ${Math.round((100 * n) / on.length)}% flowing${s ? ` · ${s}-day streak` : ''}`;
   $('undo-btn').disabled = !play.history.length || play.done;
   $('hint-btn').disabled = play.done;
 }
@@ -178,6 +183,7 @@ function restart() {
 
 // A hint turns one wrong tile the right way round, nearest the water first.
 function hint() {
+  if (host?.silence) return;
   if (play.done) return;
   const left = P.turnsLeft(puzzle, play.rot);
   const on = P.flow(puzzle, play.rot);
@@ -207,6 +213,11 @@ function finish() {
   save();
   paint();
   sfx.win();
+  if (host) {
+    ach.unlock('first');
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
   const r0 = rating(play.taps, puzzle.par);
   const r = play.hints ? { ...r0, label: 'Connected with help', emoji: '💡', icon: 'bulb', tier: Math.min(r0.tier, 1) } : r0;
   if (spec.daily) {
@@ -344,8 +355,24 @@ function fromLink() {
   if (LABELS[h.s] && Number(h.n) >= 1) return { size: h.s, n: Math.floor(Number(h.n)) };
   return null;
 }
-open(fromLink() || store.get('last') || { size: 'medium', daily: today() });
-if (!store.get('welcomed')) {
+// A fight: a board of the spec's size; an assist can pre-turn some tiles.
+function openChallenge(c) {
+  spec = { lg: true, size: 'lg' };
+  puzzle = P.generate(c.seed, { w: c.w, h: c.h }, { wrap: c.wrap });
+  puzzle.par = P.par(puzzle);
+  const rot = puzzle.start.slice();
+  if (c.preset) rot.forEach((r, i) => i % 3 === 0 && (rot[i] = 0));
+  play = { rot, taps: 0, history: [], hints: 0, done: false };
+  build();
+  host.ready();
+}
+
+if (host) {
+  host.hide('menu-btn', 'restart-btn');
+  host.lock('mode-btn');
+  openChallenge(host.spec);
+} else open(fromLink() || store.get('last') || { size: 'medium', daily: today() });
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

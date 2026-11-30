@@ -10,6 +10,10 @@ import { randomSeed } from './core/rng.js';
 import { dateKey, dailyNumber, dailySeed, dailyStreak, shareText } from './core/golf.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { injectSprite } from './js/art.js';
 import { RANK_LABELS, isRed, cardName } from './js/cards.js';
 import * as P from './js/peaks.js';
@@ -83,7 +87,7 @@ function start(g) {
 }
 
 // The cards and layout come back from the seed, so only the play is saved.
-const save = () => store.set('game', { ...game, cards: undefined, layout: undefined });
+const save = () => !host && store.set('game', { ...game, cards: undefined, layout: undefined });
 
 function load() {
   const saved = store.get('game');
@@ -169,6 +173,8 @@ function undo() {
 }
 
 function hint() {
+  if (host?.silence) return;
+  game.hints = (game.hints || 0) + 1;
   if (game.over) return;
   const line = game.mode !== 'golf' ? P.solve(game, { limit: 30000 }) : null;
   const all = P.moves(game);
@@ -188,6 +194,7 @@ const srcCard = (s) => (s === 'w' ? P.wasteTop(game) : game.layout[s].card);
 function after() {
   save();
   render();
+  host?.progress(1 - P.left(game) / game.layout.length);
   if (P.cleared(game)) return finish(true);
   if (!P.moves(game).length) finish(false);
 }
@@ -195,6 +202,11 @@ function after() {
 function finish(won) {
   game.over = true;
   save();
+  if (host) {
+    if (won) ach.unlock(game.mode === 'pyramid' ? 'pyramid' : 'tripeaks');
+    host.finish({ won, hints: game.hints || 0, p: 1 - P.left(game) / game.layout.length });
+    return;
+  }
   if (won && game.mode === 'tripeaks') ach.unlock('tripeaks');
   if (won && game.mode === 'pyramid') ach.unlock('pyramid');
   if (won && game.mode === 'golf') ach.unlock('golf-clear');
@@ -458,8 +470,17 @@ registerServiceWorker({
   onUpdateReady: () => toast('A new version is ready', { action: { label: 'Reload', onClick: () => location.reload() } }),
 });
 
-if (!load()) newDeal(store.get('mode', 'tripeaks'), { daily: today() });
-if (!store.get('welcomed')) {
+if (host) {
+  const g = P.winnableDeal(host.spec.mode, host.spec.seed);
+  g.daily = null;
+  g.par = null;
+  g.over = false;
+  host.hide('new-btn', 'menu-btn');
+  host.lock('mode-btn');
+  start(g);
+  host.ready();
+} else if (!load()) newDeal(store.get('mode', 'tripeaks'), { daily: today() });
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openHelp();
 }

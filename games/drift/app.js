@@ -10,6 +10,10 @@ import { Particles } from './core/fx.js';
 import { randomSeed, mulberry32 } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
+import { challengeHost } from './core/challenge.js';
+
+// A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
+const host = challengeHost();
 import { W, H, SHIP_R, newGame, step } from './js/drift.js';
 
 const store = makeStore('drift');
@@ -75,7 +79,8 @@ const stars = (() => {
 })();
 
 function reset() {
-  s = newGame(randomSeed());
+  s = newGame(host ? host.spec.seed : randomSeed());
+  if (host) s.lives = host.spec.lives;
   phase = 'ready';
   particles.clear();
   overlay('Hold to fly · it fires by itself', 'Tap to start');
@@ -83,6 +88,7 @@ function reset() {
 }
 
 function go() {
+  if (phase === 'over' && host) return;
   if (phase === 'over') return reset();
   if (phase === 'ready' || phase === 'paused') {
     phase = 'playing';
@@ -105,8 +111,15 @@ function handle(events) {
         shake = 14;
         particles.burst(e.x, e.y, palette.ship, 'confetti', { count: 30, speed: 220 });
       }
+    } else if (e.type === 'wave' && host && e.wave > host.spec.waves) {
+      phase = 'over';
+      sfx.wave();
+      ach.unlock('wave-2');
+      overlay('Field cleared!');
+      host.finish({ won: true });
     } else if (e.type === 'wave') {
       sfx.wave();
+      host?.progress((e.wave - 1) / host.spec.waves);
       toast(`Wave ${e.wave}`, { duration: 1200 });
       ach.unlock('wave-2');
       ach.at('wave-5', e.wave);
@@ -115,6 +128,10 @@ function handle(events) {
       sfx.extra();
       toast('Extra ship!', { duration: 1200 });
       ach.unlock('extra');
+    } else if (e.type === 'over' && host) {
+      phase = 'over';
+      overlay('Out of ships');
+      host.finish({ won: false, p: (s.wave - 1) / host.spec.waves });
     } else if (e.type === 'over') {
       phase = 'over';
       ach.at('score-10000', s.score);
@@ -352,7 +369,7 @@ function hud() {
   $('score').textContent = s.score;
   $('wave').textContent = s.wave;
   $('lives').textContent = '▲'.repeat(Math.max(0, Math.min(6, s.lives - (s.ship || s.over ? 1 : 0))));
-  $('best').textContent = `Best ${Math.max(store.get('best', 0), s.score)}`;
+  $('best').textContent = host ? `Clear ${host.spec.waves} wave${host.spec.waves > 1 ? 's' : ''}` : `Best ${Math.max(store.get('best', 0), s.score)}`;
 }
 function overlay(title, sub = '') {
   $('overlay').hidden = false;
@@ -390,6 +407,10 @@ registerServiceWorker({
 });
 
 reset();
+if (host) {
+  host.hide('menu-btn');
+  host.ready();
+}
 resize();
 addEventListener('resize', resize);
 requestAnimationFrame(frame);
