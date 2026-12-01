@@ -14,6 +14,7 @@ import * as ladder from './js/ladder.js';
 import * as wgrid from './js/grid.js';
 import * as wsearch from './js/search.js';
 import * as anagram from './js/anagram.js';
+import * as crypto from './js/crypto.js';
 import { rating, overText, squares } from './core/golf.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
@@ -71,7 +72,7 @@ async function loadDict() {
 // ---------- Puzzles ----------
 
 // spec: { mode: 'codeword' | 'wheel' | 'ladder' | 'grid' | 'search', daily: 'YYYY-MM-DD' } or { mode, n } (numbered puzzles)
-const MODE_NAMES = { codeword: 'Codeword', wheel: 'Word Wheel', ladder: 'Word Ladder', grid: 'Word Grid', search: 'Word Search', anagram: 'Anagrams' };
+const MODE_NAMES = { codeword: 'Codeword', wheel: 'Word Wheel', ladder: 'Word Ladder', grid: 'Word Grid', search: 'Word Search', anagram: 'Anagrams', crypto: 'Cryptogram' };
 const specId = (s) => `${s.mode}:${s.daily ? `d${s.daily}` : `n${s.n}`}`;
 const seedOf = (s) => (s.daily ? dailySeed(`words-${s.mode}`, s.daily) : hashSeed(`words-${s.mode}:${s.n}`));
 const titleOf = (s) => `${MODE_NAMES[s.mode]} ${s.daily ? `· Daily #${dailyNumber(s.daily, LAUNCH_DAY)}` : `#${s.n}`}`;
@@ -87,12 +88,12 @@ function open(next) {
   spec = next;
   store.set('last', spec);
   const seed = seedOf(spec);
-  const fresh = { codeword: () => codeword.generate(dict, seed), wheel: () => wheel.generate(dict, seed), ladder: () => ladder.generate(dict, seed), grid: () => wgrid.generate(dict, seed, prefixes()), search: () => wsearch.generate(dict, seed), anagram: () => anagram.generate(dict, seed) };
+  const fresh = { codeword: () => codeword.generate(dict, seed), wheel: () => wheel.generate(dict, seed), ladder: () => ladder.generate(dict, seed), grid: () => wgrid.generate(dict, seed, prefixes()), search: () => wsearch.generate(dict, seed), anagram: () => anagram.generate(dict, seed), crypto: () => crypto.generate(seed) };
   puzzle = fresh[spec.mode]();
   const saved = store.get(`p:${specId(spec)}`);
-  const blank = { codeword: { guesses: {}, hints: 0, checks: 0, time: 0, done: false }, wheel: { found: [], revealed: false, done: false }, ladder: { steps: [], hints: 0, done: false }, grid: { found: [], revealed: false, done: false }, search: { found: [], hints: 0, time: 0, done: false }, anagram: ANAGRAM_BLANK() };
+  const blank = { codeword: { guesses: {}, hints: 0, checks: 0, time: 0, done: false }, wheel: { found: [], revealed: false, done: false }, ladder: { steps: [], hints: 0, done: false }, grid: { found: [], revealed: false, done: false }, search: { found: [], hints: 0, time: 0, done: false }, anagram: ANAGRAM_BLANK(), crypto: { guesses: {}, hints: 0, checks: 0, time: 0, done: false } };
   play = { ...blank[spec.mode], ...saved };
-  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch, anagram: startAnagram })[spec.mode]();
+  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch, anagram: startAnagram, crypto: startCrypto })[spec.mode]();
   $('title').textContent = MODE_NAMES[spec.mode];
   $('subtitle').textContent = spec.daily ? `Daily #${dailyNumber(spec.daily, LAUNCH_DAY)}${streakText()}` : `Puzzle #${spec.n}`;
   announce(titleOf(spec));
@@ -677,6 +678,154 @@ function renderGrid() {
   $('score').replaceChildren(el('div', { class: 'chip' }, el('small', {}, 'Words'), el('b', {}, play.found.length)), el('div', { class: 'chip' }, el('small', {}, 'Points'), el('b', {}, pts)));
 }
 
+// ---------- Cryptogram ----------
+
+let cgSel = null; // the cipher letter selected
+let cgWrong = [];
+
+function startCrypto() {
+  cgSel = null;
+  cgWrong = [];
+  const words = puzzle.text.split(' ');
+  const quote = el('div', { class: 'cg-quote', role: 'grid', 'aria-label': 'Coded quote' });
+  for (const w of words) {
+    const word = el('span', { class: 'cg-word' });
+    for (const ch of w) {
+      const l = ch.toLowerCase();
+      if (l >= 'a' && l <= 'z') {
+        const c = puzzle.code[l];
+        word.append(el('button', { class: 'cg-cell', dataset: { c }, onclick: () => cgSelect(c) }, el('b', {}), el('small', {}, c.toUpperCase())));
+      } else word.append(el('span', { class: 'cg-punct' }, ch));
+    }
+    quote.append(word);
+  }
+  const kb = el('div', { class: 'kb' });
+  for (const row of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']) {
+    const r = el('div', { class: 'kb-row' });
+    for (const ch of row) r.append(el('button', { class: 'kb-key', dataset: { l: ch }, onclick: () => cgType(ch) }, ch.toUpperCase()));
+    kb.append(r);
+  }
+  kb.lastChild.append(el('button', { class: 'kb-key wide', onclick: () => cgType(''), 'aria-label': 'Clear' }, '⌫'));
+  $('stage').replaceChildren(el('div', { class: 'cg' }, quote, el('p', { class: 'cg-author', id: 'cg-author' }), kb));
+  $('toolbar').replaceChildren(
+    tool('check-btn', 'check', 'Check', cgCheck),
+    tool('hint-btn', 'bulb', 'Reveal', cgReveal),
+    tool('new-btn', 'infinity', 'New', () => open({ mode: 'crypto', n: nextNumber('crypto') })),
+    tool('menu-btn', 'levels', 'Menu', openMenu),
+  );
+  const first = puzzle.letters.find((l) => !puzzle.given.includes(l) && !play.guesses[puzzle.code[l]]);
+  if (first && !play.done) cgSel = puzzle.code[first];
+  clearInterval(clock);
+  let last = Date.now();
+  clock = setInterval(() => {
+    const now = Date.now();
+    if (spec?.mode === 'crypto' && !play.done && document.visibilityState === 'visible') play.time += (now - last) / 1000;
+    last = now;
+  }, 1000);
+  renderCrypto();
+}
+
+const cgGivenCipher = (c) => puzzle.given.some((l) => puzzle.code[l] === c);
+const cgPlainOf = (c) => Object.keys(puzzle.code).find((l) => puzzle.code[l] === c);
+
+function cgSelect(c) {
+  if (play.done || cgGivenCipher(c)) return;
+  cgSel = c;
+  renderCrypto();
+}
+
+function cgType(letter) {
+  if (play.done || !cgSel) return;
+  const guesses = { ...play.guesses };
+  if (letter) {
+    if (puzzle.given.includes(letter)) {
+      sfx.bad();
+      return toast(`${letter.toUpperCase()} is already given`);
+    }
+    for (const [c, l] of Object.entries(guesses)) if (l === letter) delete guesses[c];
+    guesses[cgSel] = letter;
+  } else delete guesses[cgSel];
+  play.guesses = guesses;
+  cgWrong = cgWrong.filter((c) => c !== cgSel);
+  sfx.key();
+  // On to the next cipher letter still blank, in reading order.
+  if (letter) {
+    const order = [...new Set([...puzzle.text.toLowerCase()].filter((ch) => ch >= 'a' && ch <= 'z').map((l) => puzzle.code[l]))];
+    const at = order.indexOf(cgSel);
+    const next = [...order.slice(at + 1), ...order.slice(0, at)].find((c) => !cgGivenCipher(c) && !guesses[c]);
+    if (next) cgSel = next;
+  }
+  save();
+  renderCrypto();
+  if (host) {
+    const need = puzzle.letters.filter((l) => !puzzle.given.includes(l));
+    host.progress(Math.min(0.9, need.filter((l) => guesses[puzzle.code[l]] === l).length / (need.length || 1)));
+  }
+  if (crypto.isSolved(puzzle, play.guesses)) finishCrypto();
+}
+
+function cgCheck() {
+  if (play.done) return;
+  cgWrong = crypto.mistakes(puzzle, play.guesses);
+  play.checks++;
+  save();
+  renderCrypto();
+  toast(cgWrong.length ? `${cgWrong.length} letter${cgWrong.length > 1 ? 's are' : ' is'} wrong` : 'Everything so far is right');
+}
+
+function cgReveal() {
+  if (play.done || host?.silence) return;
+  const target = cgSel && play.guesses[cgSel] !== cgPlainOf(cgSel) ? cgSel : puzzle.letters.map((l) => puzzle.code[l]).find((c) => !cgGivenCipher(c) && play.guesses[c] !== cgPlainOf(c));
+  if (!target) return;
+  play.guesses = { ...play.guesses };
+  for (const [c, l] of Object.entries(play.guesses)) if (l === cgPlainOf(target)) delete play.guesses[c];
+  play.guesses[target] = cgPlainOf(target);
+  play.hints++;
+  cgSel = target;
+  save();
+  renderCrypto();
+  if (crypto.isSolved(puzzle, play.guesses)) finishCrypto();
+}
+
+function renderCrypto() {
+  for (const cell of document.querySelectorAll('.cg-cell')) {
+    const c = cell.dataset.c;
+    const given = cgGivenCipher(c);
+    const l = given ? cgPlainOf(c) : play.guesses[c] || '';
+    cell.querySelector('b').textContent = l.toUpperCase();
+    cell.classList.toggle('given', given);
+    cell.classList.toggle('sel', c === cgSel && !play.done);
+    cell.classList.toggle('wrong', cgWrong.includes(c));
+  }
+  const used = new Set([...Object.values(play.guesses), ...puzzle.given]);
+  for (const k of document.querySelectorAll('.cg .kb-key[data-l]')) k.classList.toggle('used', used.has(k.dataset.l));
+  const a = $('cg-author');
+  if (a) a.textContent = play.done ? `— ${puzzle.author}` : '';
+  const left = puzzle.letters.filter((l) => !puzzle.given.includes(l) && play.guesses[puzzle.code[l]] !== l).length;
+  $('score').replaceChildren(el('div', { class: 'chip' }, el('small', {}, 'Letters'), el('b', {}, puzzle.letters.length - left)), el('div', { class: 'chip' }, el('small', {}, 'Of'), el('b', {}, puzzle.letters.length)));
+}
+
+function finishCrypto() {
+  play.done = true;
+  cgSel = null;
+  save();
+  clearInterval(clock);
+  renderCrypto();
+  document.querySelector('.cg-quote')?.classList.add('solved');
+  if (host) {
+    sfx.win();
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
+  ach.unlock('crypto');
+  if (!play.hints && !play.checks) ach.unlock('crypto-clean');
+  markDaily({ time: Math.round(play.time), hints: play.hints });
+  sfx.win();
+  const clean = !play.hints && !play.checks;
+  const text = `Words · ${titleOf(spec)} ${clean ? '💎' : '✅'}\nDecoded in ${formatTime(play.time)}${play.hints ? ` · 💡${play.hints}` : ''}`;
+  setTimeout(() => results({ title: 'Decoded!', medalIcon: clean ? 'diamond' : 'check', lines: [`“${puzzle.text}”`, `— ${puzzle.author}`, `Time: ${formatTime(play.time)}`], text }), 900);
+}
+
 // ---------- Anagrams ----------
 
 const ANAGRAM_BLANK = () => ({ cur: 0, solved: [], skipped: [], hints: 0, shown: 0, time: 0, done: false });
@@ -1070,9 +1219,9 @@ function openMenu() {
     const r = store.get(`daily-${mode}`, {})[key];
     const s = dailyStreak(store.get(`daily-${mode}`, {}), key);
     const streak = s ? ` · ${s}-day streak` : '';
-    if (!r) return `${{ codeword: 'Crack the number code', wheel: 'Nine letters, one in the middle', ladder: 'One letter at a time', grid: 'Trace words through the letters', search: 'Find the hidden words', anagram: 'Unscramble eight words' }[mode]}${streak}`;
+    if (!r) return `${{ codeword: 'Crack the number code', wheel: 'Nine letters, one in the middle', ladder: 'One letter at a time', grid: 'Trace words through the letters', search: 'Find the hidden words', anagram: 'Unscramble eight words', crypto: 'Decode a famous line' }[mode]}${streak}`;
     if (mode === 'codeword') return `Cracked in ${formatTime(r.time)}${streak}`;
-    if (mode === 'search') return `All found in ${formatTime(r.time)}${streak}`;
+    if (mode === 'search' || mode === 'crypto') return `${mode === 'crypto' ? 'Decoded' : 'All found'} in ${formatTime(r.time)}${streak}`;
     if (mode === 'anagram') return `${r.n} of ${r.total} in ${formatTime(r.time)}${streak}`;
     if (mode === 'ladder') return `${r.n} steps (par ${r.par})${streak}`;
     return `${r.n} of ${r.total} words${streak}`;
@@ -1089,9 +1238,10 @@ function openMenu() {
       menuCard('blocks', `Daily Word Grid #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('grid'), go({ mode: 'grid', daily: key })),
       menuCard('tiles', `Daily Word Search #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('search'), go({ mode: 'search', daily: key })),
       menuCard('shuffle', `Daily Anagrams #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('anagram'), go({ mode: 'anagram', daily: key })),
+      menuCard('key', `Daily Cryptogram #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('crypto'), go({ mode: 'crypto', daily: key })),
     ),
     el('div', { class: 'size-row' },
-      ...['codeword', 'wheel', 'ladder', 'grid', 'search', 'anagram'].map((m) => el('button', { class: 'btn', onclick: go({ mode: m, n: nextNumber(m) }) }, `New ${MODE_NAMES[m].replace('Word ', '').toLowerCase()}`)),
+      ...['codeword', 'wheel', 'ladder', 'grid', 'search', 'anagram', 'crypto'].map((m) => el('button', { class: 'btn', onclick: go({ mode: m, n: nextNumber(m) }) }, `New ${MODE_NAMES[m].replace('Word ', '').toLowerCase()}`)),
     ),
     el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: () => (dialog?.closeWith?.(null), openSettings()) }, withIcon('settings', 'Settings')), el('button', { class: 'btn', onclick: () => (dialog?.closeWith?.(null), openHelp()) }, withIcon('help', 'How to play'))),
   );
@@ -1122,6 +1272,7 @@ function openHelp() {
       el('p', {}, el('b', {}, 'Word Wheel.'), ' Make words of four letters or more. Every word must use the middle letter, and each letter only once. One word uses all nine. Rarer words count as bonus words.'),
       el('p', {}, el('b', {}, 'Word Ladder.'), ' Change one letter at a time to turn the top word into the bottom one. Every step must be a real word. Par is the shortest possible ladder.'),
       el('p', {}, el('b', {}, 'Word Grid.'), ' Drag across neighbouring letters (diagonals count) to spell words of three letters or more, using each square once per word. Longer words score more.'),
+      el('p', {}, el('b', {}, 'Cryptogram.'), ' A famous line or proverb with every letter swapped for another (never itself). Tap a letter, type what you think it stands for, and it fills in everywhere. The commonest letters are given.'),
       el('p', {}, el('b', {}, 'Anagrams.'), ' Eight scrambled words, getting longer. Tap the letters in order to spell the word; any real word that uses exactly those letters counts. Hint fixes the next letter; Skip shows the word and moves on.'),
       el('p', {}, el('b', {}, 'Word Search.'), ' Find every word in the list. Words run in straight lines across, down or diagonally, forwards or backwards. Drag from the first letter to the last, or tap both ends.'),
       el('p', { class: 'muted' }, 'Keyboard: type letters, Backspace deletes, Enter submits. Words come from the public-domain ENABLE list.'),
@@ -1191,7 +1342,7 @@ function fromLink() {
 
 // A fight from the spec's seed: a ladder, a wheel, a codeword, a letter grid
 // or a word search. Nothing is saved.
-const FIGHT_MODES = { ladder: 'ladder', wheel: 'wheel', code: 'codeword', grid: 'grid', search: 'search', anagram: 'anagram' };
+const FIGHT_MODES = { ladder: 'ladder', wheel: 'wheel', code: 'codeword', grid: 'grid', search: 'search', anagram: 'anagram', crypto: 'crypto' };
 function openChallenge(c) {
   const mode = FIGHT_MODES[c.kind];
   spec = { mode, lg: true };
@@ -1208,6 +1359,7 @@ function openChallenge(c) {
     grid: () => wgrid.generate(dict, c.seed, prefixes()),
     search: () => wsearch.generate(dict, c.seed, { size: c.size }),
     anagram: () => anagram.generate(dict, c.seed, { lengths: c.lengths }),
+    crypto: () => crypto.generate(c.seed, { given: c.given, maxLength: c.maxLength }),
   }[mode]();
   play = {
     ladder: { steps: [], hints: 0, done: false },
@@ -1216,8 +1368,9 @@ function openChallenge(c) {
     grid: { found: [], revealed: false, done: false },
     search: { found: [], hints: 0, time: 0, done: false },
     anagram: ANAGRAM_BLANK(),
+    crypto: { guesses: {}, hints: 0, checks: 0, time: 0, done: false },
   }[mode];
-  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch, anagram: startAnagram })[mode]();
+  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch, anagram: startAnagram, crypto: startCrypto })[mode]();
   host.lock('mode-btn');
   $('title').textContent = MODE_NAMES[mode];
   $('subtitle').textContent = {
@@ -1227,6 +1380,7 @@ function openChallenge(c) {
     grid: () => `Score ${gridNeed()} points`,
     search: () => `Find all ${puzzle.words.length} words`,
     anagram: () => `Unscramble all ${puzzle.words.length}`,
+    crypto: () => 'Decode the line',
   }[mode]();
   host.ready();
 }

@@ -5,6 +5,7 @@
 //   grid:   trace words through a 4×4 grid to reach a points target
 //   search: find every hidden word in a word search
 //   anagram: unscramble a run of words
+//   crypto: decode a famous line
 // Pure (no DOM); app.js plays them. The contract is in docs/longgame.md.
 
 import { clamp, tOf, gradeByTime } from '../core/challenge.js';
@@ -128,6 +129,24 @@ export const cartridge = {
         name: 'Letter Tiles',
         desc: 'Anagrams get 40% more time.',
         apply: (s) => ({ ...s, limit: Math.round(s.limit * 1.4) }),
+      },
+      grade: gradeByTime,
+    },
+    crypto: {
+      name: 'Cryptogram',
+      attrs: ['lore', 'logic'],
+      blurb: 'Every letter of a famous line is swapped for another. Decode it.',
+      mods: ['silence'],
+      make(rank, seed, mods = {}) {
+        const [given, maxLength] = [[6, 45], [5, 50], [5, 60], [4, 60], [4, 70], [3, 75], [3, 85], [2, 90], [2, 110], [1, 140]][Math.max(0, Math.min(9, Math.round(rank) - 1))];
+        const limit = Math.round((90 + maxLength * 2.4) * (1.1 - 0.15 * tOf(rank)));
+        return { game: 'words', kind: 'crypto', given, maxLength, seed, limit, silence: Boolean(mods.silence) };
+      },
+      describe: (s) => `A coded line · ${s.given} letter${s.given > 1 ? 's' : ''} given`,
+      assist: {
+        name: 'Cipher Wheel',
+        desc: 'Cryptograms give 2 more letters.',
+        apply: (s) => ({ ...s, given: s.given + 2 }),
       },
       grade: gradeByTime,
     },

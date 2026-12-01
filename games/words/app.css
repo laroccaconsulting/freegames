@@ -784,3 +784,79 @@ body {
   opacity: 0.25;
   pointer-events: none;
 }
+
+/* ---------- Cryptogram ---------- */
+.cg {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.cg-quote {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  padding: 6px 4px;
+}
+.cg-word {
+  display: inline-flex;
+  gap: 2px;
+}
+.cg-cell {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 26px;
+  padding: 2px 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.cg-cell b {
+  display: block;
+  width: 100%;
+  min-height: 1.35em;
+  border-bottom: 2px solid var(--border);
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.cg-cell small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.cg-cell.sel {
+  background: var(--accent-soft);
+}
+.cg-cell.sel b {
+  border-color: var(--accent);
+}
+.cg-cell.given b {
+  color: var(--text-muted);
+}
+.cg-cell.wrong b {
+  color: var(--danger);
+}
+.cg-punct {
+  align-self: flex-start;
+  font-size: 1.15rem;
+  line-height: 1.3;
+  padding-top: 2px;
+}
+.cg-author {
+  min-height: 1.3em;
+  margin: 0;
+  text-align: right;
+  font-style: italic;
+  color: var(--text-muted);
+}
+.cg-quote.solved .cg-cell b {
+  color: var(--accent);
+}
