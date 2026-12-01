@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Warehouse</title>
+    <meta name="description" content="Push every crate onto a target. Crates can't be pulled, so think before you shove. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Warehouse" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title"><h1>Warehouse</h1><small id="subtitle"></small></div>
+      <div class="chips"><span class="chip"><small>Pushes</small><b id="pushes">0</b></span><span class="chip"><small>Par</small><b id="par">–</b></span></div>
+    </header>
+    <main class="stage">
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="board-wrap" id="wrap"><div class="board" id="board" role="grid" aria-label="Warehouse floor"></div></div>
+    </main>
+    <nav class="toolbar">
+      <button class="tool" id="undo-btn"><span>Undo</span></button>
+      <button class="tool" id="restart-btn"><span>Restart</span></button>
+      <button class="tool" id="new-btn"><span>New</span></button>
+      <button class="tool" id="menu-btn"><span>Menu</span></button>
+    </nav>
+  </body>
+</html>

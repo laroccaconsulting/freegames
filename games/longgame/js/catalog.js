@@ -47,8 +47,9 @@ import { cartridge as stacker } from '../../stacker/js/challenge.js';
 import { cartridge as hex } from '../../hex/js/challenge.js';
 import { cartridge as echo } from '../../echo/js/challenge.js';
 import { cartridge as bluff } from '../../bluff/js/challenge.js';
+import { cartridge as warehouse } from '../../warehouse/js/challenge.js';
 
-export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand, stacker, hex, echo, bluff];
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand, stacker, hex, echo, bluff, warehouse];
 
 // Attributes: what kind of skill a card asks for. Enemies resist or fear them.
 export const ATTRS = {
