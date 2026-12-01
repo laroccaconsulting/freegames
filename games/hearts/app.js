@@ -8,6 +8,7 @@ import { registerServiceWorker } from './core/pwa.js';
 import { icon, medal } from './core/icons.js';
 import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { injectSprite } from './js/art.js';
 import { RANK_LABELS, isRed, cardName } from './js/cards.js';
@@ -55,14 +56,16 @@ const sfx = {
 
 // ---------- Game ----------
 
+// In a Long Game fight: one hand from the spec's deal, under a points target.
+const host = challengeHost();
 let s = null;
 let selected = [];
 let showing = null; // a finished trick on display
 let timer = null;
 
-function newGame() {
+function newGame(seed = randomSeed()) {
   clearTimeout(timer);
-  s = H.newGame(randomSeed());
+  s = H.newGame(seed);
   selected = [];
   showing = null;
   save();
@@ -126,6 +129,14 @@ function doPass() {
 
 function roundOver() {
   const over = s.phase === 'over';
+  if (host) {
+    const pts = s.moon === 0 ? 0 : s.moon != null ? 26 : s.taken[0];
+    const won = pts <= host.spec.target;
+    if (s.moon === 0) ach.unlock('moon');
+    if (won) sfx.win();
+    host.finish({ won, points: pts, hints: 0, p: Math.max(0, Math.min(0.9, 1 - (pts - host.spec.target) / 13)) });
+    return;
+  }
   ach.add('hands-100');
   if (s.moon === 0) ach.unlock('moon');
   if (s.moon == null && s.taken[0] === 0) ach.unlock('clean-hand');
@@ -282,11 +293,15 @@ registerServiceWorker({
 });
 
 const saved = store.get('game');
-if (saved?.hands) {
+if (host) {
+  host.hide('mode-btn', 'new-btn', 'menu-btn');
+  newGame(host.spec.seed);
+  host.ready();
+} else if (saved?.hands) {
   s = saved;
   step();
 } else newGame();
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openMenu();
 }

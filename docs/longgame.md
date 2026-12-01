@@ -4,7 +4,7 @@ Look and feel: see [longgame-style.md](longgame-style.md) (a storybook played
 on a table; every screen is HUD, scene, and a dock with one prompt).
 
 Status: **phase 1 built** (`games/longgame/`): one world (the Fogbound Vale),
-26 games, 44 relics, events, shops, camps, elites, the Cartographer boss,
+37 games, 44 relics, events, shops, camps, elites, the Cartographer boss,
 heat 0–5 and a daily run. What's built is summarised in "Built so far"; the
 rest of this document is the long-term design.
 
@@ -318,7 +318,7 @@ players (per-attribute skill) to tune damage, health and prices.
 
 ## Built so far (phase 1)
 
-- **Games** (26 games, 28 kinds of card; each rank 1–10 is tuned in its cartridge):
+- **Games** (37 games, 39 kinds of card; each rank 1–10 is tuned in its cartridge):
   - Logic: Minesweeper (Minefield), Nonograms (Hidden Picture), Sudoku (Fill
     the Grid: a real puzzle with extra givens), Code Breaker (Code Lock:
     stars from the solver's par)
@@ -337,9 +337,18 @@ players (per-attribute skill) to tune damage, health and prices.
     Burst), Blocks (Stonemason), Trio (Tile Stack), Bricks (Brick Wall),
     Flap (Flight of Gates), Drift (Rock Field), Reversi (Corner Duel),
     Checkers (Checkers Duel), Peaks (Card Peaks), Mahjong (Tile Garden).
-  - Not (yet) cartridges: Solitaire, Hearts, Spades, Backgammon, Corridors,
-    Morris, Mancala, Boxes, Rally, Pulse, Wand, Contraption: long games,
-    two-player games, or ones whose fun doesn't fit a short timed fight.
+  - Added in the third round: Mancala (Seed Duel), Morris (Mill Duel), Dots
+    and Boxes (Box Duel, the board grows with the rank), Corridors (Wall
+    Race), Backgammon (Bear-off Race: past each other, a pip lead or deficit
+    by rank), Hearts (Bleeding Hearts: one hand under a points target; the
+    moon counts as clean), Spades (Trump Hand: one hand against a head
+    start), Solitaire (Free Cells: a FreeCell deal, N cards home), Rally
+    (Paddle Match), Pulse (Neon Run: a proven generated level, tries until
+    the clock runs out), Wand (Spell Trials in the Practice Chamber).
+  - Not a cartridge: Contraption (a long build-and-test puzzle; its own
+    `js/challenge.js` is for friend links, not The Long Game).
+- **Variety**: every starting deck gets two random games on top of its five
+  (`DRIFTERS`), and card offers put games you don't carry first.
 - **Journey or short run**: a journey is three acts of 10 floors, each a
   world with its own enemies, elites, events and boss (`js/world.js`,
   `js/library.js`, `js/foundry.js`, assembled in `js/worlds.js`). Between

@@ -7,6 +7,7 @@ import { addHubLink } from './core/hub.js';
 import { registerServiceWorker } from './core/pwa.js';
 import { Particles } from './core/fx.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { SPELL_LIST, SPELLS_BY_ID, TEMPLATES } from './js/glyphs.js';
 import { prepare, recognize, fitTemplate, centroid } from './js/recognizer.js';
@@ -35,7 +36,9 @@ const byId = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 // ---------- where we are ----------
 
-let level = levelById(store.get('level', 'chamber'));
+// In a Long Game fight: the Practice Chamber, a number of trials to finish.
+const host = challengeHost();
+let level = levelById(host ? 'chamber' : store.get('level', 'chamber'));
 let world = makeWorld(level);
 let prepared = prepare(TEMPLATES);
 let done = new Set(); // steps finished in this visit to this place
@@ -281,8 +284,18 @@ function checkSteps(at = lastHit) {
       ach.at('all-trials', done.size);
     }
   }
+  if (host && !victory && level.kind === 'practice') {
+    host.progress(Math.min(1, done.size / host.spec.target));
+    if (done.size >= host.spec.target) {
+      victory = true;
+      sfx.win();
+      host.finish({ won: true, trials: done.size, hints: hostHints, p: 1 });
+      return;
+    }
+  }
   if (!victory && finished(world)) celebrate();
 }
+let hostHints = 0;
 
 function celebrate() {
   victory = true;
@@ -563,7 +576,10 @@ requestAnimationFrame((ts) => {
   last = ts;
   frame(ts);
 });
-if (!store.get('visited', false)) {
+if (host) {
+  host.hide('places-btn', 'settings-btn');
+  host.ready();
+} else if (!store.get('visited', false)) {
   store.set('visited', true);
   renderPlaces();
 }

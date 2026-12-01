@@ -8,6 +8,7 @@ import { registerServiceWorker } from './core/pwa.js';
 import { icon } from './core/icons.js';
 import { Particles } from './core/fx.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { W, H, R, PADDLE_H, TOP_Y, BOTTOM_Y, newMatch, step, aiTarget, aiSpeed } from './js/rally.js';
 
@@ -80,6 +81,14 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 let scale = 1;
 
+// In a Long Game fight: a short match against the spec's computer. Settings
+// writes stay in memory there, so this never changes the player's own.
+const host = challengeHost();
+if (host) {
+  settings.set('opponent', host.spec.level);
+  settings.set('to', host.spec.to);
+}
+
 function reset() {
   s = newMatch({ to: settings.get('to'), serveTo: 'bottom' });
   for (const k of Object.keys(memo)) delete memo[k];
@@ -92,7 +101,7 @@ function reset() {
 }
 
 function go() {
-  if (phase === 'over') return reset();
+  if (phase === 'over') return host ? undefined : reset();
   if (phase === 'ready' || phase === 'paused') {
     phase = 'playing';
     hideOverlay();
@@ -125,6 +134,14 @@ function handle(events) {
 
 function finish(side) {
   phase = 'over';
+  if (host) {
+    const won = side === 'bottom';
+    sfx.win(won);
+    if (won) ach.unlock('first-win');
+    overlay(won ? 'You win!' : 'The computer wins');
+    host.finish({ won, against: s.score.top, hints: 0, p: Math.min(0.9, s.score.bottom / s.to) });
+    return;
+  }
   if (!friend() && side === 'bottom') {
     ach.unlock('first-win');
     if (settings.get('opponent') === 'normal') ach.unlock('beat-normal');
@@ -381,7 +398,9 @@ registerServiceWorker({
   onUpdateReady: () => toast('A new version is ready', { action: { label: 'Reload', onClick: () => location.reload() } }),
 });
 
+if (host) host.hide('mode-btn', 'new-btn', 'menu-btn');
 reset();
 resize();
+host?.ready();
 addEventListener('resize', resize);
 requestAnimationFrame(frame);

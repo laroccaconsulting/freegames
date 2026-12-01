@@ -7,6 +7,7 @@ import { addHubLink } from './core/hub.js';
 import { registerServiceWorker } from './core/pwa.js';
 import { icon, medal } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { COORDS, LINES, newGame, moves, play, choose, inMill, takeable } from './js/morris.js';
 
@@ -63,15 +64,17 @@ const sfx = {
 // ---------- Game ----------
 
 // game: { opponent, state, history: [state], last: move }
+// In a Long Game fight, the spec picks the computer and who starts.
+const host = challengeHost();
 let game = null;
 let pick = null; // { from } while choosing where to move, or { from, to } while choosing what to take
 let thinking = null;
 
-function start() {
+function start(opts = {}) {
   clearTimeout(thinking);
-  const first = store.get('nextFirst', 1);
-  store.set('nextFirst', 3 - first);
-  game = { opponent: settings.get('opponent'), state: newGame(first), history: [], last: null };
+  const first = opts.first ?? store.get('nextFirst', 1);
+  if (!opts.first) store.set('nextFirst', 3 - first);
+  game = { opponent: opts.opponent ?? settings.get('opponent'), state: newGame(first), history: [], last: null };
   pick = null;
   save();
   build();
@@ -156,6 +159,16 @@ function undo() {
 function finish() {
   const s = game.state;
   const w = s.winner;
+  if (host) {
+    const mine = s.onBoard[1] + s.inHand[1];
+    const theirs = s.onBoard[2] + s.inHand[2];
+    if (w === 1) {
+      ach.unlock('first-win');
+      sfx.win();
+    } else sfx.lose();
+    host.finish({ won: w === 1, left: mine, hints: 0, p: clamp01(1 - (theirs - 2) / 7) * 0.5 + (mine / 9) * 0.4 });
+    return;
+  }
   if (!friend() && w === 1) {
     ach.unlock('first-win');
     if (game.opponent === 'normal') ach.unlock('beat-normal');
@@ -329,12 +342,17 @@ registerServiceWorker({
 });
 
 const saved = store.get('game');
-if (saved?.state && !saved.state.winner) {
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+if (host) {
+  host.hide('mode-btn', 'undo-btn', 'new-btn', 'menu-btn');
+  start({ opponent: host.spec.level, first: host.spec.first === 'you' ? 1 : 2 });
+  host.ready();
+} else if (saved?.state && !saved.state.winner) {
   game = saved;
   build();
   next();
 } else start();
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openMenu();
 }

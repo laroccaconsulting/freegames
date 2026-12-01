@@ -106,7 +106,8 @@ test('map: same seed, same map; four columns, paths reach the boss', () => {
 
 test('a new run: starter deck, a boon to pick, then the map', () => {
   const run = R.newRun({ seed: 5 });
-  assert.equal(run.deck.length, R.STARTER.length);
+  assert.equal(run.deck.length, R.STARTER.length + R.DRIFTERS);
+  assert.equal(new Set(run.deck.map((c) => c.kind)).size, run.deck.length, "drifters are new games");
   assert.equal(run.screen, 'boon');
   assert.equal(run.boon.relics.length, 3);
   assert.ok(!R.takeBoon(run, 'not-a-relic'));
@@ -141,7 +142,7 @@ test('a fight: hand of three, damage is chips × mult, wins pay, losses hurt', (
   assert.equal(run.reward.cards.length, 3);
   assert.ok(R.takeCard(run, 0));
   assert.ok(!R.takeCard(run, 1), 'one card per reward');
-  assert.equal(run.deck.length, R.STARTER.length + 1);
+  assert.equal(run.deck.length, R.STARTER.length + R.DRIFTERS + 1);
   assert.ok(R.leave(run));
   assert.equal(run.screen, 'map');
 });
@@ -425,7 +426,7 @@ test('starting decks, locked relics and renown', async () => {
   assert.ok(M.deckUnlocked(M.DECK.gambler, { fortune: 15 }));
   // A run from a deck.
   const run = R.newRun({ seed: 4, deck: 'gambler', locked: M.lockedRelics(0) });
-  assert.deepEqual(run.deck.map((c) => c.kind), M.DECK.gambler.cards);
+  assert.deepEqual(run.deck.slice(0, M.DECK.gambler.cards.length).map((c) => c.kind), M.DECK.gambler.cards);
   assert.ok(run.relics.includes('loaded-die'));
   assert.equal(run.coins, 80);
   // Locked relics never turn up.

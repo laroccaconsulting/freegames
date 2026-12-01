@@ -23,6 +23,8 @@ export const COLS = 4;
 export const START_HP = 50;
 export const STARTER = ['mines.field', 'nonograms.picture', 'sudoku.fill', 'codebreaker.lock', 'snake.pit'];
 export const HAND = 3;
+// Random cards added to every starting deck.
+export const DRIFTERS = 2;
 
 // Heat: optional difficulty, one level unlocked by each win.
 export const HEAT = [
@@ -130,6 +132,9 @@ export function newRun({ seed, heat = 0, daily = null, length = 'short', deck = 
     screen: 'boon',
     stats: { rounds: 0, wins: 0, stars: 0, damage: 0, best: 0, fights: 0, games: [] },
   };
+  // Two strangers join the starting deck, so every run meets different games.
+  const drift = rng(run, 'drifters');
+  for (const kind of shuffle(KIND_IDS.filter((k) => !start.cards.includes(k)), drift).slice(0, DRIFTERS)) addCard(run, kind, 1);
   // A first relic to start the build: one of three.
   const random = rng(run, 'boon');
   run.boon = { relics: shuffle(RELICS.filter((r) => r.rarity === 'common' && !run.relics.includes(r.id) && !run.locked.includes(r.id)).map((r) => r.id), random).slice(0, 3) };
@@ -441,9 +446,12 @@ function gain(run, n) {
 }
 
 function cardOffers(run, random, better = false) {
-  const kinds = shuffle(KIND_IDS.slice(), random);
-  // Practice: often one of the offers is a game the boss will ask for.
-  if (random() < 0.45) {
+  // Games you don't carry yet come first, so offers keep bringing new ones.
+  const owned = new Set(run.deck.map((c) => c.kind));
+  const mixed = shuffle(KIND_IDS.slice(), random);
+  const kinds = [...mixed.filter((k) => !owned.has(k)), ...mixed.filter((k) => owned.has(k))];
+  // Practice: sometimes one of the offers is a game the boss will ask for.
+  if (random() < 0.3) {
     const boss = shuffle(worldOf(run).boss.phases.map((p) => p.kind), random).find((k) => !kinds.slice(0, 2).includes(k));
     if (boss) kinds[2] = boss;
   }
