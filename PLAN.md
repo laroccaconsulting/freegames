@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 40 games, 46 kinds of card (every game but Contraption), three acts, renown,
+- **The Long Game** (`docs/longgame.md`): 42 games, 48 kinds of card (every game but Contraption), three acts, renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -104,10 +104,9 @@ The short list for the next sessions. Details are in the waves below.
   Breaker symbols, Gems and Trio icons). Contraption's Paper look and Pour's
   Mono theme are the models; the Long Game needs a paper table
 - **More games for the arcade and the Long Game** (gaps: Lore and Reflex
-  first). ✅ Built: Anagrams (Words), Stacker, Hex, Echo, and Long Game
-  cards for Codeword, Word Grid and Word Search. Still to come: **Bluff**
-  (liar's dice vs computers), **Warehouse** (box pushing, in Slide),
-  Slitherlink, Nurikabe and Number Link (Logic), Cryptogram (public-domain
+  first). ✅ Built: Anagrams (Words), Stacker, Hex, Echo, Bluff (liar's
+  dice), Warehouse (box pushing), and Long Game cards for Codeword, Word
+  Grid and Word Search. Still to come: Slitherlink, Nurikabe and Number Link (Logic), Cryptogram (public-domain
   quotes), Pairs (memory cards), Skyguard and Crossing (Reflex),
   Switchboard (lights puzzle), Tangram, Merge (number tiles), Twenty-One,
   9×9 Go, Ultimate Tic-tac-toe, Dominoes, Cribbage, Gin Rummy, Jigsaw
