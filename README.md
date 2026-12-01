@@ -37,6 +37,7 @@ below in `js/` (rules, kept free of the DOM and unit-tested in `tests/`).
 | [Trio](https://laroccaconsulting.github.io/freegames/trio/) | [`games/trio`](games/trio) | Tile match you can see through | `rules.js`, `solver.js`, `levels.js`, `render.js` |
 | [Blocks](https://laroccaconsulting.github.io/freegames/blocks/) | [`games/blocks`](games/blocks) | Block puzzle with a daily bot to beat | `rules.js`, `bot.js`, `render.js` |
 | [Gems](https://laroccaconsulting.github.io/freegames/gems/) | [`games/gems`](games/gems) | Match-3 puzzles, nothing random | `rules.js`, `solver.js`, `levels.js`, `render.js` |
+| [Bluff](https://laroccaconsulting.github.io/freegames/bluff/) | [`games/bluff`](games/bluff) | Liar's dice against one to three computer rivals (ones are wild); three levels that weigh the odds | `bluff.js` |
 | [Dice](https://laroccaconsulting.github.io/freegames/dice/) | [`games/dice`](games/dice) | Yacht and Ten Thousand | `yacht.js`, `tenk.js` |
 | [Checkmate](https://laroccaconsulting.github.io/freegames/mate/) | [`games/mate`](games/mate) | Chess puzzles: mate in 1 or 2, made on your device and proven to have one answer; daily three | `chess.js` (rules, mate solver, notation), `puzzles.js` (generator), `pieces.js` (drawn pieces), `worker.js` |
 | [Checkers](https://laroccaconsulting.github.io/freegames/checkers/) | [`games/checkers`](games/checkers) | Jump, crown, and outwit the computer | `engine.js`, `bot.js` + `bot-worker.js` |

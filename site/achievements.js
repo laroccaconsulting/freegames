@@ -91,6 +91,49 @@ export default {
       "goal": 7
     }
   ],
+  "bluff": [
+    {
+      "id": "first-win",
+      "title": "Last cup standing",
+      "desc": "Win a table."
+    },
+    {
+      "id": "caught",
+      "title": "Caught you",
+      "desc": "Call a bluff that was a bluff."
+    },
+    {
+      "id": "honest",
+      "title": "Honest face",
+      "desc": "Have a true bid of yours called."
+    },
+    {
+      "id": "exact",
+      "title": "On the nose",
+      "desc": "Get called on a bid that was there exactly."
+    },
+    {
+      "id": "beat-hard",
+      "title": "Poker face",
+      "desc": "Win against Hard rivals."
+    },
+    {
+      "id": "full-table",
+      "title": "Full table",
+      "desc": "Win a table of four."
+    },
+    {
+      "id": "flawless",
+      "title": "Never lifted",
+      "desc": "Win without losing a die."
+    },
+    {
+      "id": "wins-10",
+      "title": "Regular",
+      "desc": "Win 10 tables.",
+      "goal": 10
+    }
+  ],
   "boxes": [
     {
       "id": "first-win",

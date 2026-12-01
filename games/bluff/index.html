@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Bluff</title>
+    <meta name="description" content="Liar's dice against the computer: bid on the dice under every cup, or call a bluff. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bluff" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title"><h1>Bluff</h1><small id="subtitle">Liar’s dice</small></div>
+    </header>
+    <main class="stage">
+      <div class="rivals" id="rivals"></div>
+      <div class="table" id="table">
+        <p class="bid-now" id="bid-now" aria-live="polite"></p>
+        <p class="status" id="status"></p>
+        <div class="reveal" id="reveal" hidden></div>
+      </div>
+      <div class="mine">
+        <div class="cup-label"><span>Your cup</span><small id="my-count"></small></div>
+        <div class="dice" id="my-dice"></div>
+      </div>
+      <div class="controls" id="controls">
+        <div class="picker">
+          <div class="qty"><button class="btn round" id="q-down" aria-label="Fewer">−</button><b id="q">1</b><button class="btn round" id="q-up" aria-label="More">+</button></div>
+          <div class="faces" id="faces"></div>
+        </div>
+        <div class="actions"><button class="btn" id="call-btn">Liar!</button><button class="btn btn-primary" id="bid-btn">Bid</button></div>
+      </div>
+    </main>
+    <nav class="toolbar">
+      <button class="tool" id="new-btn"><span>New</span></button>
+      <button class="tool" id="menu-btn"><span>Settings</span></button>
+    </nav>
+  </body>
+</html>
