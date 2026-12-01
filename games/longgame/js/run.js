@@ -329,7 +329,7 @@ export function resolve(run, outcome) {
   b.chip('Progress', 10 + Math.round(40 * grade.p));
   if (grade.won) {
     b.chip('Win', 20);
-    b.chip(`${'★'.repeat(grade.stars)}`, 10 * grade.stars);
+    b.chip(`${'★'.repeat(grade.stars)}`, STAR_CHIPS * grade.stars);
   }
   b.add(`Card ${LEVELS[pend.level].roman}`, LEVELS[pend.level].mult);
   if (enemy.tier === 'boss' && drilled(run, pend.kind)) b.add('Drilled', DRILL * drilled(run, pend.kind));
@@ -374,7 +374,7 @@ export function resolve(run, outcome) {
     if (has(run, 'butchers-ledger')) result.coins = gain(run, Math.floor((damage - before) / 4));
     win(run, enemy);
   } else {
-    let taken = Math.round(enemy.atk * (grade.won ? 0.5 : 1 - 0.4 * grade.p));
+    let taken = Math.round(enemy.atk * (grade.won ? STRIKE_ON_WIN[grade.stars] : LOSS_STRIKE - 0.3 * grade.p));
     if (taken > 0 && has(run, 'second-wind') && !f.windUsed) {
       f.windUsed = true;
       taken = 0;
@@ -398,6 +398,13 @@ export function resolve(run, outcome) {
   f.last = result;
   return result;
 }
+
+// Stars are worth chips, and a clean win keeps the foe from striking back:
+// a 3-star win takes no hit, 2 stars a quarter, 1 star half.
+export const STAR_CHIPS = 15;
+export const STRIKE_ON_WIN = [1, 0.5, 0.25, 0];
+// A loss strikes in full, softened a little by how far you got.
+export const LOSS_STRIKE = 1.2;
 
 function win(run, enemy) {
   const random = rng(run, `reward:${run.floor}`);
