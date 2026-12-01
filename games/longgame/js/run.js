@@ -258,7 +258,7 @@ export function prepare(run, uid) {
 function applyRules(run, spec, card, traits) {
   let s = { ...spec };
   if (traits.includes('silence')) s.silence = true;
-  if (traits.includes('haste')) s.limit = Math.round(s.limit * 0.6);
+  if (traits.includes('haste')) s.limit = Math.round(s.limit * 0.7);
   for (const id of run.relics) if (RELIC[id]?.spec) s = RELIC[id].spec(s, { run, card });
   if (run.gentle) s.limit = Math.round(s.limit * 1.5);
   return s;

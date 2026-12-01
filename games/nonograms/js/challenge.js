@@ -6,7 +6,7 @@ import { mulberry32 } from '../core/rng.js';
 import { fromPicture, solve } from './nonogram.js';
 
 // Square sizes by rank 1..10.
-const SIZES = [5, 5, 6, 7, 8, 10, 10, 12, 13, 15];
+const SIZES = [5, 5, 5, 6, 6, 7, 8, 8, 10, 10];
 
 export const cartridge = {
   slug: 'nonograms',
@@ -20,7 +20,8 @@ export const cartridge = {
       mods: ['silence'],
       make(rank, seed, mods = {}) {
         const n = SIZES[Math.max(0, Math.min(9, Math.round(rank) - 1))];
-        const limit = Math.round(20 + n * n * (1.7 - 0.35 * tOf(rank)));
+        // About 3s a square at the start, 2.4s at the top: a 10×10 gets 4½ minutes.
+        const limit = Math.round(25 + n * n * (3 - 0.6 * tOf(rank)));
         return { game: 'nonograms', kind: 'picture', w: n, h: n, seed, limit, reveal: 0, silence: Boolean(mods.silence) };
       },
       describe: (s) => `${s.w}×${s.h} picture${s.rows ? ' (drawn from the last phase)' : ''}${s.reveal ? ` · ${s.reveal} squares shown` : ''}`,

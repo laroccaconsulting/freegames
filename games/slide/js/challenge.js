@@ -41,7 +41,7 @@ export const cartridge = {
       mods: ['silence'],
       make(rank, seed, mods = {}) {
         const steps = at([10, 16, 24, 32, 44, 60, 80, 110, 150, 200], rank);
-        return { game: 'slide', kind: 'tiles', n: 3, steps, seed, limit: at([60, 70, 85, 100, 115, 130, 140, 150, 160, 170], rank), silence: Boolean(mods.silence) };
+        return { game: 'slide', kind: 'tiles', n: 3, steps, seed, limit: at([60, 75, 90, 110, 130, 150, 170, 200, 220, 240], rank), silence: Boolean(mods.silence) };
       },
       describe: (s) => `3×3 tiles · ${s.steps < 40 ? 'lightly' : s.steps < 100 ? 'well' : 'fully'} shuffled`,
       grade: byMoves(6),

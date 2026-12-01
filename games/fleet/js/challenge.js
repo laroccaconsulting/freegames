@@ -5,7 +5,7 @@
 import { clamp } from '../core/challenge.js';
 
 // Shells beyond par by rank 1..10.
-const SPARE = [26, 22, 18, 15, 12, 10, 8, 6, 4, 2];
+const SPARE = [26, 24, 21, 18, 16, 14, 12, 10, 8, 6];
 
 export const cartridge = {
   slug: 'fleet',

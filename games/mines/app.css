@@ -352,12 +352,16 @@ body {
   }
 }
 
-/* Long Game "Fog": numbers fade a few seconds after they're opened. */
+/* Long Game "Fog": numbers fade to a faint grey a few seconds after they're
+   opened. Still there if you look hard, but their colours are gone. */
+:root[data-fog] {
+  --fog-faint: color-mix(in srgb, var(--text) 30%, transparent);
+}
 :root[data-fog] .sq.open {
-  animation: fog-fade 1s ease-in 2.5s forwards;
+  animation: fog-fade 1.2s ease-in 3s forwards;
 }
 @keyframes fog-fade {
   to {
-    color: transparent;
+    color: var(--fog-faint);
   }
 }
