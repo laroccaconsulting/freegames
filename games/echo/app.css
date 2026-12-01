@@ -1,0 +1,197 @@
+/* Colours as variables, so each theme only swaps values. Each pad has its
+   own colour, note and shape; the shapes keep it playable without colour. */
+:root {
+  --pad-0: #e0533f;
+  --pad-1: #f0a63a;
+  --pad-2: #3fae6a;
+  --pad-3: #3a7fd6;
+  --pad-4: #8a5ad6;
+  --pad-5: #d64f9a;
+  --pad-6: #2bb3b1;
+  --pad-7: #9a7a32;
+  --pad-8: #5b6577;
+  --pad-dim: 0.42;
+  --stage-bg: transparent;
+}
+:root[data-theme='hallows'] {
+  --pad-0: #f08a24;
+  --pad-1: #c7a8ff;
+  --pad-2: #7fd16b;
+  --pad-3: #9b6cf0;
+  --pad-4: #ffcf6b;
+  --pad-5: #e0533f;
+}
+:root[data-season='christmas'][data-theme] {
+  --pad-0: #e0483e;
+  --pad-1: #f2c14e;
+  --pad-2: #2f9e5b;
+  --pad-3: #e8e4d8;
+  --pad-4: #8fc7ff;
+  --pad-5: #c0392f;
+  --pad-6: #6fd18a;
+  --pad-7: #d9a441;
+  --pad-8: #b9c6d8;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.topbar .title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.topbar h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.topbar small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+}
+.chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.chip small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.chip b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 16px;
+}
+.status {
+  min-height: 1.4em;
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.pads {
+  --cols: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 14px;
+  width: min(92vw, 420px, 58vh);
+}
+.pad {
+  position: relative;
+  aspect-ratio: 1;
+  appearance: none;
+  border: 0;
+  border-radius: 26%;
+  background: var(--c);
+  opacity: var(--pad-dim);
+  cursor: pointer;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.12s, transform 0.08s, box-shadow 0.12s;
+  display: grid;
+  place-items: center;
+}
+.pad svg {
+  width: 38%;
+  height: 38%;
+  fill: rgba(255, 255, 255, 0.85);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+}
+.pad.lit {
+  opacity: 1;
+  transform: scale(1.04);
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12), 0 0 34px 2px var(--c);
+}
+.pad.wrong {
+  animation: shake 0.4s;
+}
+.pads.listening .pad {
+  opacity: 0.62;
+}
+.pads.listening .pad:active {
+  opacity: 1;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad,
+  .pad.lit {
+    transform: none;
+    transition: none;
+  }
+  .pad.wrong {
+    animation: none;
+  }
+}
+.go {
+  min-width: 160px;
+}
+.go[hidden] {
+  display: none;
+}
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px 8px;
+}
+.toolbar .tool {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 70px;
+  padding: 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.toolbar .tool:disabled {
+  opacity: 0.4;
+}

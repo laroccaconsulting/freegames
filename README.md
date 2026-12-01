@@ -45,6 +45,7 @@ below in `js/` (rules, kept free of the DOM and unit-tested in `tests/`).
 | [Snake](https://laroccaconsulting.github.io/freegames/snake/) | [`games/snake`](games/snake) | Swipe, eat, grow. Or play Zen | `snake.js` |
 | [Bricks](https://laroccaconsulting.github.io/freegames/bricks/) | [`games/bricks`](games/bricks) | Paddle, ball, smash every brick | `bricks.js` |
 | [Rally](https://laroccaconsulting.github.io/freegames/rally/) | [`games/rally`](games/rally) | Paddle tennis vs the computer or a friend | `rally.js` |
+| [Echo](https://laroccaconsulting.github.io/freegames/echo/) | [`games/echo`](games/echo) | Watch pads light up (each with a note and a shape), play the sequence back; 4, 6 or 9 pads, backwards mode, a daily sequence | `echo.js` |
 | [Stacker](https://laroccaconsulting.github.io/freegames/stacker/) | [`games/stacker`](games/stacker) | Drop sliding blocks into a tower; perfect drops keep it wide, three in a row grow it back | `stacker.js` |
 | [Flap](https://laroccaconsulting.github.io/freegames/flap/) | [`games/flap`](games/flap) | Tap to fly through the gaps | `flap.js` |
 | [Drift](https://laroccaconsulting.github.io/freegames/drift/) | [`games/drift`](games/drift) | Fly, shoot, dodge the rocks | `drift.js` |

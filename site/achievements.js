@@ -558,6 +558,43 @@ export default {
       "goal": 50000
     }
   ],
+  "echo": [
+    {
+      "id": "first-round",
+      "title": "Heard you",
+      "desc": "Echo your first round."
+    },
+    {
+      "id": "reach-8",
+      "title": "Good ear",
+      "desc": "Echo a sequence of 8.",
+      "goal": 8
+    },
+    {
+      "id": "reach-15",
+      "title": "Long memory",
+      "desc": "Echo a sequence of 15.",
+      "goal": 15
+    },
+    {
+      "id": "reach-25",
+      "title": "Perfect recall",
+      "desc": "Echo a sequence of 25.",
+      "goal": 25
+    },
+    {
+      "id": "reverse-8",
+      "title": "Rewind",
+      "desc": "Echo 8 backwards.",
+      "goal": 8
+    },
+    {
+      "id": "nine-10",
+      "title": "Nine pads",
+      "desc": "Echo 10 with nine pads.",
+      "goal": 10
+    }
+  ],
   "flap": [
     {
       "id": "bronze",
