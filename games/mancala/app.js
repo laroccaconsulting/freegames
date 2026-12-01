@@ -8,6 +8,7 @@ import { registerServiceWorker } from './core/pwa.js';
 import { icon } from './core/icons.js';
 import { mulberry32, randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { STORE, pitsOf, newGame, legalMoves, play, replay, chooseMove, analyse, explain } from './js/engine.js';
 
@@ -57,6 +58,8 @@ const sfx = {
 // game: { mode, level, human: 0 | 1, seeds, first, moves, hints }
 let game = null;
 let state = null;
+// In a Long Game fight, the spec picks the computer and who starts.
+const host = challengeHost();
 let shown = null; // pits being drawn (differs from state.pits mid-animation)
 let busy = false;
 let hint = null;
@@ -160,6 +163,7 @@ async function maybeBot() {
 }
 
 function showHint() {
+  if (host?.silence) return;
   if (!canAct()) return;
   hint = explain(state, analyse(state, { timeMs: 600 }));
   game.hints++;
@@ -170,6 +174,15 @@ function showHint() {
 
 function finished() {
   const w = state.winner;
+  if (host) {
+    const mine = state.pits[STORE[game.human]];
+    const theirs = state.pits[STORE[1 - game.human]];
+    const won = w === game.human;
+    if (won) ach.unlock('first-win');
+    setTimeout(won ? sfx.win : () => {}, 300);
+    host.finish({ won, margin: mine - theirs, hints: game.hints, p: mine / (mine + theirs || 1) });
+    return;
+  }
   const won = game.mode === 'bot' && w === game.human;
   if (won) {
     ach.unlock('first-win');
@@ -331,7 +344,11 @@ function resume() {
   }
 }
 
-resume();
+if (host) {
+  host.hide('new-btn', 'undo-btn', 'settings-btn');
+  start({ mode: 'bot', level: host.spec.level, first: host.spec.first });
+  host.ready();
+} else resume();
 addHubLink();
 registerServiceWorker({
   onUpdateReady: () => toast('A new version is ready', { action: { label: 'Reload', onClick: () => location.reload() } }),

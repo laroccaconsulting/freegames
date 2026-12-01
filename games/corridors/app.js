@@ -8,6 +8,7 @@ import { registerServiceWorker } from './core/pwa.js';
 import { parseHash } from './core/golf.js';
 import { icon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { newGame, applyMove, legalPawnMoves, wallError, moveError, shortestPath, isValidState, hashState } from './js/engine.js';
 import { chooseMove, routeChanges } from './js/bot.js';
@@ -102,6 +103,9 @@ function playerName(i, { short = false } = {}) {
   return COLOR_NAMES[i];
 }
 
+// In a Long Game fight, the spec picks the computer and who starts.
+const host = challengeHost();
+
 const winsText = (i) => (playerName(i) === 'You' ? 'You win!' : `${playerName(i)} wins!`);
 
 function canAct() {
@@ -188,6 +192,14 @@ function moved(move) {
 
 function finished() {
   const w = game.state.winner;
+  if (host) {
+    const won = w === game.human;
+    const theirs = shortestPath(game.state, 1 - game.human);
+    const mine = shortestPath(game.state, game.human);
+    if (won) ach.unlock('first-win');
+    host.finish({ won, left: won ? theirs : 0, hints: game.hints || 0, p: won ? 1 : Math.max(0, 1 - mine / 8) });
+    return;
+  }
   if (game.mode === 'bot' && w === game.human) {
     ach.unlock('first-win');
     if (game.level === 'medium') ach.unlock('beat-medium');
@@ -373,6 +385,8 @@ function undo() {
 }
 
 async function showHint() {
+  if (host?.silence) return;
+  if (host && game) game.hints = (game.hints || 0) + 1;
   if (!canAct() || game.mode === 'online') return;
   const state = game.state;
   $('hint-btn').disabled = true;
@@ -772,7 +786,11 @@ function resume() {
   }
 }
 
-resume();
+if (host) {
+  host.hide('new-btn', 'undo-btn', 'invite-btn', 'settings-btn');
+  startLocal({ mode: 'bot', players: 2, level: host.spec.level, first: host.spec.first });
+  host.ready();
+} else resume();
 
 addHubLink();
 

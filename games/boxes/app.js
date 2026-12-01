@@ -7,6 +7,7 @@ import { addHubLink } from './core/hub.js';
 import { registerServiceWorker } from './core/pwa.js';
 import { icon, medal } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { newGame, play, choose, over, winner, ends, lineCount } from './js/boxes.js';
 
@@ -59,17 +60,19 @@ const sfx = {
 // ---------- Game ----------
 
 // game: { opponent, state, history: [state], last: line, fresh: [box] }
+// In a Long Game fight, the spec picks the board, the computer and who starts.
+const host = challengeHost();
 let game = null;
 let thinking = null;
 
-function start({ keepFirst = false } = {}) {
+function start({ keepFirst = false, spec = null } = {}) {
   clearTimeout(thinking);
-  const size = settings.get('size');
+  const size = spec?.size ?? settings.get('size');
   // Take turns going first, game by game.
-  const first = keepFirst && game ? game.state.first : store.get('nextFirst', 1);
-  store.set('nextFirst', 3 - first);
+  const first = spec ? (spec.first === 'you' ? 1 : 2) : keepFirst && game ? game.state.first : store.get('nextFirst', 1);
+  if (!spec) store.set('nextFirst', 3 - first);
   const state = { ...newGame(size, size, first), first };
-  game = { opponent: settings.get('opponent'), state, history: [], last: -1, fresh: [] };
+  game = { opponent: spec?.level ?? settings.get('opponent'), state, history: [], last: -1, fresh: [] };
   save();
   build();
   next();
@@ -123,6 +126,14 @@ function undo() {
 function finish() {
   const s = game.state;
   const w = winner(s);
+  if (host) {
+    if (w === 1) {
+      ach.unlock('first-win');
+      sfx.win();
+    } else sfx.lose();
+    host.finish({ won: w === 1, margin: s.score[1] - s.score[2], hints: 0, p: s.score[1] / (s.score[1] + s.score[2] || 1) });
+    return;
+  }
   if (!friend() && w === 1) {
     ach.unlock('first-win');
     if (game.opponent === 'normal') ach.unlock('beat-normal');
@@ -297,12 +308,16 @@ registerServiceWorker({
 });
 
 const saved = store.get('game');
-if (saved?.state && !over(saved.state)) {
+if (host) {
+  host.hide('mode-btn', 'undo-btn', 'new-btn', 'menu-btn');
+  start({ spec: host.spec });
+  host.ready();
+} else if (saved?.state && !over(saved.state)) {
   game = saved;
   build();
   next();
 } else start();
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openMenu();
 }

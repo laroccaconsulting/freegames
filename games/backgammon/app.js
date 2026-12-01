@@ -7,6 +7,8 @@ import { addHubLink } from './core/hub.js';
 import { registerServiceWorker } from './core/pwa.js';
 import { icon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
+import { raceBoard } from './js/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { newGame, roll, endTurn, needsRoll, applyStep, legalSteps, turnOver, pipCount, isValidState, count, CHECKERS } from './js/engine.js';
 import { choosePlay, LEVELS } from './js/bot.js';
@@ -80,6 +82,9 @@ function playerName(i, { short = false } = {}) {
   return i === 0 ? 'Light' : 'Dark';
 }
 
+// In a Long Game fight, the spec sets up a bear-off race against the computer.
+const host = challengeHost();
+
 const winsText = (i) => (playerName(i) === 'You' ? 'You win!' : `${playerName(i)} wins!`);
 
 function canAct() {
@@ -87,11 +92,12 @@ function canAct() {
   return game.mode !== 'bot' || game.state.turn === game.human;
 }
 
-function startLocal({ mode, level = 'medium' }) {
+function startLocal({ mode, level = 'medium', race = null }) {
   botJob++;
   thinking = false;
   const human = 0;
   game = { mode, level, human, state: newGame(), history: [] };
+  if (race) game.state.board = raceBoard(race);
   closeResult();
   selected = null;
   save();
@@ -302,6 +308,16 @@ function undo() {
 
 function finished() {
   const w = game.state.winner;
+  if (host) {
+    const won = w === game.human;
+    const left = 15 - game.state.off[1 - game.human];
+    if (won) {
+      ach.unlock('first-win');
+      sfx.win();
+    } else sfx.lose();
+    host.finish({ won, left, hints: 0, p: game.state.off[game.human] / 15 });
+    return;
+  }
   const mine = game.mode === 'local' || w === game.human;
   if (game.mode === 'bot' && w === game.human) {
     ach.unlock('first-win');
@@ -525,7 +541,11 @@ function resume() {
   }
 }
 
-resume();
+if (host) {
+  host.hide('new-btn', 'undo-btn', 'settings-btn');
+  startLocal({ mode: 'bot', level: host.spec.level, race: host.spec });
+  host.ready();
+} else resume();
 
 addHubLink();
 
