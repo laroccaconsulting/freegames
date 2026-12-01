@@ -158,7 +158,7 @@ test('traits and relics change the challenge and the score', () => {
   const plain = KINDS['sudoku.fill'].def.make(1, 1);
   const pend = R.prepare(run, sudoku.uid);
   assert.equal(pend.spec.empties, plain.empties - 4, "Scholar's Quill");
-  assert.equal(pend.spec.limit, Math.round(Math.round(plain.limit * 0.6) * 1.25), 'haste then hourglass');
+  assert.equal(pend.spec.limit, Math.round(Math.round(plain.limit * 0.7) * 1.25), 'haste then hourglass');
   // Iron Will: a one-star win is a loss.
   const r = R.resolve(run, win(pend.spec, 0.99));
   assert.ok(!r.grade.won && r.grade.iron);
@@ -179,7 +179,7 @@ test('the boss: phases in order, the minefield becomes the pit and the picture',
   assert.equal(chart.kind, 'mines.field');
   assert.equal(chart.spec.w, chart.spec.h, 'square field');
   assert.ok(chart.spec.fog);
-  const mines = [5, 17, 40, 77, 100];
+  const mines = [5, 17, 40, 70, 77];
   const open = Array.from({ length: chart.spec.w * chart.spec.h }, (_, i) => (mines.includes(i) ? 0 : 1)).join('');
   R.resolve(run, { ...win(chart.spec), carry: { w: chart.spec.w, h: chart.spec.h, mines, open } });
   const pit = R.prepare(run, 0);
@@ -189,7 +189,7 @@ test('the boss: phases in order, the minefield becomes the pit and the picture',
   R.resolve(run, win(pit.spec));
   const map = R.prepare(run, 0);
   assert.equal(map.kind, 'nonograms.picture');
-  assert.ok(map.spec.rows?.length === 10, 'picture drawn from the cleared field');
+  assert.ok(map.spec.rows?.length === 8, 'picture drawn from the cleared field');
   f.enemy.hp = 1;
   R.resolve(run, win(map.spec));
   assert.equal(run.screen, 'won');

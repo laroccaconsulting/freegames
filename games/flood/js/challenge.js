@@ -6,16 +6,16 @@ import { clamp } from '../core/challenge.js';
 
 // [size, colours, moves allowed over par] by rank 1..10.
 const BOARDS = [
-  [8, 4, 4],
+  [8, 4, 3],
   [9, 4, 3],
   [10, 5, 3],
+  [10, 5, 3],
   [11, 5, 3],
-  [12, 5, 2],
-  [12, 6, 2],
-  [13, 6, 2],
-  [14, 6, 1],
-  [15, 6, 1],
-  [16, 6, 0],
+  [12, 5, 3],
+  [12, 6, 4],
+  [13, 6, 4],
+  [14, 6, 4],
+  [14, 6, 4],
 ];
 
 export const cartridge = {

@@ -10,16 +10,16 @@ const MODES = { stars: 'Star Battle', calc: 'Calcudoku', bridges: 'Bridges', fut
 const IDS = Object.keys(MODES);
 // [size, seconds] by rank 1..10.
 const RANKS = [
-  ['small', 120],
-  ['small', 100],
-  ['small', 80],
-  ['medium', 220],
-  ['medium', 190],
-  ['medium', 165],
-  ['medium', 140],
-  ['large', 320],
-  ['large', 280],
-  ['large', 240],
+  ['small', 150],
+  ['small', 140],
+  ['small', 130],
+  ['medium', 270],
+  ['medium', 255],
+  ['medium', 240],
+  ['medium', 225],
+  ['large', 420],
+  ['large', 390],
+  ['large', 360],
 ];
 
 export const cartridge = {

@@ -122,7 +122,7 @@ Traits change the rules of the challenge, which only works because the
 cartridge accepts modifiers:
 
 - **Fog**: Mines numbers fade after 3 seconds. Nonogram clues for done lines vanish.
-- **Haste**: time limit halved, damage doubled.
+- **Haste**: time limits 30% shorter, damage ×1.25.
 - **Iron Will**: needs 3 stars, anything less is a loss.
 - **Mirror**: Strategy bots play one level higher.
 - **Silence**: no hints, no undo.
@@ -355,6 +355,10 @@ players (per-attribute skill) to tune damage, health and prices.
 - **Balance**: `node scripts/longgame/simulate.mjs [runs] [heat]` plays runs
   with modelled players. At heat 0 a player who wins rank-5 challenges about
   half the time wins about one run in five; rank 6, half; rank 7, three in four. A journey (`… journey`): rank 7 wins about one in four, rank 8 about half.
+- **Difficulty by game**: `docs/longgame-balance.md` surveys every fight by
+  rank (sizes, time limits, measured win rates) and what each rank should
+  feel like; `node scripts/longgame/difficulty.mjs` measures the games a
+  script can play.
 
 ## Phases
 

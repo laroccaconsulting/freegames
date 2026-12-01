@@ -9,14 +9,16 @@ const FIELDS = [
   [8, 8, 8],
   [9, 9, 10],
   [9, 9, 12],
-  [10, 10, 15],
+  [10, 10, 14],
+  [10, 12, 18],
   [12, 12, 22],
-  [12, 14, 28],
-  [14, 14, 34],
-  [16, 16, 40],
-  [16, 16, 46],
-  [16, 18, 54],
+  [12, 14, 26],
+  [14, 14, 32],
+  [14, 16, 38],
+  [16, 16, 44],
 ];
+// Fog (numbers fade) is played two ranks smaller, with a little more time.
+const FOG_SHRINK = 2;
 
 export const cartridge = {
   slug: 'mines',
@@ -30,8 +32,10 @@ export const cartridge = {
       // Traits this game understands (the frame handles time and grading).
       mods: ['fog', 'silence'],
       make(rank, seed, mods = {}) {
-        const [w, h, mines] = FIELDS[Math.max(0, Math.min(9, Math.round(rank) - 1))];
-        const limit = Math.round(25 + w * h * (0.85 - 0.15 * tOf(rank)));
+        const size = Math.round(rank) - (mods.fog ? FOG_SHRINK : 0);
+        const [w, h, mines] = FIELDS[Math.max(0, Math.min(9, size - 1))];
+        // About 1.25s a square at the start, 0.95s at the top (a phone, no guessing).
+        const limit = Math.round((30 + w * h * (1.25 - 0.3 * tOf(rank))) * (mods.fog ? 1.15 : 1));
         return { game: 'mines', kind: 'field', w, h, mines, seed, limit, reveal: 0, fog: Boolean(mods.fog), silence: Boolean(mods.silence) };
       },
       describe: (s) => `${s.w}×${s.h} field · ${s.mines} mines${s.reveal ? ` · ${s.reveal} squares shown` : ''}${s.fog ? ' · numbers fade' : ''}`,

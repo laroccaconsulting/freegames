@@ -29,7 +29,7 @@ export const cartridge = {
       mods: ['silence'],
       make(rank, seed, mods = {}) {
         const [w, h, wrap] = BOARDS[Math.max(0, Math.min(9, Math.round(rank) - 1))];
-        return { game: 'pipes', kind: 'flow', w, h, wrap, seed, limit: Math.round(20 + w * h * (1.9 - 0.5 * tOf(rank))), silence: Boolean(mods.silence) };
+        return { game: 'pipes', kind: 'flow', w, h, wrap, seed, limit: Math.round((20 + w * h * (2.3 - 0.4 * tOf(rank))) * (wrap ? 1.3 : 1)), silence: Boolean(mods.silence) };
       },
       describe: (s) => `${s.w}×${s.h} pipes${s.wrap ? ' · edges wrap' : ''}`,
       assist: {

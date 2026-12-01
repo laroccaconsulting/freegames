@@ -20,7 +20,7 @@ export const WORLD = {
 // Traits change the rules of a challenge (the cartridge may support them as
 // mods) or how it's scored.
 export const TRAITS = {
-  haste: { name: 'Haste', desc: 'Time limits are 40% shorter. Damage ×1.25.' },
+  haste: { name: 'Haste', desc: 'Time limits are 30% shorter. Damage ×1.25.' },
   iron: { name: 'Iron Will', desc: 'Anything under two stars counts as a loss.' },
   silence: { name: 'Silence', desc: 'No hints. Damage ×1.1.' },
   fog: { name: 'Fog', desc: 'Minefield numbers fade a few seconds after they open.' },
@@ -60,8 +60,9 @@ export const BOSS = {
       kind: 'mines.field',
       story: 'The tower floor is a minefield in the fog. Clear it, and remember what you see.',
       make({ rank, seed }) {
-        // Square fields only, so the next phase can reuse it as a pit.
-        const r = rank >= 8 ? 8 : rank >= 6 ? 7 : 5;
+        // Square fields only, so the next phase can reuse it as a pit. Fog
+        // plays two ranks smaller: 9×9, then 10×10, then 12×12.
+        const r = rank >= 8 ? 8 : rank >= 6 ? 6 : 5;
         return KINDS['mines.field'].def.make(r, seed, { fog: true });
       },
     },
@@ -85,8 +86,8 @@ export const BOSS = {
       make({ rank, seed, carry }) {
         const base = KINDS['nonograms.picture'].def.make(Math.min(rank, 7), seed);
         const c = carry?.chart;
-        const rows = c?.open ? pictureFrom([...c.open].map(Number), c.w, c.h, 10, seed) : null;
-        return rows ? { ...base, w: 10, h: 10, rows, limit: Math.max(base.limit, 170) } : base;
+        const rows = c?.open ? pictureFrom([...c.open].map(Number), c.w, c.h, 8, seed) : null;
+        return rows ? { ...base, w: 8, h: 8, rows, limit: Math.max(base.limit, 200) } : base;
       },
     },
   ],

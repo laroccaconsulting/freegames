@@ -6,16 +6,16 @@ import { gradeByTime } from '../core/challenge.js';
 
 // [layout, seconds] by rank 1..10 (Quick 34 tiles, Pyramid 82, Turtle 144).
 const LAYOUTS = [
+  ['quick', 150],
+  ['quick', 135],
   ['quick', 120],
-  ['quick', 100],
-  ['quick', 85],
-  ['quick', 70],
+  ['quick', 110],
+  ['pyramid', 320],
+  ['pyramid', 300],
+  ['pyramid', 280],
   ['pyramid', 260],
-  ['pyramid', 230],
-  ['pyramid', 200],
-  ['pyramid', 175],
-  ['turtle', 480],
-  ['turtle', 420],
+  ['turtle', 560],
+  ['turtle', 520],
 ];
 
 export const cartridge = {

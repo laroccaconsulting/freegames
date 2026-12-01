@@ -6,16 +6,16 @@ import { gradeByTime } from '../core/challenge.js';
 
 // [level, squares left to fill, seconds per square] by rank 1..10.
 const GRIDS = [
-  ['easy', 12, 7],
-  ['easy', 18, 6.5],
-  ['easy', 24, 6],
-  ['medium', 26, 6],
-  ['medium', 32, 5.6],
-  ['medium', 38, 5.3],
-  ['hard', 38, 5.6],
-  ['hard', 44, 5.2],
-  ['hard', 50, 5],
-  ['expert', 54, 5.2],
+  ['easy', 12, 8],
+  ['easy', 18, 7.5],
+  ['easy', 24, 7],
+  ['medium', 26, 8],
+  ['medium', 30, 8],
+  ['medium', 34, 7.5],
+  ['hard', 36, 9],
+  ['hard', 40, 9],
+  ['hard', 44, 8.5],
+  ['expert', 46, 10],
 ];
 
 export const cartridge = {
