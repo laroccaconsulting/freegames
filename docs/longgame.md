@@ -145,6 +145,23 @@ Phases are different games, and state carries between them:
 Carried state is a plain object passed from one phase's result into the
 next phase's spec, so crossovers need no special plumbing.
 
+**Same games every time; prepare on the way up.** A boss's games never
+change, so you learn them. A player who is weak at one gets ready during
+the act instead:
+
+- **See it coming**: the top of the map shows the boss, its three games,
+  which keys you hold and how many copies of each game you carry.
+- **Boss keys**: one relic per phase (`key:<boss>.<phase>`, defined with the
+  boss as `phase.key`) that eases that phase only: the Cartographer's
+  Lantern of Clear Sight stops the fog, the Archivist's Card Index gives 8
+  numbers, the Great Gear's Coolant Valve allows 3 more moves. Keys turn up
+  only in their own act: one in each shop, one choice in each treasure, and
+  most elites drop one. They never come up as random relics elsewhere.
+- **Drilling**: each extra copy of a phase's game in your deck adds +0.25
+  mult in that phase (up to +1), on top of the best copy's level.
+- **Practice**: almost half of card offers include one of the boss's games,
+  so you can collect and upgrade them.
+
 ### Events and skill checks
 
 Story scenes with choices, some of which call for a **check**, the
@@ -181,6 +198,9 @@ limited seasonal world.
   decks ("The Scholar": Logic-heavy; "The Gambler": Fortune). Unlocks come
   from play, never from grinding a currency.
 - **Codex**: every relic, enemy and game card you have met.
+- **Rising challenge over time** (planned): balance is tuned as we play
+  (`docs/longgame-balance.md`); a boss you have beaten comes back harder on
+  later runs (a rank up, then a new twist), on top of heat.
 - **Skill profile**: an on-device rating per attribute (from your results),
   used to suggest starting decks and to show your growth. It never makes
   the fixed bosses easier.

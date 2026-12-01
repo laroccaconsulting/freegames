@@ -58,6 +58,8 @@ export const BOSS = {
       id: 'chart',
       name: 'Chart the Field',
       kind: 'mines.field',
+      // The boss key for this phase (a relic found in this act).
+      key: { name: 'Lantern of Clear Sight', desc: 'Chart the Field: the numbers never fade, and 5 squares start open.', apply: (s) => ({ ...s, fog: false, reveal: (s.reveal || 0) + 5 }) },
       story: 'The tower floor is a minefield in the fog. Clear it, and remember what you see.',
       make({ rank, seed }) {
         // Square fields only, so the next phase can reuse it as a pit. Fog
@@ -70,6 +72,8 @@ export const BOSS = {
       id: 'pit',
       name: 'The Pit Below',
       kind: 'snake.pit',
+      // The boss key for this phase (a relic found in this act).
+      key: { name: 'Coil of Rope', desc: 'The Pit Below: eat 4 fewer, with 30 seconds more.', apply: (s) => ({ ...s, target: Math.max(4, s.target - 4), limit: s.limit + 30 }) },
       story: 'The floor gives way. Every mine you charted is now a rock in the snake pit below.',
       make({ rank, seed, carry }) {
         const base = KINDS['snake.pit'].def.make(rank, seed);
@@ -82,6 +86,8 @@ export const BOSS = {
       id: 'map',
       name: 'Draw the Map',
       kind: 'nonograms.picture',
+      // The boss key for this phase (a relic found in this act).
+      key: { name: 'Tracing Paper', desc: 'Draw the Map: 6 squares drawn in, and a minute more.', apply: (s) => ({ ...s, reveal: (s.reveal || 0) + 6, limit: s.limit + 60 }) },
       story: 'The Cartographer tears out a page: the shape of the ground you cleared. Draw it back.',
       make({ rank, seed, carry }) {
         const base = KINDS['nonograms.picture'].def.make(Math.min(rank, 7), seed);

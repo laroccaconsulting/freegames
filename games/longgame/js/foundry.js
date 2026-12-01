@@ -40,6 +40,8 @@ export const FOUNDRY = {
         id: 'flood',
         name: 'Flood the Works',
         kind: 'flood.tide',
+        // The boss key for this phase (a relic found in this act).
+        key: { name: 'Coolant Valve', desc: 'Flood the Works: 3 more moves.', apply: (s) => ({ ...s, slack: s.slack + 3 }) },
         story: 'Coloured coolant floods the floor. Turn it all one colour, and don’t waste a move.',
         make: ({ rank, seed }) => KINDS['flood.tide'].def.make(rank, seed),
       },
@@ -47,6 +49,8 @@ export const FOUNDRY = {
         id: 'pour',
         name: 'Sort the Coolant',
         kind: 'sort.potions',
+        // The boss key for this phase (a relic found in this act).
+        key: { name: 'Spare Flask', desc: 'Sort the Coolant: two colours fewer, and 40 seconds more.', apply: (s) => ({ ...s, colors: Math.max(3, s.colors - 2), limit: s.limit + 40 }) },
         story: 'The coolant drains into tubes. Every move you wasted on the floor added a colour here.',
         make({ rank, seed, carry }) {
           const base = KINDS['sort.potions'].def.make(rank, seed);
@@ -59,6 +63,8 @@ export const FOUNDRY = {
         id: 'duel',
         name: 'Stop the Gear',
         kind: 'four.duel',
+        // The boss key for this phase (a relic found in this act).
+        key: { name: 'Gear Diagram', desc: 'Stop the Gear: its mind plays a level easier, and you move first.', apply: (s) => ({ ...s, level: s.level === 'hard' ? 'medium' : 'easy', first: 'you' }) },
         story: 'One duel against the Gear’s own mind. If you needed help with the coolant, it moves first.',
         make({ rank, seed, carry }) {
           const base = KINDS['four.duel'].def.make(rank, seed);

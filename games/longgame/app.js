@@ -430,6 +430,39 @@ function boonScreen() {
 const MAP_W = 360;
 const ROW_H = 76;
 
+// The boss at the top of the map, its three games, and how ready you are:
+// its key for each phase, and how many copies of that game you carry.
+function bossAhead() {
+  const B = R.worldOf(run).boss;
+  return el(
+    'section',
+    { class: 'ahead', 'aria-label': `${B.name} waits at the top` },
+    el('div', { class: 'ahead-head' }, el('span', {}, 'Waiting at the top'), el('b', {}, B.name)),
+    el(
+      'div',
+      { class: 'ahead-phases' },
+      ...B.phases.map((p) => {
+        const keyId = `key:${B.id}.${p.id}`;
+        const held = run.relics.includes(keyId);
+        const copies = run.deck.filter((c) => c.kind === p.kind).length;
+        const drill = R.drilled(run, p.kind);
+        const tell = () =>
+          toast(
+            `${p.name}: ${KINDS[p.kind].name}. ${held ? `You hold its key, ${RELIC[keyId].name}.` : `Its key, ${RELIC[keyId].name}, can turn up in this act's shops, elites and treasure.`} ${drill ? `Drilled: +${R.DRILL * drill} mult here.` : 'Every extra copy of this game in your deck adds +0.25 mult here.'}`,
+            { duration: 5200 },
+          );
+        return el(
+          'button',
+          { class: `ahead-phase${held ? ' keyed' : ''}`, onclick: tell },
+          gameIcon(KINDS[p.kind].game),
+          el('b', {}, KINDS[p.kind].name),
+          el('small', {}, held ? 'Key held' : 'No key', ' · ', copies ? `${copies} in deck` : 'not in deck'),
+        );
+      }),
+    ),
+  );
+}
+
 function mapScreen() {
   const floors = run.map.floors;
   const height = (R.floorsOf(run) + 1) * ROW_H + 70;
@@ -467,7 +500,7 @@ function mapScreen() {
   map.append(el('div', { class: 'pawn', style: `left: ${(px / MAP_W) * 100}%; top: ${py - 14}px`, html: '<svg viewBox="0 0 26 36"><path d="M13 2a6 6 0 0 1 3.5 10.9C19 15 20 18 20 21h-3l3 10H6l3-10H6c0-3 1-6 3.5-8.1A6 6 0 0 1 13 2z"/></svg>' }));
   const key = showKey && el('div', { class: 'legend' }, ...['fight', 'elite', 'event', 'shop', 'camp', 'treasure'].map((t) => el('span', {}, el('span', { class: `node ${t}` }, svg(NODE_ART[t])), NODE_NAMES[t])));
   return {
-    scene: el('div', {}, map, key),
+    scene: el('div', {}, bossAhead(), map, key),
     prompt: run.pos ? 'Choose where to go next' : 'Choose your path, starting at the bottom',
     actions: [button(showKey ? 'Hide the key' : 'Map key', () => ((showKey = !showKey), render()), { kind: 'ghost small' })],
     after: () => {
@@ -477,6 +510,7 @@ function mapScreen() {
         const scene = $('scene');
         if (node) scene.scrollTop = node.offsetTop + node.offsetParent.offsetTop - scene.clientHeight / 2;
       });
+      if (store.get('tips', {}).map) tip('boss-ahead', `${R.worldOf(run).boss.name} waits at the top of the map with the same three games every time. Find its keys in shops, elites and treasure, and carry copies of its games: each extra copy hits harder there.`);
       tip('map', 'Glowing seals are where you can go. Red seals are elites: hard, but they carry relics.');
     },
   };

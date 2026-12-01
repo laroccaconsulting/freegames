@@ -13,6 +13,7 @@
 // Ids are save keys: append only, never rename.
 
 import { CARTRIDGES, KINDS } from './catalog.js';
+import { WORLDS } from './worlds.js';
 
 const BASE = [
   {
@@ -156,6 +157,28 @@ const ASSISTS = CARTRIDGES.flatMap((c) =>
     })),
 );
 
-export const RELICS = [...BASE, ...ASSISTS];
+// Boss keys: one per boss phase, defined with the boss (world.js, library.js,
+// foundry.js). Each makes its phase easier, and only turns up in its own act
+// (shops, elites, treasure), so a run can prepare for the boss ahead.
+const KEYS = WORLDS.flatMap((w) =>
+  w.boss.phases
+    .filter((p) => p.key)
+    .map((p) => ({
+      id: `key:${w.boss.id}.${p.id}`,
+      name: p.key.name,
+      rarity: 'key',
+      desc: p.key.desc,
+      game: p.kind.split('.')[0],
+      boss: w.boss.id,
+      phase: p.id,
+      spec: (s, { run }) => {
+        const f = run?.fight;
+        const now = f?.enemy?.tier === 'boss' && w.boss.phases[f.phase]?.id === p.id && f.enemy.id === w.boss.id;
+        return now ? p.key.apply(s) : s;
+      },
+    })),
+);
+
+export const RELICS = [...BASE, ...ASSISTS, ...KEYS];
 export const RELIC = Object.fromEntries(RELICS.map((r) => [r.id, r]));
 export const has = (run, id) => run.relics.includes(id);

@@ -160,7 +160,8 @@ export function enter(run, id) {
     run.screen = 'camp';
   } else if (node.type === 'treasure') {
     const random = rng(run, `treasure:${run.floor}`);
-    run.reward = { coins: gain(run, int(random, 15, 25)), cards: [], relics: randomRelics(run, random, 2), relicPick: true };
+    const key = pickKey(run, random);
+    run.reward = { coins: gain(run, int(random, 15, 25)), cards: [], relics: key ? [key, ...randomRelics(run, random, 1)] : randomRelics(run, random, 2), relicPick: true };
     run.screen = 'reward';
   }
   return true;
@@ -331,6 +332,7 @@ export function resolve(run, outcome) {
     b.chip(`${'★'.repeat(grade.stars)}`, 10 * grade.stars);
   }
   b.add(`Card ${LEVELS[pend.level].roman}`, LEVELS[pend.level].mult);
+  if (enemy.tier === 'boss' && drilled(run, pend.kind)) b.add('Drilled', DRILL * drilled(run, pend.kind));
   if (info.attrs.some((a) => enemy.weak.includes(a))) b.times('Weak spot', 1.5);
   if (info.attrs.some((a) => enemy.resist.includes(a))) b.times('Resisted', 0.5);
   if (enemy.traits.includes('haste')) b.times('Haste', 1.25);
@@ -418,7 +420,7 @@ function win(run, enemy) {
   run.reward = {
     coins: gain(run, elite ? int(random, 28, 38) : int(random, 12, 18)),
     cards: cardOffers(run, random, elite),
-    relics: elite ? randomRelics(run, random, 1) : [],
+    relics: elite ? (bossKeys(run).length && random() < 0.6 ? [pickKey(run, random)] : randomRelics(run, random, 1)) : [],
     relicPick: false,
   };
   run.screen = 'reward';
@@ -433,6 +435,11 @@ function gain(run, n) {
 
 function cardOffers(run, random, better = false) {
   const kinds = shuffle(KIND_IDS.slice(), random);
+  // Practice: often one of the offers is a game the boss will ask for.
+  if (random() < 0.45) {
+    const boss = shuffle(worldOf(run).boss.phases.map((p) => p.kind), random).find((k) => !kinds.slice(0, 2).includes(k));
+    if (boss) kinds[2] = boss;
+  }
   const out = [];
   for (let i = 0; i < 3; i++) {
     const level = (better && i === 0) || (run.floor >= 5 && random() < 0.25) ? 2 : 1;
@@ -442,9 +449,26 @@ function cardOffers(run, random, better = false) {
 }
 
 function randomRelics(run, random, n, rarity = null) {
-  const pool = RELICS.filter((r) => !run.relics.includes(r.id) && !run.locked?.includes(r.id) && (!rarity || r.rarity === rarity)).map((r) => r.id);
+  const pool = RELICS.filter((r) => r.rarity !== 'key' && !run.relics.includes(r.id) && !run.locked?.includes(r.id) && (!rarity || r.rarity === rarity)).map((r) => r.id);
   return shuffle(pool, random).slice(0, n);
 }
+
+// ---------- Preparing for the boss ----------
+
+// This act's boss keys the run doesn't hold yet.
+export function bossKeys(run) {
+  const boss = worldOf(run).boss.id;
+  return RELICS.filter((r) => r.rarity === 'key' && r.boss === boss && !run.relics.includes(r.id)).map((r) => r.id);
+}
+const pickKey = (run, random) => shuffle(bossKeys(run), random)[0] || null;
+
+// Extra copies of a phase's game in the deck: practice that pays in the fight.
+export function drilled(run, kind) {
+  const n = run.deck.filter((c) => c.kind === kind).length;
+  return Math.max(0, Math.min(DRILL_MAX, n - 1));
+}
+export const DRILL = 0.25;
+const DRILL_MAX = 4;
 
 // ---------- Between acts ----------
 
@@ -509,7 +533,10 @@ function startShop(run) {
   const offers = cardOffers(run, random, true);
   run.shop = {
     cards: offers.map((c) => ({ ...c, price: price(run, c.level === 2 ? 58 : 32), sold: false })),
-    relics: randomRelics(run, random, 3).map((id) => ({ id, price: price(run, RELIC[id].rarity === 'rare' ? 115 : 75), sold: false })),
+    relics: [pickKey(run, random), ...randomRelics(run, random, 3)]
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((id) => ({ id, price: price(run, { rare: 115, key: 65 }[RELIC[id].rarity] || 75), sold: false })),
     heal: { amount: 15, price: price(run, 25) },
     remove: { price: price(run, 45), used: false },
     upgrade: { price: price(run, 50), used: false },

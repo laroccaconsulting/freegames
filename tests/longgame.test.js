@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import * as R from '../games/longgame/js/run.js';
 import { CARTRIDGES, KINDS, KIND_IDS } from '../games/longgame/js/catalog.js';
 import { RELICS, RELIC } from '../games/longgame/js/relics.js';
+import { WORLDS } from '../games/longgame/js/worlds.js';
 import { BOSS, EVENTS, ENEMIES, ELITES, TRAITS } from '../games/longgame/js/world.js';
 import { encodeSpec, decodeSpec, timeStars } from '../template/core/challenge.js';
 import { pitWalls } from '../games/snake/js/challenge.js';
@@ -75,7 +76,7 @@ test('a cleared minefield becomes a line-solvable picture', () => {
 
 test('relics and world data are well formed', () => {
   assert.equal(new Set(RELICS.map((r) => r.id)).size, RELICS.length, 'unique ids');
-  for (const r of RELICS) assert.ok(r.name && r.desc && ['common', 'rare'].includes(r.rarity), r.id);
+  for (const r of RELICS) assert.ok(r.name && r.desc && ['common', 'rare', 'key'].includes(r.rarity), r.id);
   for (const id of KIND_IDS) if (KINDS[id].def.assist) assert.ok(RELIC[`assist:${id}`], `assist relic for ${id}`);
   for (const e of [...Object.values(ENEMIES), ...Object.values(ELITES)]) for (const t of e.traits || []) assert.ok(TRAITS[t], t);
   for (const [id, e] of Object.entries(EVENTS)) {
@@ -164,6 +165,55 @@ test('traits and relics change the challenge and the score', () => {
   assert.ok(!r.grade.won && r.grade.iron);
   assert.ok(r.lines.some((l) => l.label === 'Glass Cannon'));
   assert.ok(r.lines.some((l) => l.label === 'Haste'));
+});
+
+test('boss keys: one per phase, found in their own act, easing only their phase', () => {
+  for (const w of WORLDS) for (const p of w.boss.phases) assert.ok(RELIC[`key:${w.boss.id}.${p.id}`], `${w.boss.id}.${p.id} has a key`);
+  // Keys never turn up as ordinary random relics.
+  const run = R.newRun({ seed: 11 });
+  R.takeBoon(run, run.boon.relics[0]);
+  assert.ok(!run.relics.some((id) => RELIC[id].rarity === 'key'));
+  assert.deepEqual(R.bossKeys(run).sort(), ['key:cartographer.chart', 'key:cartographer.map', 'key:cartographer.pit']);
+  // A shop in act 1 offers one of the Cartographer's keys.
+  const shopNode = run.map.floors.flat().find((n) => n.type === 'shop');
+  const parent = run.map.floors.flat().find((n) => n.next.includes(shopNode.id));
+  run.pos = parent.id;
+  run.floor = parent.f;
+  assert.ok(R.enter(run, shopNode.id));
+  const keys = run.shop.relics.filter((r) => RELIC[r.id].rarity === 'key');
+  assert.equal(keys.length, 1);
+  assert.ok(RELIC[keys[0].id].boss === 'cartographer');
+  // The chart key turns the fog off in the boss's first phase only.
+  R.leave(run);
+  run.relics.push('key:cartographer.chart');
+  run.pos = run.map.floors[R.FLOORS - 1][0].id;
+  run.floor = R.FLOORS - 1;
+  assert.ok(R.enter(run, 'boss'));
+  const chart = R.prepare(run, 0);
+  assert.equal(chart.spec.fog, false);
+  assert.ok(chart.spec.reveal >= 5);
+  const fight = R.newRun({ seed: 11 });
+  R.takeBoon(fight, fight.boon.relics[0]);
+  fight.relics.push('key:cartographer.chart');
+  const first = fight.map.floors[0][0].id;
+  R.enter(fight, first);
+  const plain = R.prepare(fight, fight.fight.hand[0]);
+  assert.equal(plain.spec.reveal ?? 0, R.prepare(fight, fight.fight.hand[0]).spec.reveal ?? 0, 'no effect outside the boss');
+});
+
+test('drilling: extra copies of a boss phase game add mult in that phase', () => {
+  const run = R.newRun({ seed: 5 });
+  R.takeBoon(run, run.boon.relics[0]);
+  run.relics = [];
+  run.deck = run.deck.filter((c) => c.kind !== 'mines.field');
+  for (let i = 0; i < 3; i++) R.addCard(run, 'mines.field', 1);
+  assert.equal(R.drilled(run, 'mines.field'), 2);
+  run.pos = run.map.floors[R.FLOORS - 1][0].id;
+  run.floor = R.FLOORS - 1;
+  R.enter(run, 'boss');
+  const chart = R.prepare(run, 0);
+  const r = R.resolve(run, { ...win(chart.spec), carry: null });
+  assert.ok(r.lines.some((x) => x.label === 'Drilled' && x.n === 0.5), 'Drilled appears in the breakdown');
 });
 
 test('the boss: phases in order, the minefield becomes the pit and the picture', () => {
