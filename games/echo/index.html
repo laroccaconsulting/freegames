@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Echo</title>
+    <meta name="description" content="Watch the lights, hear the notes, play them back. The sequence grows by one each round. Free, no ads, works offline." />
+    <meta name="theme-color" content="#16132b" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Echo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title"><h1>Echo</h1><small id="subtitle">Four pads</small></div>
+      <div class="chips"><span class="chip"><small>Round</small><b id="round">1</b></span><span class="chip"><small>Best</small><b id="best">0</b></span></div>
+    </header>
+    <main class="stage">
+      <p class="status" id="status" aria-live="polite">Watch, then play it back.</p>
+      <div class="pads" id="pads" role="group" aria-label="Pads"></div>
+      <button class="btn btn-primary go" id="go-btn">Start</button>
+    </main>
+    <nav class="toolbar">
+      <button class="tool" id="mode-btn"><span>Mode</span></button>
+      <button class="tool" id="replay-btn"><span>Replay</span></button>
+      <button class="tool" id="menu-btn"><span>Settings</span></button>
+    </nav>
+  </body>
+</html>

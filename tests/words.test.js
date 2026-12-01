@@ -88,3 +88,18 @@ test('word grid: every listed word can be traced', () => {
   assert.equal(wgrid.points('planet'), 3);
   assert.equal(wgrid.tileText('q'), 'qu');
 });
+
+test('anagrams: scrambles are never words, every answer uses the same letters', async () => {
+  const anagram = await import('../games/words/js/anagram.js');
+  const p = anagram.generate(dict, 77);
+  assert.equal(p.words.length, anagram.LENGTHS.length);
+  const sorted = (w) => [...w].sort().join('');
+  p.words.forEach((item, k) => {
+    assert.equal(item.word.length, anagram.LENGTHS[k]);
+    assert.ok(dict.common.has(item.word), `${item.word} is common`);
+    assert.ok(!item.answers.includes(item.letters), `${item.letters} is scrambled`);
+    for (const a of item.answers) assert.equal(sorted(a), sorted(item.word));
+    assert.ok(anagram.solves(item, item.word));
+  });
+  assert.deepEqual(anagram.generate(dict, 77), p, 'same seed, same run');
+});

@@ -730,3 +730,57 @@ body {
 .wg-tile.head {
   box-shadow: 0 0 0 3px var(--accent);
 }
+
+/* ---------- Anagrams ---------- */
+.an .wh-entry {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+}
+.an-slot {
+  display: grid;
+  place-items: center;
+  width: min(40px, calc((100vw - 60px) / 9));
+  aspect-ratio: 1;
+  border-bottom: 3px solid var(--border);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.an-slot.on {
+  border-color: var(--accent);
+}
+.an-slot.fixed {
+  color: var(--accent);
+}
+.an-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px auto;
+  max-width: 420px;
+}
+.an-tile {
+  width: min(52px, calc((100vw - 90px) / var(--n, 8)));
+  aspect-ratio: 1;
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--wheel);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border);
+  transition: transform 0.08s, opacity 0.15s;
+}
+.an-tile:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border);
+}
+.an-tile.used {
+  opacity: 0.25;
+  pointer-events: none;
+}

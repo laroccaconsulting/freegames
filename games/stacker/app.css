@@ -1,0 +1,143 @@
+/* Colours as variables, so each theme only swaps values. The tower's own
+   colours come from --hue-start / --hue-step and the sky from --sky-*. */
+:root {
+  --sky-top: #c9dcff;
+  --sky-bottom: #fff4e2;
+  --hue-start: 205;
+  --hue-step: 9;
+  --block-sat: 62%;
+  --block-light: 56%;
+  --ink: #1d1b16;
+}
+:root[data-theme='dark'] {
+  --sky-top: #0d1026;
+  --sky-bottom: #2a1d45;
+  --block-light: 54%;
+  --ink: #f2efe8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --sky-top: #0d1026;
+    --sky-bottom: #2a1d45;
+    --ink: #f2efe8;
+  }
+}
+:root[data-theme='hallows'] {
+  --sky-top: #0c0618;
+  --sky-bottom: #3a1840;
+  --hue-start: 28;
+  --hue-step: 23;
+  --block-sat: 70%;
+  --block-light: 52%;
+  --ink: #f6e3c0;
+}
+:root[data-season='christmas'][data-theme] {
+  --sky-top: #050b16;
+  --sky-bottom: #17324a;
+  --hue-start: 0;
+  --hue-step: 120;
+  --block-sat: 58%;
+  --block-light: 46%;
+  --ink: #f6f0e2;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+  color: var(--ink);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  position: relative;
+  z-index: 2;
+}
+.topbar .title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.topbar h1 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.topbar small {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+.score {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.score b {
+  font-size: 2.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.score small {
+  min-height: 1.1em;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  cursor: pointer;
+}
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.overlay {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 32px));
+  padding: 20px 18px;
+  border-radius: 18px;
+  text-align: center;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg, 0 18px 40px -12px rgba(0, 0, 0, 0.5));
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+.overlay p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}

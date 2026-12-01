@@ -558,6 +558,43 @@ export default {
       "goal": 50000
     }
   ],
+  "echo": [
+    {
+      "id": "first-round",
+      "title": "Heard you",
+      "desc": "Echo your first round."
+    },
+    {
+      "id": "reach-8",
+      "title": "Good ear",
+      "desc": "Echo a sequence of 8.",
+      "goal": 8
+    },
+    {
+      "id": "reach-15",
+      "title": "Long memory",
+      "desc": "Echo a sequence of 15.",
+      "goal": 15
+    },
+    {
+      "id": "reach-25",
+      "title": "Perfect recall",
+      "desc": "Echo a sequence of 25.",
+      "goal": 25
+    },
+    {
+      "id": "reverse-8",
+      "title": "Rewind",
+      "desc": "Echo 8 backwards.",
+      "goal": 8
+    },
+    {
+      "id": "nine-10",
+      "title": "Nine pads",
+      "desc": "Echo 10 with nine pads.",
+      "goal": 10
+    }
+  ],
   "flap": [
     {
       "id": "bronze",
@@ -836,6 +873,44 @@ export default {
       "title": "Long evenings",
       "desc": "Play 100 hands.",
       "goal": 100
+    }
+  ],
+  "hex": [
+    {
+      "id": "first-win",
+      "title": "Joined up",
+      "desc": "Beat the computer."
+    },
+    {
+      "id": "beat-medium",
+      "title": "Bridge builder",
+      "desc": "Beat the Medium computer."
+    },
+    {
+      "id": "beat-hard",
+      "title": "Unbroken",
+      "desc": "Beat the Hard computer."
+    },
+    {
+      "id": "hard-11",
+      "title": "The full board",
+      "desc": "Beat the Hard computer on 11×11."
+    },
+    {
+      "id": "quick",
+      "title": "Straight across",
+      "desc": "Win with no more than two stones over the board’s width."
+    },
+    {
+      "id": "wins-10",
+      "title": "Ten connections",
+      "desc": "Win 10 games against the computer.",
+      "goal": 10
+    },
+    {
+      "id": "friend",
+      "title": "Across the table",
+      "desc": "Finish a game against a friend."
     }
   ],
   "logic": [
@@ -1822,6 +1897,54 @@ export default {
       "goal": 100
     }
   ],
+  "stacker": [
+    {
+      "id": "first-drop",
+      "title": "Foundation",
+      "desc": "Drop your first block."
+    },
+    {
+      "id": "tower-25",
+      "title": "Three storeys",
+      "desc": "Build a tower 25 blocks high.",
+      "goal": 25
+    },
+    {
+      "id": "tower-50",
+      "title": "Skyline",
+      "desc": "Build a tower 50 blocks high.",
+      "goal": 50
+    },
+    {
+      "id": "tower-100",
+      "title": "Cloud scraper",
+      "desc": "Build a tower 100 blocks high.",
+      "goal": 100
+    },
+    {
+      "id": "perfect-5",
+      "title": "Plumb line",
+      "desc": "Five perfect drops in a row.",
+      "goal": 5
+    },
+    {
+      "id": "perfect-10",
+      "title": "Spirit level",
+      "desc": "Ten perfect drops in a row.",
+      "goal": 10
+    },
+    {
+      "id": "regrow",
+      "title": "Growing back",
+      "desc": "Win width back with three perfect drops in a row."
+    },
+    {
+      "id": "games-25",
+      "title": "Builder",
+      "desc": "Play 25 towers.",
+      "goal": 25
+    }
+  ],
   "sudoku": [
     {
       "id": "first",
@@ -2027,6 +2150,16 @@ export default {
       "id": "daily",
       "title": "Daily habit",
       "desc": "Finish any daily word puzzle."
+    },
+    {
+      "id": "anagram",
+      "title": "Unscrambler",
+      "desc": "Finish a run of Anagrams."
+    },
+    {
+      "id": "anagram-clean",
+      "title": "Letter perfect",
+      "desc": "Unscramble all eight Anagrams without hints or skips."
     },
     {
       "id": "streak-7",
