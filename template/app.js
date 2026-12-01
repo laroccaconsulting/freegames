@@ -52,7 +52,7 @@ document.getElementById('settings-btn').addEventListener('click', () => {
       'div',
       {},
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'),
-        segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows']], themeId(), pickTheme)),
+        segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
     ),
   });
