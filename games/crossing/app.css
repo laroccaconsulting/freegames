@@ -1,0 +1,154 @@
+/* Colours as variables, so each theme only swaps values. The sky is always
+   night; looks change the colours of the sky, the city lights and the bursts. */
+:root {
+  --grass: #5fae4a;
+  --grass-2: #4f9a3d;
+  --road: #3d4048;
+  --line: #e9e3c8;
+  --water: #2f7fc4;
+  --water-2: #2a6fae;
+  --log: #8a5a2b;
+  --log-top: #a8743c;
+  --duck: #ffd23f;
+  --nest: #a6824a;
+  --ink: #fffdf5;
+  --sky-top: #2d6b3c;
+}
+:root[data-theme='dark'] {
+  --grass: #2f6b2c;
+  --grass-2: #285d26;
+  --road: #24262b;
+  --water: #1d4f80;
+  --water-2: #1a4570;
+  --sky-top: #183a1f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --grass: #2f6b2c;
+    --grass-2: #285d26;
+    --road: #24262b;
+    --water: #1d4f80;
+    --water-2: #1a4570;
+    --sky-top: #183a1f;
+  }
+}
+:root[data-theme='hallows'] {
+  --grass: #3a2a4a;
+  --grass-2: #33243f;
+  --road: #1f1626;
+  --line: #f08a24;
+  --water: #3c2a6e;
+  --water-2: #34245f;
+  --log: #5e3a1c;
+  --log-top: #7a4c26;
+  --duck: #ffb347;
+  --sky-top: #1a0f24;
+}
+:root[data-season='christmas'][data-theme] {
+  --grass: #e6edf5;
+  --grass-2: #d8e2ec;
+  --road: #36404c;
+  --line: #f2c14e;
+  --water: #5d8fb8;
+  --water-2: #5383ab;
+  --log: #6b4528;
+  --log-top: #c9d6e6;
+  --sky-top: #17324a;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--sky-top);
+  color: var(--ink);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.topbar .title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.topbar small {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+.hud {
+  display: flex;
+  gap: 14px;
+}
+.hud span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+.hud small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.hud b {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.topbar .icon-btn {
+  color: var(--ink);
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  cursor: pointer;
+}
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.overlay {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 32px));
+  padding: 20px 18px;
+  border-radius: 18px;
+  text-align: center;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6);
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+.overlay p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}

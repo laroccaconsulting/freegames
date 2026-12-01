@@ -521,6 +521,35 @@ export default {
       "desc": "Finish an online game."
     }
   ],
+  "crossing": [
+    {
+      "id": "first-home",
+      "title": "Home safe",
+      "desc": "Get a duckling to a nest."
+    },
+    {
+      "id": "level-2",
+      "title": "Full nest",
+      "desc": "Fill all four nests."
+    },
+    {
+      "id": "level-5",
+      "title": "Rush hour",
+      "desc": "Reach level 5.",
+      "goal": 5
+    },
+    {
+      "id": "clean-level",
+      "title": "Not a feather lost",
+      "desc": "Fill all four nests without losing a life."
+    },
+    {
+      "id": "homes-50",
+      "title": "Crossing guard",
+      "desc": "Get 50 ducklings home.",
+      "goal": 50
+    }
+  ],
   "dice": [
     {
       "id": "yacht-game",
@@ -2109,6 +2138,34 @@ export default {
       "title": "Month streak",
       "desc": "Finish the daily 30 days in a row.",
       "goal": 30
+    }
+  ],
+  "switchboard": [
+    {
+      "id": "first",
+      "title": "Lights out",
+      "desc": "Turn every light off."
+    },
+    {
+      "id": "par",
+      "title": "Electrician",
+      "desc": "Finish in par taps without a hint."
+    },
+    {
+      "id": "seven",
+      "title": "Control room",
+      "desc": "Finish a 7×7 board."
+    },
+    {
+      "id": "daily",
+      "title": "Night shift",
+      "desc": "Finish the daily board."
+    },
+    {
+      "id": "solved-25",
+      "title": "Switched on",
+      "desc": "Finish 25 boards.",
+      "goal": 25
     }
   ],
   "trio": [
