@@ -75,6 +75,20 @@ times (taps, scrolling and thinking included).
   Gem Vault, Cluster Burst, Stonemason**: limits already 1.5–2× a steady
   solve. Watch Potion Rack at 10 colours and Gem Vault at 12 swaps.
 
+## Bosses
+
+Boss games are fixed on purpose: you learn them. Preparation makes them
+attainable for a player who is weak at one (keys, drilling and practice
+offers; see "Bosses" in `docs/longgame.md`). When tuning a boss, check it
+both bare and with its key: bare should be a real test at that act's skill,
+and with its key a player who struggles with that game should have a fair chance.
+
+## Over time
+
+Balance is never finished. Record playtest notes here when retuning, and
+keep the curve rising: heat, and bosses that come back harder after you beat
+them, should keep a skilled player challenged.
+
 ## Checking again
 
 1. `node scripts/longgame/difficulty.mjs 60` for the measured games.

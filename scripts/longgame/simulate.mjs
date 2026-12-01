@@ -37,12 +37,14 @@ function simulate(skill, seed) {
       const f = run.fight;
       const uid = f.enemy.tier === 'boss' ? 0 : f.hand.map((u) => R.preview(run, u)).sort((a, b) => b.mult * (b.weak ? 1.5 : 1) * (b.resist ? 0.5 : 1) - a.mult * (a.weak ? 1.5 : 1) * (a.resist ? 0.5 : 1))[0].card.uid;
       const pend = R.prepare(run, uid);
-      R.resolve(run, play(pend.spec, pend.rank, skill, random));
+      // A boss key eases its phase: worth about a rank and a half of skill.
+      const keyed = f.enemy.tier === 'boss' && run.relics.includes(`key:${f.enemy.id}.${R.bossPhase(run).id}`);
+      R.resolve(run, play(pend.spec, pend.rank, skill + (keyed ? 1.5 : 0), random));
     } else if (run.screen === 'interlude') {
       R.nextAct(run, run.interlude.relics[0]);
     } else if (run.screen === 'reward') {
       if (run.reward.cards.length) R.takeCard(run, run.reward.cards.findIndex((c) => c.level === 2) >= 0 ? run.reward.cards.findIndex((c) => c.level === 2) : 0);
-      if (run.reward.relics.length) R.takeRelic(run, run.reward.relics[0]);
+      if (run.reward.relics.length) R.takeRelic(run, run.reward.relics.find((id) => id.startsWith('key:')) || run.reward.relics[0]);
       R.leave(run);
     } else if (run.screen === 'shop') {
       const low = [...run.deck].sort((a, b) => a.level - b.level)[0];

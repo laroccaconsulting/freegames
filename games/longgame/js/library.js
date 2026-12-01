@@ -45,6 +45,8 @@ export const LIBRARY = {
         id: 'shelve',
         name: 'Shelve the Words',
         kind: 'words.ladder',
+        // The boss key for this phase (a relic found in this act).
+        key: { name: 'Pocket Thesaurus', desc: 'Shelve the Words: the ladder gets 60% more time.', apply: (s) => ({ ...s, limit: Math.round(s.limit * 1.6) }) },
         story: 'The Archivist pulls two words from the shelves. Build the ladder between them.',
         make: ({ rank, seed, carry }) => timeBack(KINDS['words.ladder'].def.make(rank, seed), carry),
       },
@@ -52,6 +54,8 @@ export const LIBRARY = {
         id: 'catalogue',
         name: 'The Catalogue',
         kind: 'sudoku.fill',
+        // The boss key for this phase (a relic found in this act).
+        key: { name: 'Card Index', desc: 'The Catalogue: 8 more numbers given, and a minute more.', apply: (s) => ({ ...s, empties: Math.max(6, s.empties - 8), limit: s.limit + 60 }) },
         story: 'The card catalogue has scattered. Put the numbers back. Every second you saved is yours to spend.',
         make: ({ rank, seed, carry }) => timeBack(KINDS['sudoku.fill'].def.make(rank, seed), carry),
       },
@@ -59,6 +63,8 @@ export const LIBRARY = {
         id: 'seal',
         name: 'Break the Seal',
         kind: 'codebreaker.lock',
+        // The boss key for this phase (a relic found in this act).
+        key: { name: 'Wax Impression', desc: 'Break the Seal: two more guesses.', apply: (s) => ({ ...s, rows: s.rows + 2 }) },
         story: 'The ledger is sealed with a coloured lock. Open it before the lanterns go out.',
         make: ({ rank, seed, carry }) => timeBack(KINDS['codebreaker.lock'].def.make(rank, seed), carry),
       },

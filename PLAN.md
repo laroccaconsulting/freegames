@@ -89,7 +89,9 @@ The short list for the next sessions. Details are in the waves below.
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
-  smaller nonograms, fairer Rising Tide, Fleet, sudoku and Tile Garden clocks).
+  smaller nonograms, fairer Rising Tide, Fleet, sudoku and Tile Garden clocks),
+  and boss preparation (keys, drilling, practice offers, the boss shown on the map).
+  Next: bosses that come back harder once beaten; keep tuning from playtests.
   Next: cartridges for the rest where they suit a short fight
 - ~~**Christmas look**~~ ✅ done: `core/seasons.js` + `core/christmas.js`,
   the default from 24 November to 6 January in every game, the hub and the
