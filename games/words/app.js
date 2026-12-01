@@ -17,7 +17,7 @@ import { rating, overText, squares } from './core/golf.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
 import { challengeHost } from './core/challenge.js';
-import { wheelTarget } from './js/challenge.js';
+import { wheelTarget, gridTarget } from './js/challenge.js';
 
 // A Long Game fight (core/challenge.js): its spec comes from js/challenge.js.
 const host = challengeHost();
@@ -208,6 +208,10 @@ function type(letter) {
   }
   save();
   renderCodeword();
+  if (host) {
+    const nums = Object.values(puzzle.code).filter((n) => !givenNumber(n));
+    host.progress(Math.min(0.9, nums.filter((n) => play.guesses[n] === letterOf(n)).length / (nums.length || 1)));
+  }
   if (codeword.isSolved(puzzle, play.guesses)) finishCodeword();
 }
 
@@ -221,7 +225,7 @@ function check() {
 }
 
 function reveal() {
-  if (play.done) return;
+  if (play.done || host?.silence) return;
   const target = selected != null && play.guesses[selected] !== letterOf(selected) ? selected : Object.values(puzzle.code).find((n) => !givenNumber(n) && play.guesses[n] !== letterOf(n));
   if (target == null) return;
   const l = letterOf(target);
@@ -265,6 +269,11 @@ function finishCodeword() {
   selected = null;
   save();
   renderCodeword();
+  if (host) {
+    sfx.win();
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
   ach.unlock('codeword');
   if (!play.hints && !play.checks) ach.unlock('codeword-clean');
 
@@ -615,9 +624,20 @@ function gridSubmit() {
     if (word.length >= 7) ach.unlock('grid-long');
     toast(`${word} +${wgrid.points(word)}`, { duration: 1200 });
     save();
+    if (host) {
+      const pts = play.found.reduce((n, w) => n + wgrid.points(w), 0);
+      const need = gridNeed();
+      host.progress(pts / need);
+      if (pts >= need && !play.done) {
+        play.done = true;
+        sfx.win();
+        host.finish({ won: true });
+      }
+    }
   }
   renderGrid();
 }
+const gridNeed = () => gridTarget(host.spec, puzzle.common.reduce((n, w) => n + wgrid.points(w), 0));
 
 async function gridReveal() {
   if (play.revealed) return;
@@ -646,7 +666,7 @@ function renderGrid() {
   const bar = document.querySelector('.wh-progress i');
   if (bar) bar.style.width = `${(100 * n) / puzzle.common.length}%`;
   const label = document.querySelector('.bar-label');
-  if (label) label.textContent = `${n} of ${puzzle.common.length} common words · ${play.found.length} found in all`;
+  if (label) label.textContent = host?.spec.kind === 'grid' ? `${play.found.reduce((p, w) => p + wgrid.points(w), 0)} of ${gridNeed()} points needed` : `${n} of ${puzzle.common.length} common words · ${play.found.length} found in all`;
   const found = $('found');
   if (found) {
     const show = play.revealed ? [...new Set([...puzzle.common, ...play.found])].sort() : [...play.found].sort();
@@ -775,13 +795,14 @@ function searchSubmit(line) {
     sfx.good(Math.min(8, puzzle.words[k].word.length));
     navigator.vibrate?.(12);
     save();
+    host?.progress(Math.min(0.9, play.found.length / puzzle.words.length));
     if (play.found.length === puzzle.words.length) finishSearch();
   }
   renderSearch();
 }
 
 function searchHint() {
-  if (play.done) return;
+  if (play.done || host?.silence) return;
   const left = puzzle.words.map((_, k) => k).filter((k) => !play.found.includes(k));
   const k = left.sort((a, b) => puzzle.words[b].word.length - puzzle.words[a].word.length)[0];
   if (k == null) return;
@@ -800,6 +821,11 @@ function finishSearch() {
   play.done = true;
   save();
   clearInterval(clock);
+  if (host) {
+    sfx.win();
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
   markDaily({ time: Math.round(play.time), hints: play.hints });
   const clean = !play.hints;
   ach.unlock('search');
@@ -1006,15 +1032,42 @@ function fromLink() {
   return { mode: h.m, daily: today() };
 }
 
-// A fight: a ladder or a wheel from the spec's seed. Nothing is saved.
+// A fight from the spec's seed: a ladder, a wheel, a codeword, a letter grid
+// or a word search. Nothing is saved.
+const FIGHT_MODES = { ladder: 'ladder', wheel: 'wheel', code: 'codeword', grid: 'grid', search: 'search' };
 function openChallenge(c) {
-  spec = { mode: c.kind, lg: true };
-  puzzle = c.kind === 'ladder' ? ladder.generate(dict, c.seed, { length: c.length, min: c.min, max: c.max }) : wheel.generate(dict, c.seed);
-  play = c.kind === 'ladder' ? { steps: [], hints: 0, done: false } : { found: [], revealed: false, done: false };
-  (c.kind === 'ladder' ? startLadder : startWheel)();
+  const mode = FIGHT_MODES[c.kind];
+  spec = { mode, lg: true };
+  puzzle = {
+    ladder: () => ladder.generate(dict, c.seed, { length: c.length, min: c.min, max: c.max }),
+    wheel: () => wheel.generate(dict, c.seed),
+    codeword: () => {
+      try {
+        return codeword.generate(dict, c.seed, { size: c.size });
+      } catch {
+        return codeword.generate(dict, c.seed); // the full size always works
+      }
+    },
+    grid: () => wgrid.generate(dict, c.seed, prefixes()),
+    search: () => wsearch.generate(dict, c.seed, { size: c.size }),
+  }[mode]();
+  play = {
+    ladder: { steps: [], hints: 0, done: false },
+    wheel: { found: [], revealed: false, done: false },
+    codeword: { guesses: {}, hints: 0, checks: 0, time: 0, done: false },
+    grid: { found: [], revealed: false, done: false },
+    search: { found: [], hints: 0, time: 0, done: false },
+  }[mode];
+  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch })[mode]();
   host.lock('mode-btn');
-  $('title').textContent = MODE_NAMES[c.kind];
-  $('subtitle').textContent = c.kind === 'ladder' ? `${puzzle.start.toUpperCase()} to ${puzzle.end.toUpperCase()} · par ${puzzle.par}` : `Find ${wheelTarget(c, puzzle.common.length)} words`;
+  $('title').textContent = MODE_NAMES[mode];
+  $('subtitle').textContent = {
+    ladder: () => `${puzzle.start.toUpperCase()} to ${puzzle.end.toUpperCase()} · par ${puzzle.par}`,
+    wheel: () => `Find ${wheelTarget(c, puzzle.common.length)} words`,
+    codeword: () => 'Crack every letter',
+    grid: () => `Score ${gridNeed()} points`,
+    search: () => `Find all ${puzzle.words.length} words`,
+  }[mode]();
   host.ready();
 }
 
