@@ -1424,6 +1424,44 @@ export default {
       "desc": "Reveal every 15×15 picture."
     }
   ],
+  "pairs": [
+    {
+      "id": "first",
+      "title": "Matched up",
+      "desc": "Find every pair."
+    },
+    {
+      "id": "sharp",
+      "title": "Sharp memory",
+      "desc": "Finish in par turns or fewer."
+    },
+    {
+      "id": "no-repeat",
+      "title": "Never twice",
+      "desc": "Finish without missing on two cards you had already seen."
+    },
+    {
+      "id": "streak-5",
+      "title": "On a roll",
+      "desc": "Find 5 pairs in a row."
+    },
+    {
+      "id": "huge",
+      "title": "Thirty cards",
+      "desc": "Finish a Huge board."
+    },
+    {
+      "id": "daily",
+      "title": "Daily deal",
+      "desc": "Finish the daily board."
+    },
+    {
+      "id": "games-25",
+      "title": "Card sharp",
+      "desc": "Finish 25 boards.",
+      "goal": 25
+    }
+  ],
   "peaks": [
     {
       "id": "tripeaks",
@@ -1638,6 +1676,41 @@ export default {
       "title": "Wipeout",
       "desc": "Win with every disc on the board yours.",
       "secret": true
+    }
+  ],
+  "skyguard": [
+    {
+      "id": "wave-1",
+      "title": "Held the line",
+      "desc": "Survive a wave."
+    },
+    {
+      "id": "wave-5",
+      "title": "Night watch",
+      "desc": "Reach wave 5.",
+      "goal": 5
+    },
+    {
+      "id": "wave-10",
+      "title": "Long night",
+      "desc": "Reach wave 10.",
+      "goal": 10
+    },
+    {
+      "id": "untouched",
+      "title": "Not a scratch",
+      "desc": "Finish a wave with all six cities standing."
+    },
+    {
+      "id": "chain-3",
+      "title": "Chain reaction",
+      "desc": "Catch three missiles in one chain of bursts."
+    },
+    {
+      "id": "games-20",
+      "title": "Veteran",
+      "desc": "Play 20 games.",
+      "goal": 20
     }
   ],
   "slide": [
@@ -2237,6 +2310,16 @@ export default {
       "id": "anagram-clean",
       "title": "Letter perfect",
       "desc": "Unscramble all eight Anagrams without hints or skips."
+    },
+    {
+      "id": "crypto",
+      "title": "Decoder",
+      "desc": "Decode a Cryptogram."
+    },
+    {
+      "id": "crypto-clean",
+      "title": "Cipher clerk",
+      "desc": "Decode a Cryptogram without reveals or checks."
     },
     {
       "id": "streak-7",

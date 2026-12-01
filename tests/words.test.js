@@ -103,3 +103,18 @@ test('anagrams: scrambles are never words, every answer uses the same letters', 
   });
   assert.deepEqual(anagram.generate(dict, 77), p, 'same seed, same run');
 });
+
+test('cryptograms: no letter stands for itself; givens are real letters of the line', async () => {
+  const crypto = await import('../games/words/js/crypto.js');
+  const { QUOTES } = await import('../games/words/js/quotes.js');
+  assert.ok(QUOTES.length >= 60);
+  for (let seed = 1; seed < 30; seed++) {
+    const p = crypto.generate(seed, { given: 3 });
+    for (const [plain, cipher] of Object.entries(p.code)) assert.notEqual(plain, cipher);
+    assert.equal(new Set(Object.values(p.code)).size, 26);
+    for (const g of p.given) assert.ok(p.letters.includes(g));
+    const guesses = Object.fromEntries(p.letters.filter((l) => !p.given.includes(l)).map((l) => [p.code[l], l]));
+    assert.ok(crypto.isSolved(p, guesses));
+    assert.deepEqual(crypto.mistakes(p, guesses), []);
+  }
+});

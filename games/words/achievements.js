@@ -12,5 +12,7 @@ export default [
   { id: 'daily', title: 'Daily habit', desc: 'Finish any daily word puzzle.' },
   { id: 'anagram', title: 'Unscrambler', desc: 'Finish a run of Anagrams.' },
   { id: 'anagram-clean', title: 'Letter perfect', desc: 'Unscramble all eight Anagrams without hints or skips.' },
+  { id: 'crypto', title: 'Decoder', desc: 'Decode a Cryptogram.' },
+  { id: 'crypto-clean', title: 'Cipher clerk', desc: 'Decode a Cryptogram without reveals or checks.' },
   { id: 'streak-7', title: 'Week streak', desc: 'Finish the same daily puzzle 7 days in a row.', goal: 7 },
 ];

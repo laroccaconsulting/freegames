@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Skyguard</title>
+    <meta name="description" content="Tap the sky to burst interceptors and keep the falling missiles off your cities. Free, no ads, works offline." />
+    <meta name="theme-color" content="#0b1026" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Skyguard" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title"><h1>Skyguard</h1><small id="sub">Best 0</small></div>
+      <div class="hud"><span><small>Wave</small><b id="wave">1</b></span><span><small>Score</small><b id="score">0</b></span></div>
+      <button class="icon-btn" id="settings-btn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></svg></button>
+    </header>
+    <main class="stage" id="stage">
+      <canvas id="canvas" aria-label="The sky over your cities"></canvas>
+      <div class="overlay" id="overlay">
+        <h2 id="ov-title">Skyguard</h2>
+        <p id="ov-sub">Tap the sky ahead of a falling missile. Your interceptor bursts there and takes out anything flying into it.</p>
+        <button class="btn btn-primary" id="ov-btn">Play</button>
+      </div>
+    </main>
+    <p class="visually-hidden" id="announce" aria-live="polite"></p>
+  </body>
+</html>

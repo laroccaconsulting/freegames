@@ -1,0 +1,134 @@
+/* Colours as variables, so each theme only swaps values. The sky is always
+   night; looks change the colours of the sky, the city lights and the bursts. */
+:root {
+  --sky-top: #070b1f;
+  --sky-bottom: #2a2350;
+  --ground: #1b2a1f;
+  --city: #9aa7c7;
+  --window: #ffd27a;
+  --missile: #ff6a55;
+  --shot: #9fe3ff;
+  --burst: #ffe9a8;
+  --ink: #eef1fa;
+}
+:root[data-theme='light'] {
+  --sky-top: #1b2f6e;
+  --sky-bottom: #6b6fb0;
+  --ground: #34503a;
+}
+:root[data-theme='hallows'] {
+  --sky-top: #0b0516;
+  --sky-bottom: #3a1840;
+  --ground: #1d1226;
+  --city: #6a4a8a;
+  --window: #ff9c3a;
+  --missile: #b8ff6a;
+  --burst: #ffcf6b;
+}
+:root[data-season='christmas'][data-theme] {
+  --sky-top: #040a18;
+  --sky-bottom: #17324a;
+  --ground: #c9d6e6;
+  --city: #6a7f9c;
+  --window: #ffe29a;
+  --missile: #ff6a55;
+  --shot: #f2c14e;
+  --burst: #fffbe8;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--sky-top);
+  color: var(--ink);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.topbar .title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.topbar small {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+.hud {
+  display: flex;
+  gap: 14px;
+}
+.hud span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+.hud small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.hud b {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.topbar .icon-btn {
+  color: var(--ink);
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  cursor: crosshair;
+}
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.overlay {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 32px));
+  padding: 20px 18px;
+  border-radius: 18px;
+  text-align: center;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6);
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+.overlay p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
