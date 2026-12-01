@@ -1177,7 +1177,7 @@ function openHelp() {
       { class: 'help' },
       el('p', {}, 'Climb the map from the bottom. Every fight is a short challenge in one of the arcade’s games: clear a minefield, crack a lock, feed a snake.'),
       el('p', {}, el('b', {}, 'Your deck is your weapon. '), 'Each round you draw three game cards and play one. How well you do becomes damage: chips (how far you got, the win, a star for speed) × mult (the card’s level and your relics), more if the foe is weak to it.'),
-      el('p', {}, el('b', {}, 'Lose a round and the foe strikes '), '(win and it strikes half as hard, unless it falls). Run out of health and the tale ends.'),
+      el('p', {}, el('b', {}, 'Lose a round and the foe strikes. '), 'Win and it strikes back softer: half as hard after one star, a quarter after two, and not at all after three. Run out of health and the tale ends.'),
       el('p', {}, el('b', {}, 'Build as you go. '), 'Relics bend the rules; shops and camps upgrade cards; events offer deals and tests. Upgraded cards hit harder but play a rank harder.'),
       el('p', {}, el('b', {}, 'Bosses are meant to be hard. '), 'Win once to unlock heat, for a harder climb. Hints work in every game but cost a star. Timers too tight? Turn on Relaxed timers in Settings.'),
     ),

@@ -83,6 +83,17 @@ offers; see "Bosses" in `docs/longgame.md`). When tuning a boss, check it
 both bare and with its key: bare should be a real test at that act's skill,
 and with its key a player who struggles with that game should have a fair chance.
 
+## Playtest notes
+
+- **December 2026: "Can't beat the Cartographer."** A perfect fight (every
+  phase 3 stars, full health) still cost 35 of 50 HP: 560 HP at ~100 damage
+  a phase is two full cycles, and the boss struck back for 7 even on wins.
+  Stars were worth 10 chips each, so a 3-star win barely beat a 1-star one.
+  Now a 3-star win takes no hit (2 stars a quarter, 1 star half), stars are
+  15 chips, and losses hit 1.2× less 0.3× progress. A perfect fight costs
+  nothing; one lost phase about 11 HP. Simulator, short run, heat 0, skill
+  5/6/7/8: 19/57/87/97% (was 8/37/69/83%); journey skill 7/8: 26/45%.
+
 ## Over time
 
 Balance is never finished. Record playtest notes here when retuning, and

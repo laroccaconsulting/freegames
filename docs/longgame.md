@@ -375,6 +375,10 @@ players (per-attribute skill) to tune damage, health and prices.
 - **Balance**: `node scripts/longgame/simulate.mjs [runs] [heat]` plays runs
   with modelled players. At heat 0 a player who wins rank-5 challenges about
   half the time wins about one run in five; rank 6, half; rank 7, three in four. A journey (`… journey`): rank 7 wins about one in four, rank 8 about half.
+- **Striking back**: a loss hits for 1.2× the foe's attack, less 0.3× for
+  how far you got. A win hits for half after one star, a quarter after two,
+  nothing after three (`STRIKE_ON_WIN`), and stars are worth 15 chips each.
+  A perfect Cartographer fight costs no health; one lost phase about 11.
 - **Difficulty by game**: `docs/longgame-balance.md` surveys every fight by
   rank (sizes, time limits, measured win rates) and what each rank should
   feel like; `node scripts/longgame/difficulty.mjs` measures the games a
