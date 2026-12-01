@@ -521,6 +521,35 @@ export default {
       "desc": "Finish an online game."
     }
   ],
+  "crossing": [
+    {
+      "id": "first-home",
+      "title": "Home safe",
+      "desc": "Get a duckling to a nest."
+    },
+    {
+      "id": "level-2",
+      "title": "Full nest",
+      "desc": "Fill all four nests."
+    },
+    {
+      "id": "level-5",
+      "title": "Rush hour",
+      "desc": "Reach level 5.",
+      "goal": 5
+    },
+    {
+      "id": "clean-level",
+      "title": "Not a feather lost",
+      "desc": "Fill all four nests without losing a life."
+    },
+    {
+      "id": "homes-50",
+      "title": "Crossing guard",
+      "desc": "Get 50 ducklings home.",
+      "goal": 50
+    }
+  ],
   "dice": [
     {
       "id": "yacht-game",
