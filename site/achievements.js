@@ -2111,6 +2111,34 @@ export default {
       "goal": 30
     }
   ],
+  "switchboard": [
+    {
+      "id": "first",
+      "title": "Lights out",
+      "desc": "Turn every light off."
+    },
+    {
+      "id": "par",
+      "title": "Electrician",
+      "desc": "Finish in par taps without a hint."
+    },
+    {
+      "id": "seven",
+      "title": "Control room",
+      "desc": "Finish a 7×7 board."
+    },
+    {
+      "id": "daily",
+      "title": "Night shift",
+      "desc": "Finish the daily board."
+    },
+    {
+      "id": "solved-25",
+      "title": "Switched on",
+      "desc": "Finish 25 boards.",
+      "goal": 25
+    }
+  ],
   "trio": [
     {
       "id": "first",
