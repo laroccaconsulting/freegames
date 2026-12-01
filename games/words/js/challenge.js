@@ -4,6 +4,7 @@
 //   code:   crack a codeword (every letter a number) before time runs out
 //   grid:   trace words through a 4×4 grid to reach a points target
 //   search: find every hidden word in a word search
+//   anagram: unscramble a run of words
 // Pure (no DOM); app.js plays them. The contract is in docs/longgame.md.
 
 import { clamp, tOf, gradeByTime } from '../core/challenge.js';
@@ -108,6 +109,24 @@ export const cartridge = {
       assist: {
         name: 'Highlighter',
         desc: 'Hidden Words get 40% more time.',
+        apply: (s) => ({ ...s, limit: Math.round(s.limit * 1.4) }),
+      },
+      grade: gradeByTime,
+    },
+    anagram: {
+      name: 'Anagrams',
+      attrs: ['lore', 'reflex'],
+      blurb: 'Unscramble every word before time runs out.',
+      mods: ['silence'],
+      make(rank, seed, mods = {}) {
+        const lengths = [[5, 5, 5, 6], [5, 5, 6, 6], [5, 6, 6, 6], [5, 6, 6, 7], [6, 6, 7, 7], [6, 6, 7, 7, 7], [6, 7, 7, 7, 8], [6, 7, 7, 8, 8], [7, 7, 8, 8, 8], [7, 8, 8, 8, 9]][Math.max(0, Math.min(9, Math.round(rank) - 1))];
+        const limit = Math.round(lengths.reduce((t, n) => t + 6 + n * 4.5, 20) * (1.1 - 0.2 * tOf(rank)));
+        return { game: 'words', kind: 'anagram', lengths, seed, limit, silence: Boolean(mods.silence) };
+      },
+      describe: (s) => `${s.lengths.length} words · ${s.lengths[0]}–${s.lengths[s.lengths.length - 1]} letters`,
+      assist: {
+        name: 'Letter Tiles',
+        desc: 'Anagrams get 40% more time.',
         apply: (s) => ({ ...s, limit: Math.round(s.limit * 1.4) }),
       },
       grade: gradeByTime,

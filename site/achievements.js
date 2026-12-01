@@ -2077,6 +2077,16 @@ export default {
       "desc": "Finish any daily word puzzle."
     },
     {
+      "id": "anagram",
+      "title": "Unscrambler",
+      "desc": "Finish a run of Anagrams."
+    },
+    {
+      "id": "anagram-clean",
+      "title": "Letter perfect",
+      "desc": "Unscramble all eight Anagrams without hints or skips."
+    },
+    {
       "id": "streak-7",
       "title": "Week streak",
       "desc": "Finish the same daily puzzle 7 days in a row.",

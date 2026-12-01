@@ -13,6 +13,7 @@ import * as wheel from './js/wheel.js';
 import * as ladder from './js/ladder.js';
 import * as wgrid from './js/grid.js';
 import * as wsearch from './js/search.js';
+import * as anagram from './js/anagram.js';
 import { rating, overText, squares } from './core/golf.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
@@ -70,7 +71,7 @@ async function loadDict() {
 // ---------- Puzzles ----------
 
 // spec: { mode: 'codeword' | 'wheel' | 'ladder' | 'grid' | 'search', daily: 'YYYY-MM-DD' } or { mode, n } (numbered puzzles)
-const MODE_NAMES = { codeword: 'Codeword', wheel: 'Word Wheel', ladder: 'Word Ladder', grid: 'Word Grid', search: 'Word Search' };
+const MODE_NAMES = { codeword: 'Codeword', wheel: 'Word Wheel', ladder: 'Word Ladder', grid: 'Word Grid', search: 'Word Search', anagram: 'Anagrams' };
 const specId = (s) => `${s.mode}:${s.daily ? `d${s.daily}` : `n${s.n}`}`;
 const seedOf = (s) => (s.daily ? dailySeed(`words-${s.mode}`, s.daily) : hashSeed(`words-${s.mode}:${s.n}`));
 const titleOf = (s) => `${MODE_NAMES[s.mode]} ${s.daily ? `· Daily #${dailyNumber(s.daily, LAUNCH_DAY)}` : `#${s.n}`}`;
@@ -86,12 +87,12 @@ function open(next) {
   spec = next;
   store.set('last', spec);
   const seed = seedOf(spec);
-  const fresh = { codeword: () => codeword.generate(dict, seed), wheel: () => wheel.generate(dict, seed), ladder: () => ladder.generate(dict, seed), grid: () => wgrid.generate(dict, seed, prefixes()), search: () => wsearch.generate(dict, seed) };
+  const fresh = { codeword: () => codeword.generate(dict, seed), wheel: () => wheel.generate(dict, seed), ladder: () => ladder.generate(dict, seed), grid: () => wgrid.generate(dict, seed, prefixes()), search: () => wsearch.generate(dict, seed), anagram: () => anagram.generate(dict, seed) };
   puzzle = fresh[spec.mode]();
   const saved = store.get(`p:${specId(spec)}`);
-  const blank = { codeword: { guesses: {}, hints: 0, checks: 0, time: 0, done: false }, wheel: { found: [], revealed: false, done: false }, ladder: { steps: [], hints: 0, done: false }, grid: { found: [], revealed: false, done: false }, search: { found: [], hints: 0, time: 0, done: false } };
+  const blank = { codeword: { guesses: {}, hints: 0, checks: 0, time: 0, done: false }, wheel: { found: [], revealed: false, done: false }, ladder: { steps: [], hints: 0, done: false }, grid: { found: [], revealed: false, done: false }, search: { found: [], hints: 0, time: 0, done: false }, anagram: ANAGRAM_BLANK() };
   play = { ...blank[spec.mode], ...saved };
-  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch })[spec.mode]();
+  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch, anagram: startAnagram })[spec.mode]();
   $('title').textContent = MODE_NAMES[spec.mode];
   $('subtitle').textContent = spec.daily ? `Daily #${dailyNumber(spec.daily, LAUNCH_DAY)}${streakText()}` : `Puzzle #${spec.n}`;
   announce(titleOf(spec));
@@ -676,6 +677,159 @@ function renderGrid() {
   $('score').replaceChildren(el('div', { class: 'chip' }, el('small', {}, 'Words'), el('b', {}, play.found.length)), el('div', { class: 'chip' }, el('small', {}, 'Points'), el('b', {}, pts)));
 }
 
+// ---------- Anagrams ----------
+
+const ANAGRAM_BLANK = () => ({ cur: 0, solved: [], skipped: [], hints: 0, shown: 0, time: 0, done: false });
+let picked = []; // indexes into the current scrambled letters
+
+function startAnagram() {
+  picked = [];
+  $('stage').replaceChildren(
+    el(
+      'div',
+      { class: 'wh an' },
+      el('div', { class: 'wh-progress' }, el('div', { class: 'bar' }, el('i', {})), el('small', { class: 'bar-label' })),
+      el('div', { class: 'wh-entry', id: 'entry', 'aria-live': 'polite' }),
+      el('div', { class: 'an-tiles', id: 'an-tiles', role: 'group', 'aria-label': 'Letters' }),
+      el('div', { class: 'wh-actions' }, el('button', { class: 'btn', onclick: anBack }, 'Delete'), el('button', { class: 'btn', onclick: anShuffle }, withIcon('shuffle', 'Shuffle')), el('button', { class: 'btn btn-primary', onclick: anSubmit }, 'Enter')),
+      el('div', { class: 'wh-found', id: 'found' }),
+    ),
+  );
+  $('toolbar').replaceChildren(
+    tool('hint-btn', 'bulb', 'Hint', anHint),
+    tool('skip-btn', 'flag', 'Skip', anSkip),
+    tool('new-btn', 'infinity', 'New', () => open({ mode: 'anagram', n: nextNumber('anagram') })),
+    tool('menu-btn', 'levels', 'Menu', openMenu),
+  );
+  if (host) document.getElementById('skip-btn')?.setAttribute('hidden', '');
+  clearInterval(clock);
+  let last = Date.now();
+  clock = setInterval(() => {
+    const now = Date.now();
+    if (spec?.mode === 'anagram' && !play.done && document.visibilityState === 'visible') play.time += (now - last) / 1000;
+    last = now;
+    if (spec?.mode === 'anagram') renderAnagramScore();
+  }, 1000);
+  renderAnagram();
+}
+
+const anItem = () => puzzle.words[play.cur];
+// The letters on offer: the scramble, less any the hint has placed.
+const anLetters = () => anItem().letters.split('');
+
+function anTap(i) {
+  if (play.done || picked.includes(i)) return;
+  picked = [...picked, i];
+  sfx.key();
+  renderAnagram();
+  if (play.shown + picked.length === anItem().word.length) anSubmit();
+}
+function anBack() {
+  picked = picked.slice(0, -1);
+  renderAnagram();
+}
+function anShuffle() {
+  const item = anItem();
+  const letters = item.letters.split('');
+  for (let i = letters.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [letters[i], letters[j]] = [letters[j], letters[i]];
+  }
+  puzzle.words[play.cur] = { ...item, letters: letters.join('') };
+  picked = [];
+  renderAnagram();
+}
+// The hint fixes the next letter of the word (the first answer).
+function anHint() {
+  if (play.done || host?.silence) return;
+  const item = anItem();
+  if (play.shown >= item.word.length - 1) return;
+  play.shown++;
+  play.hints++;
+  picked = [];
+  save();
+  renderAnagram();
+}
+function anGuess() {
+  const item = anItem();
+  const letters = anLetters();
+  // Letters the hint fixed are taken out of the tiles from the left.
+  const rest = letters.slice();
+  for (const ch of item.word.slice(0, play.shown)) rest.splice(rest.indexOf(ch), 1);
+  return { rest, guess: item.word.slice(0, play.shown) + picked.map((i) => rest[i]).join('') };
+}
+function anSubmit() {
+  const item = anItem();
+  const { guess } = anGuess();
+  if (guess.length < item.word.length) return;
+  picked = [];
+  if (anagram.solves(item, guess)) {
+    sfx.good(guess.length);
+    navigator.vibrate?.(12);
+    play.solved = [...play.solved, play.cur];
+    anNext();
+  } else {
+    sfx.bad();
+    toast(dict.words.has(guess) ? `${guess.toUpperCase()} is a word, but not with these letters.` : `${guess.toUpperCase()} isn’t in the word list.`, { duration: 1500 });
+    renderAnagram();
+  }
+}
+function anSkip() {
+  if (play.done || host) return;
+  toast(`It was ${anItem().word.toUpperCase()}.`, { duration: 1800 });
+  play.skipped = [...play.skipped, play.cur];
+  anNext();
+}
+function anNext() {
+  play.shown = 0;
+  if (host) host.progress(Math.min(0.95, play.solved.length / puzzle.words.length));
+  if (play.cur + 1 >= puzzle.words.length) return finishAnagram();
+  play.cur++;
+  save();
+  renderAnagram();
+}
+function finishAnagram() {
+  play.done = true;
+  save();
+  clearInterval(clock);
+  renderAnagram();
+  if (host) {
+    sfx.win();
+    host.finish({ won: true, hints: play.hints });
+    return;
+  }
+  const n = play.solved.length;
+  const all = puzzle.words.length;
+  ach.unlock('anagram');
+  if (n === all && !play.hints) ach.unlock('anagram-clean');
+  markDaily({ n, total: all, time: Math.round(play.time), hints: play.hints });
+  if (n === all) sfx.win();
+  const text = `Words · ${titleOf(spec)} ${n === all && !play.hints ? '💎' : n === all ? '✅' : '🔤'}\n${n} of ${all} unscrambled in ${formatTime(play.time)}${play.hints ? ` · 💡${play.hints}` : ''}`;
+  setTimeout(() => results({ title: n === all ? 'All unscrambled!' : `${n} of ${all}`, medalIcon: n === all && !play.hints ? 'diamond' : 'check', lines: [`Time: ${formatTime(play.time)}`, play.skipped.length ? `Skipped: ${play.skipped.length}` : 'None skipped', play.hints ? `Letters hinted: ${play.hints}` : 'No hints'], text }), 600);
+}
+
+function renderAnagram() {
+  const item = anItem();
+  const { rest, guess } = anGuess();
+  const tiles = $('an-tiles');
+  if (tiles) {
+    tiles.style.setProperty('--n', rest.length);
+    tiles.replaceChildren(...rest.map((ch, i) => el('button', { class: `an-tile${picked.includes(i) ? ' used' : ''}`, onclick: () => anTap(i), disabled: play.done || null }, ch.toUpperCase())));
+  }
+  const e = $('entry');
+  if (e) e.replaceChildren(...[...item.word].map((_, k) => el('span', { class: `an-slot${k < play.shown ? ' fixed' : ''}${guess[k] ? ' on' : ''}` }, (guess[k] || '').toUpperCase())));
+  const bar = document.querySelector('.wh-progress i');
+  if (bar) bar.style.width = `${(100 * (play.solved.length + play.skipped.length)) / puzzle.words.length}%`;
+  const label = document.querySelector('.bar-label');
+  if (label) label.textContent = play.done ? `${play.solved.length} of ${puzzle.words.length} unscrambled` : `Word ${play.cur + 1} of ${puzzle.words.length} · ${item.word.length} letters`;
+  const found = $('found');
+  if (found) found.replaceChildren(...[...play.solved, ...play.skipped].sort((a, b) => a - b).map((k) => el('span', { class: `word ${play.skipped.includes(k) ? 'missed' : ''}` }, puzzle.words[k].word)));
+  renderAnagramScore();
+}
+function renderAnagramScore() {
+  $('score').replaceChildren(el('div', { class: 'chip' }, el('small', {}, 'Solved'), el('b', {}, `${play.solved.length}/${puzzle.words.length}`)), el('div', { class: 'chip' }, el('small', {}, 'Time'), el('b', {}, formatTime(play.time))));
+}
+
 // ---------- Word Search ----------
 
 let anchor = -1; // first square of a tap-tap selection
@@ -916,9 +1070,10 @@ function openMenu() {
     const r = store.get(`daily-${mode}`, {})[key];
     const s = dailyStreak(store.get(`daily-${mode}`, {}), key);
     const streak = s ? ` · ${s}-day streak` : '';
-    if (!r) return `${{ codeword: 'Crack the number code', wheel: 'Nine letters, one in the middle', ladder: 'One letter at a time', grid: 'Trace words through the letters', search: 'Find the hidden words' }[mode]}${streak}`;
+    if (!r) return `${{ codeword: 'Crack the number code', wheel: 'Nine letters, one in the middle', ladder: 'One letter at a time', grid: 'Trace words through the letters', search: 'Find the hidden words', anagram: 'Unscramble eight words' }[mode]}${streak}`;
     if (mode === 'codeword') return `Cracked in ${formatTime(r.time)}${streak}`;
     if (mode === 'search') return `All found in ${formatTime(r.time)}${streak}`;
+    if (mode === 'anagram') return `${r.n} of ${r.total} in ${formatTime(r.time)}${streak}`;
     if (mode === 'ladder') return `${r.n} steps (par ${r.par})${streak}`;
     return `${r.n} of ${r.total} words${streak}`;
   };
@@ -933,9 +1088,10 @@ function openMenu() {
       menuCard('share', `Daily Word Ladder #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('ladder'), go({ mode: 'ladder', daily: key })),
       menuCard('blocks', `Daily Word Grid #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('grid'), go({ mode: 'grid', daily: key })),
       menuCard('tiles', `Daily Word Search #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('search'), go({ mode: 'search', daily: key })),
+      menuCard('shuffle', `Daily Anagrams #${dailyNumber(key, LAUNCH_DAY)}`, dailySub('anagram'), go({ mode: 'anagram', daily: key })),
     ),
     el('div', { class: 'size-row' },
-      ...['codeword', 'wheel', 'ladder', 'grid', 'search'].map((m) => el('button', { class: 'btn', onclick: go({ mode: m, n: nextNumber(m) }) }, `New ${MODE_NAMES[m].replace('Word ', '').toLowerCase()}`)),
+      ...['codeword', 'wheel', 'ladder', 'grid', 'search', 'anagram'].map((m) => el('button', { class: 'btn', onclick: go({ mode: m, n: nextNumber(m) }) }, `New ${MODE_NAMES[m].replace('Word ', '').toLowerCase()}`)),
     ),
     el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: () => (dialog?.closeWith?.(null), openSettings()) }, withIcon('settings', 'Settings')), el('button', { class: 'btn', onclick: () => (dialog?.closeWith?.(null), openHelp()) }, withIcon('help', 'How to play'))),
   );
@@ -966,6 +1122,7 @@ function openHelp() {
       el('p', {}, el('b', {}, 'Word Wheel.'), ' Make words of four letters or more. Every word must use the middle letter, and each letter only once. One word uses all nine. Rarer words count as bonus words.'),
       el('p', {}, el('b', {}, 'Word Ladder.'), ' Change one letter at a time to turn the top word into the bottom one. Every step must be a real word. Par is the shortest possible ladder.'),
       el('p', {}, el('b', {}, 'Word Grid.'), ' Drag across neighbouring letters (diagonals count) to spell words of three letters or more, using each square once per word. Longer words score more.'),
+      el('p', {}, el('b', {}, 'Anagrams.'), ' Eight scrambled words, getting longer. Tap the letters in order to spell the word; any real word that uses exactly those letters counts. Hint fixes the next letter; Skip shows the word and moves on.'),
       el('p', {}, el('b', {}, 'Word Search.'), ' Find every word in the list. Words run in straight lines across, down or diagonally, forwards or backwards. Drag from the first letter to the last, or tap both ends.'),
       el('p', { class: 'muted' }, 'Keyboard: type letters, Backspace deletes, Enter submits. Words come from the public-domain ENABLE list.'),
       el('p', { class: 'muted' }, 'Free forever. No ads, no tracking, works offline.'),
@@ -1034,7 +1191,7 @@ function fromLink() {
 
 // A fight from the spec's seed: a ladder, a wheel, a codeword, a letter grid
 // or a word search. Nothing is saved.
-const FIGHT_MODES = { ladder: 'ladder', wheel: 'wheel', code: 'codeword', grid: 'grid', search: 'search' };
+const FIGHT_MODES = { ladder: 'ladder', wheel: 'wheel', code: 'codeword', grid: 'grid', search: 'search', anagram: 'anagram' };
 function openChallenge(c) {
   const mode = FIGHT_MODES[c.kind];
   spec = { mode, lg: true };
@@ -1050,6 +1207,7 @@ function openChallenge(c) {
     },
     grid: () => wgrid.generate(dict, c.seed, prefixes()),
     search: () => wsearch.generate(dict, c.seed, { size: c.size }),
+    anagram: () => anagram.generate(dict, c.seed, { lengths: c.lengths }),
   }[mode]();
   play = {
     ladder: { steps: [], hints: 0, done: false },
@@ -1057,8 +1215,9 @@ function openChallenge(c) {
     codeword: { guesses: {}, hints: 0, checks: 0, time: 0, done: false },
     grid: { found: [], revealed: false, done: false },
     search: { found: [], hints: 0, time: 0, done: false },
+    anagram: ANAGRAM_BLANK(),
   }[mode];
-  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch })[mode]();
+  ({ codeword: startCodeword, wheel: startWheel, ladder: startLadder, grid: startGrid, search: startSearch, anagram: startAnagram })[mode]();
   host.lock('mode-btn');
   $('title').textContent = MODE_NAMES[mode];
   $('subtitle').textContent = {
@@ -1067,6 +1226,7 @@ function openChallenge(c) {
     codeword: () => 'Crack every letter',
     grid: () => `Score ${gridNeed()} points`,
     search: () => `Find all ${puzzle.words.length} words`,
+    anagram: () => `Unscramble all ${puzzle.words.length}`,
   }[mode]();
   host.ready();
 }
