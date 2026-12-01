@@ -40,8 +40,11 @@ import { cartridge as backgammon } from '../../backgammon/js/challenge.js';
 import { cartridge as hearts } from '../../hearts/js/challenge.js';
 import { cartridge as spades } from '../../spades/js/challenge.js';
 import { cartridge as solitaire } from '../../solitaire/js/challenge.js';
+import { cartridge as rally } from '../../rally/js/challenge.js';
+import { cartridge as pulse } from '../../pulse/js/challenge.js';
+import { cartridge as wand } from '../../wand/js/challenge.js';
 
-export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire];
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand];
 
 // Attributes: what kind of skill a card asks for. Enemies resist or fear them.
 export const ATTRS = {

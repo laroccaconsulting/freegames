@@ -10,6 +10,7 @@ import { dateKey, dailyNumber, dailyStreak, parseHash, buildHash, shareText } fr
 import { showResults, note } from './core/results.js';
 import { icon } from './core/icons.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { TICK, initState, cloneState, step, percent } from './js/engine.js';
 import { LEVELS, DIFFICULTIES, buildLevel, generate } from './js/levels.js';
@@ -183,6 +184,9 @@ async function solutionFor(lv) {
 
 // ---------- Playing ----------
 
+// In a Long Game fight: one generated level, as many tries as the clock allows.
+const host = challengeHost();
+let hostBest = 0;
 let game = null;
 $('canvas').app = { get game() { return game; }, start: (i, opts) => start(entries[i], opts) }; // for browser tests
 const pointers = new Set();
@@ -375,6 +379,10 @@ function handle(e) {
 
 function onDie() {
   const st = game.st;
+  if (host && !game.watch) {
+    hostBest = Math.max(hostBest, percent(game.lv, st));
+    host.progress(hostBest / 100);
+  }
   view.explode(st);
   sfx.die();
   vibrate(35);
@@ -402,6 +410,13 @@ function onDie() {
 }
 
 function onWin() {
+  if (host && !game.watch) {
+    sfx.complete();
+    banner('Level complete!', '', 2400);
+    setTimeout(() => music.stop(1.2), 1400);
+    host.finish({ won: true, tries: game.session, hints: 0, p: 1 });
+    return;
+  }
   sfx.complete();
   vibrate([20, 40, 20]);
   banner(game.watch ? 'That is how it is done' : game.practice ? 'Practice complete!' : 'Level complete!', game.watch || game.practice ? 'practice' : '', 2400);
@@ -691,6 +706,7 @@ async function pause() {
 }
 
 function toMenu() {
+  if (host) return; // a fight has no menu to go back to
   music.stop(0.3);
   game = null;
   document.body.classList.add('in-menu');
@@ -1081,8 +1097,13 @@ function openFromLink(link) {
 applySettings();
 buildEntries();
 renderCards();
-requestAnimationFrame(() => selectCard(selected, true));
-openFromLink(fromLink());
+if (host) {
+  host.hide('settings-btn', 'icons-btn', 'stats-btn');
+  start({ kind: 'random', seed: host.spec.seed, diff: host.spec.d }).then(() => host.ready());
+} else {
+  requestAnimationFrame(() => selectCard(selected, true));
+  openFromLink(fromLink());
+}
 setAttract(entries[selected]);
 requestAnimationFrame(frame);
 

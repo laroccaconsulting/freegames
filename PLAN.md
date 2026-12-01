@@ -85,14 +85,13 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 26 games, three acts, renown,
+- **The Long Game** (`docs/longgame.md`): 37 games (all but Contraption), three acts, renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
   smaller nonograms, fairer Rising Tide, Fleet, sudoku and Tile Garden clocks),
   and boss preparation (keys, drilling, practice offers, the boss shown on the map).
   Next: bosses that come back harder once beaten; keep tuning from playtests.
-  Next: cartridges for the rest where they suit a short fight
 - ~~**Christmas look**~~ ✅ done: `core/seasons.js` + `core/christmas.js`,
   the default from 24 November to 6 January in every game, the hub and the
   Long Game (see "Seasons"). Still to do: a Christmas palette for Pulse
