@@ -24,6 +24,7 @@ below in `js/` (rules, kept free of the DOM and unit-tested in `tests/`).
 | [Slide](https://laroccaconsulting.github.io/freegames/slide/) | [`games/slide`](games/slide) | Unblock the key, or order the tiles | `unblock.js`, `tiles.js` (solvers), `render.js`, `worker.js` |
 | [Words](https://laroccaconsulting.github.io/freegames/words/) | [`games/words`](games/words) | Codeword, Wheel, Ladder, Grid, Search, Anagrams | `dict.js` (word list), `codeword.js`, `wheel.js`, `ladder.js`, `grid.js`, `search.js`, `anagram.js` |
 | [Four in a Row](https://laroccaconsulting.github.io/freegames/four/) | [`games/four`](games/four) | Line up four before the computer | `engine.js`, `bot.js` + `bot-worker.js` |
+| [Hex](https://laroccaconsulting.github.io/freegames/hex/) | [`games/hex`](games/hex) | Join your two sides before the computer joins its: three levels (Hard checks its best moves with random play-outs), 7×7 to 11×11, pass and play | `hex.js` |
 | [Reversi](https://laroccaconsulting.github.io/freegames/reversi/) | [`games/reversi`](games/reversi) | Flip, trap and take the corners | `engine.js`, `bot.js` + `bot-worker.js` |
 | [Code Breaker](https://laroccaconsulting.github.io/freegames/codebreaker/) | [`games/codebreaker`](games/codebreaker) | Crack the colour code in par | `rules.js` (scoring, minimax par) |
 | [Fleet](https://laroccaconsulting.github.io/freegames/fleet/) | [`games/fleet`](games/fleet) | Find and sink the hidden ships | `fleet.js` (placement, heat-map computer) |
