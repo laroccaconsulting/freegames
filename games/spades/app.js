@@ -8,6 +8,7 @@ import { registerServiceWorker } from './core/pwa.js';
 import { icon, medal } from './core/icons.js';
 import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { injectSprite } from './js/art.js';
 import { RANK_LABELS, isRed, cardName } from './js/cards.js';
@@ -55,12 +56,14 @@ const sfx = {
 // ---------- Game ----------
 
 let s = null;
+// In a Long Game fight: one hand from the spec's deal, against a head start.
+const host = challengeHost();
 let showing = null;
 let timer = null;
 
-function newGame() {
+function newGame(seed = randomSeed()) {
   clearTimeout(timer);
-  s = S.newGame(randomSeed());
+  s = S.newGame(seed);
   showing = null;
   save();
   step();
@@ -115,6 +118,13 @@ function tapCard(card) {
 
 function roundOver() {
   const r = s.last;
+  if (host) {
+    const margin = r[0].points - (r[1].points + host.spec.headStart);
+    if (r[0].made) ach.unlock('made-bid');
+    if (margin > 0) sfx.win?.();
+    host.finish({ won: margin > 0, margin, made: Boolean(r[0].made), hints: 0, p: Math.max(0, Math.min(0.9, 0.5 + margin / 200)) });
+    return;
+  }
   // Achievements for the hand just played.
   ach.add('hands-100');
   if (r[0].made) ach.unlock('made-bid');
@@ -290,11 +300,15 @@ registerServiceWorker({
 });
 
 const saved = store.get('game');
-if (saved?.hands && saved.bids) {
+if (host) {
+  host.hide('mode-btn', 'new-btn', 'menu-btn');
+  newGame(host.spec.seed);
+  host.ready();
+} else if (saved?.hands && saved.bids) {
   s = saved;
   step();
 } else newGame();
-if (!store.get('welcomed')) {
+if (!host && !store.get('welcomed')) {
   store.set('welcomed', true);
   openMenu();
 }

@@ -8,6 +8,7 @@ import { addHubLink } from './core/hub.js';
 import { registerServiceWorker, isStandalone } from './core/pwa.js';
 import { randomSeed } from './core/rng.js';
 import { makeAchievements } from './core/achievements.js';
+import { challengeHost } from './core/challenge.js';
 import ACHIEVEMENTS from './achievements.js';
 import { injectSprite } from './js/art.js';
 import { Board } from './js/board.js';
@@ -134,6 +135,24 @@ function save() {
   if (game) store.set('game', serialize(game));
 }
 
+// In a Long Game fight: a FreeCell deal, and a number of cards to send home.
+const host = challengeHost();
+const homeCount = () => Object.values(game.piles).reduce((n, p) => n + (p.kind === 'foundation' ? p.cards.length : 0), 0);
+function checkChallenge() {
+  const home = homeCount();
+  host.progress(Math.min(1, home / host.spec.target));
+  if (home >= host.spec.target || game.won) {
+    sounds.win();
+    host.finish({ won: true, home, hints: game.hintsUsed || 0, p: 1 });
+    return true;
+  }
+  if (isStuck(game)) {
+    host.finish({ won: false, home, hints: game.hintsUsed || 0, p: Math.min(0.9, home / host.spec.target) });
+    return true;
+  }
+  return false;
+}
+
 function startGame(variantId, options, seed) {
   clearTimeout(autoTimer);
   busy = false;
@@ -180,6 +199,7 @@ function afterAction(events) {
   board.render();
   updateHud();
   save();
+  if (host && checkChallenge()) return;
   if (events.won) {
     onWin();
     return;
@@ -236,7 +256,8 @@ function doUndo() {
 }
 
 function doHint() {
-  if (busy || !game || game.won) return;
+  if (busy || !game || game.won || host?.silence) return;
+  if (host) game.hintsUsed = (game.hintsUsed || 0) + 1;
   const list = hints(game);
   if (!list.length) {
     toast('No moves available — try Undo or a new game');
@@ -290,6 +311,7 @@ function afterActionQuiet(events) {
   board.render();
   updateHud();
   save();
+  if (host && checkChallenge()) return;
   if (events.won) onWin();
 }
 
@@ -667,7 +689,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 const saved = deserialize(store.get('game'));
-if (saved && !saved.won) {
+if (host) {
+  host.hide('game-btn', 'new-btn', 'menu-btn', 'auto-btn');
+  startGame('freecell', {}, host.spec.deal);
+  host.ready();
+} else if (saved && !saved.won) {
   game = saved;
   board.setGame(game);
   updateHud();
