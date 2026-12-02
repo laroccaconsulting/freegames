@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><radialGradient id="f" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#2f7a54"/><stop offset="1" stop-color="#1f553a"/></radialGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#f)"/>
+  <g transform="rotate(-18 256 256)">
+    <rect x="150" y="96" width="140" height="280" rx="22" fill="#fbf7ec" stroke="#cfc6b0" stroke-width="6"/>
+    <path d="M162 236h116" stroke="#cfc6b0" stroke-width="6"/>
+    <g fill="#1d1b16"><circle cx="190" cy="136" r="14"/><circle cx="250" cy="196" r="14"/><circle cx="220" cy="166" r="14"/><circle cx="190" cy="276" r="14"/><circle cx="250" cy="276" r="14"/><circle cx="190" cy="336" r="14"/><circle cx="250" cy="336" r="14"/></g>
+  </g>
+  <rect x="300" y="300" width="160" height="80" rx="16" fill="#fbf7ec" stroke="#cfc6b0" stroke-width="5"/>
+  <path d="M380 306v68" stroke="#cfc6b0" stroke-width="5"/>
+  <g fill="#1d1b16"><circle cx="340" cy="340" r="10"/><circle cx="400" cy="322" r="10"/><circle cx="440" cy="358" r="10"/></g>
+</svg>

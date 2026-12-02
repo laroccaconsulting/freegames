@@ -594,6 +594,38 @@ export default {
       "desc": "Finish a daily Yacht."
     }
   ],
+  "dominoes": [
+    {
+      "id": "first-round",
+      "title": "Out first",
+      "desc": "Win a round."
+    },
+    {
+      "id": "big-round",
+      "title": "Heavy hand",
+      "desc": "Score 30 or more in one round."
+    },
+    {
+      "id": "blocked",
+      "title": "Lock-up",
+      "desc": "Win a blocked round."
+    },
+    {
+      "id": "match",
+      "title": "Match point",
+      "desc": "Win a match."
+    },
+    {
+      "id": "beat-hard",
+      "title": "Bone reader",
+      "desc": "Win a match against the Hard computer."
+    },
+    {
+      "id": "shutout",
+      "title": "Shut out",
+      "desc": "Win a match without the computer scoring."
+    }
+  ],
   "drift": [
     {
       "id": "wave-2",
