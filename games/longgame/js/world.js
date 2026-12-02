@@ -78,7 +78,9 @@ export const BOSS = {
       make({ rank, seed, carry }) {
         const base = KINDS['snake.pit'].def.make(rank, seed);
         if (!carry?.chart?.w) return base;
-        const { w, h, mines } = carry.chart;
+        const { w, h } = carry.chart;
+        // Not every mine becomes a rock: a pit this small needs room to turn.
+        const mines = carry.chart.mines.slice(0, Math.max(3, Math.floor((w * h) / 16)));
         return { ...base, w, h, mode: 'classic', walls: pitWalls(w, h, mines), target: Math.max(8, base.target - 4) };
       },
     },

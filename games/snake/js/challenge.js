@@ -10,20 +10,43 @@ import { startCells } from './snake.js';
 const PITS = [
   [15, 6, 150, 0, 'wrap'],
   [15, 8, 140, 0, 'classic'],
-  [15, 10, 130, 4, 'classic'],
-  [17, 12, 125, 6, 'classic'],
-  [17, 14, 120, 8, 'classic'],
-  [17, 16, 112, 10, 'classic'],
-  [17, 18, 105, 12, 'classic'],
-  [19, 20, 100, 14, 'classic'],
-  [19, 22, 95, 16, 'classic'],
-  [19, 25, 90, 20, 'classic'],
+  [15, 10, 130, 2, 'classic'],
+  [17, 12, 125, 3, 'classic'],
+  [17, 14, 120, 4, 'classic'],
+  [17, 16, 112, 5, 'classic'],
+  [17, 18, 105, 6, 'classic'],
+  [19, 20, 100, 7, 'classic'],
+  [19, 22, 95, 8, 'classic'],
+  [19, 25, 90, 10, 'classic'],
 ];
 
-// Walls that leave the start clear and no square the snake can't reach.
+// Walls that leave the start clear, no square the snake can't reach, and
+// no dead ends: a square with only one way in is a trap for a snake (it
+// can't turn round), so dead ends are filled in until none are left.
 export function pitWalls(w, h, walls) {
   const start = new Set(startCells(w, h));
   const set = new Set(walls.filter((c) => !start.has(c)));
+  const freeSides = (c) => {
+    const x = c % w;
+    const y = Math.floor(c / w);
+    let n = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && !set.has(ny * w + nx)) n++;
+    }
+    return n;
+  };
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let c = 0; c < w * h; c++) {
+      if (set.has(c) || start.has(c)) continue;
+      if (freeSides(c) <= 1) {
+        set.add(c);
+        changed = true;
+      }
+    }
+  }
   const seen = new Set([start.values().next().value]);
   const queue = [...seen];
   while (queue.length) {
