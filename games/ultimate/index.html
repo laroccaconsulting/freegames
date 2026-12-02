@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ultimate Noughts</title>
+    <meta name="description" content="Noughts and crosses, nine boards deep: where you play decides where your rival plays next. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ultimate Noughts" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title"><h1>Ultimate Noughts</h1><small id="subtitle">vs computer</small></div>
+      <div class="players" id="players"></div>
+    </header>
+    <main class="stage">
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="big" id="big" role="grid" aria-label="The nine boards"></div>
+    </main>
+    <nav class="toolbar">
+      <button class="tool" id="new-btn"><span>New</span></button>
+      <button class="tool" id="undo-btn"><span>Undo</span></button>
+      <button class="tool" id="menu-btn"><span>Menu</span></button>
+    </nav>
+  </body>
+</html>
