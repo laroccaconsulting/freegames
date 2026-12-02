@@ -74,7 +74,6 @@ function start() {
   s = newGame({ names: NAMES.slice(0, rivals + 1), dice: spec?.dice ?? 5, seed: spec?.seed ?? randomSeed(), first: 0 });
   busy = false;
   $('reveal').hidden = true;
-  pick = { q: 1, f: 2 };
   sfx.shake();
   $('subtitle').textContent = `Liar’s dice · ${rivals} ${level} rival${rivals > 1 ? 's' : ''}`;
   render();
@@ -86,9 +85,14 @@ function step() {
   render();
   if (s.winner >= 0) return finish();
   if (s.turn === 0) {
-    // Suggest the next bid up from the standing one.
-    if (s.bid) pick = { q: s.bid.q + (s.bid.f === 6 ? 1 : 0), f: s.bid.f === 6 ? 2 : s.bid.f + 1 };
-    if (!validBid(s, pick)) pick = { q: Math.min(totalDice(s), (s.bid?.q || 0) + 1), f: pick.f };
+    // Suggest the smallest raise: the same number on the next face up, or one
+    // more die. Opening, suggest one of the face you hold most of.
+    if (s.bid) pick = s.bid.f < 6 ? { q: s.bid.q, f: s.bid.f + 1 } : { q: s.bid.q + 1, f: 2 };
+    else {
+      const held = (f) => s.players[0].dice.filter((d) => d === f || d === 1).length;
+      pick = { q: 1, f: [2, 3, 4, 5, 6].reduce((best, f) => (held(f) > held(best) ? f : best), 2) };
+    }
+    if (!validBid(s, pick)) pick = { q: Math.min(totalDice(s), (s.bid?.q || 0) + 1), f: 2 };
     render();
     return;
   }
@@ -198,7 +202,7 @@ function render() {
   $('controls').hidden = s.players[0].count === 0;
   $('q').textContent = pick.q;
   $('faces').replaceChildren(
-    ...[1, 2, 3, 4, 5, 6].map((f) => {
+    ...[2, 3, 4, 5, 6].map((f) => {
       const b2 = { q: pick.q, f };
       return el('button', { class: pick.f === f ? 'on' : '', disabled: !validBid(s, b2) || !mine || null, onclick: () => ((pick = b2), render()), 'aria-label': `${f}s` }, die(f));
     }),
@@ -228,7 +232,7 @@ function openSettings() {
     body: el(
       'div',
       {},
-      el('p', { class: 'muted' }, 'Everyone has five dice under a cup and sees only their own. Bid how many dice of a face are on the whole table (ones are wild: they count as any face), or call the last bid a bluff. If the bid was there, the caller loses a die; if not, the bidder does. Keep your last die to win.'),
+      el('p', { class: 'muted' }, 'Everyone has five dice under a cup and sees only their own. Bid how many dice of a face are on the whole table (ones are wild: they count as any face, so bids are on twos to sixes). To raise, bid more dice of any face, or the same number of dice on a higher face. Or call the last bid a bluff. If the bid was there, the caller loses a die; if not, the bidder does. Keep your last die to win.'),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Rivals'), segmented('level', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], settings.get('level'), (v) => settings.set('level', v))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'), segmented('rivals', [[1, 'Two'], [2, 'Three'], [3, 'Four']], settings.get('rivals'), (v) => settings.set('rivals', Number(v)))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
