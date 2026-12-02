@@ -3,7 +3,7 @@
 // damage and prices. A player has a skill (the rank they win about half
 // the time) and plays sensibly: best card for the enemy, rest when low.
 //
-//   node scripts/longgame/simulate.mjs [runs=300] [heat=0] [short|journey]
+//   node scripts/longgame/simulate.mjs [runs=300] [heat=0] [short|journey] [world]
 import * as R from '../../games/longgame/js/run.js';
 import { KINDS } from '../../games/longgame/js/catalog.js';
 import { mulberry32 } from '../../games/longgame/core/rng.js';
@@ -11,6 +11,7 @@ import { mulberry32 } from '../../games/longgame/core/rng.js';
 const runs = Number(process.argv[2] || 300);
 const heat = Number(process.argv[3] || 0);
 const length = process.argv[4] || 'short';
+const world = process.argv[5] || null; // a world id; none: any
 
 function play(spec, rank, skill, random) {
   const edge = skill - rank;
@@ -24,7 +25,7 @@ function play(spec, rank, skill, random) {
 
 function simulate(skill, seed) {
   const random = mulberry32(seed * 7 + 1);
-  const run = R.newRun({ seed, heat, length });
+  const run = R.newRun({ seed, heat, length, world });
   R.takeBoon(run, run.boon.relics[0]);
   for (let guard = 0; guard < 400; guard++) {
     if (run.screen === 'won' || run.screen === 'over') break;

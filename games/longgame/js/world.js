@@ -9,12 +9,15 @@ import { pictureFrom } from '../../nonograms/js/challenge.js';
 export const WORLD = {
   id: 'vale',
   name: 'The Fogbound Vale',
+  short: 'Vale',
+  tier: 1,
+  blurb: 'Fog, mines and a map-maker in a tower. Logic and reflex.',
   intro: [
     'Every road in the Vale used to be on a map. Then the fog came, and with it the Cartographer, who rolled up every chart and carried them off to the tower on the hill.',
     'Travellers still cross the Vale. They meet its creatures the only way that works here: with a game, played well.',
     'Climb to the tower. Win the maps back.',
   ],
-  victory: 'The Cartographer’s charts spill across the floor. Roads, rivers, the old bridge: the Vale comes back, line by line. The fog thins. Somewhere past the hills, another world is waiting.',
+  victory: 'The Cartographer’s charts spill across the floor. Roads, rivers, the old bridge: the Vale comes back, line by line. The fog thins, and the road goes on.',
 };
 
 // Traits change the rules of a challenge (the cartridge may support them as

@@ -1657,6 +1657,9 @@ body[data-screen='title'] .scene {
   overflow-x: auto;
   scrollbar-width: none;
 }
+.chooser.worlds .pills {
+  flex-wrap: wrap;
+}
 .pill {
   flex: none;
   appearance: none;

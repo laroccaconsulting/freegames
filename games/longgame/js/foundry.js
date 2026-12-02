@@ -7,13 +7,16 @@ import { KINDS } from './catalog.js';
 export const FOUNDRY = {
   id: 'foundry',
   name: 'The Clockwork Foundry',
+  short: 'Foundry',
+  tier: 3,
+  blurb: 'Brass workers and a gear that punishes waste. Craft and strategy; the hardest.',
   focus: ['craft', 'strategy'],
   intro: [
-    'Behind the library, stairs go down into heat and noise: a foundry that has been building the same machine for longer than anyone has been alive.',
+    'Under the hill, stairs go down into heat and noise: a foundry that has been building the same machine for longer than anyone has been alive.',
     'Its workers are made of brass. They are polite, precise, and very hard to beat at anything.',
-    'At the bottom turns the Great Gear. Stop it, and the long game is won.',
+    'At the bottom turns the Great Gear. Stop it, and the works fall silent.',
   ],
-  victory: 'The Great Gear slows, shudders, and stops. In the silence you can hear the fog lifting from the Vale, the library’s lanterns settling, the whole world taking a breath. You played the long game, and you won it.',
+  victory: 'The Great Gear slows, shudders, and stops. In the silence you can hear the whole world taking a breath.',
   enemies: {
     'cog-mite': { name: 'Cog Mite', hp: 70, atk: 8, weak: ['craft'], resist: [], line: 'Small, sharp, and everywhere.' },
     'steam-hound': { name: 'Steam Hound', hp: 82, atk: 9, weak: [], resist: [], traits: ['haste'], line: 'It runs on pressure and spite.' },

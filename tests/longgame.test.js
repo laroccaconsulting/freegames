@@ -105,7 +105,7 @@ test('map: same seed, same map; four columns, paths reach the boss', () => {
 });
 
 test('a new run: starter deck, a boon to pick, then the map', () => {
-  const run = R.newRun({ seed: 5 });
+  const run = R.newRun({ seed: 5, world: 'vale' });
   assert.equal(run.deck.length, R.STARTER.length + R.DRIFTERS);
   assert.equal(new Set(run.deck.map((c) => c.kind)).size, run.deck.length, "drifters are new games");
   assert.equal(run.screen, 'boon');
@@ -117,7 +117,7 @@ test('a new run: starter deck, a boon to pick, then the map', () => {
 });
 
 test('a fight: hand of three, damage is chips × mult, wins pay, losses hurt', () => {
-  const run = R.newRun({ seed: 9 });
+  const run = R.newRun({ seed: 9, world: 'vale' });
   R.takeBoon(run, run.boon.relics[0]);
   run.relics = [];
   R.enter(run, R.choices(run)[0]);
@@ -148,7 +148,7 @@ test('a fight: hand of three, damage is chips × mult, wins pay, losses hurt', (
 });
 
 test('traits and relics change the challenge and the score', () => {
-  const run = R.newRun({ seed: 11 });
+  const run = R.newRun({ seed: 11, world: 'vale' });
   R.takeBoon(run, run.boon.relics[0]);
   run.relics = ['hourglass', 'glass-cannon', 'assist:sudoku.fill'];
   R.enter(run, R.choices(run)[0]);
@@ -171,7 +171,7 @@ test('traits and relics change the challenge and the score', () => {
 test('boss keys: one per phase, found in their own act, easing only their phase', () => {
   for (const w of WORLDS) for (const p of w.boss.phases) assert.ok(RELIC[`key:${w.boss.id}.${p.id}`], `${w.boss.id}.${p.id} has a key`);
   // Keys never turn up as ordinary random relics.
-  const run = R.newRun({ seed: 11 });
+  const run = R.newRun({ seed: 11, world: 'vale' });
   R.takeBoon(run, run.boon.relics[0]);
   assert.ok(!run.relics.some((id) => RELIC[id].rarity === 'key'));
   assert.deepEqual(R.bossKeys(run).sort(), ['key:cartographer.chart', 'key:cartographer.map', 'key:cartographer.pit']);
@@ -193,7 +193,7 @@ test('boss keys: one per phase, found in their own act, easing only their phase'
   const chart = R.prepare(run, 0);
   assert.equal(chart.spec.fog, false);
   assert.ok(chart.spec.reveal >= 5);
-  const fight = R.newRun({ seed: 11 });
+  const fight = R.newRun({ seed: 11, world: 'vale' });
   R.takeBoon(fight, fight.boon.relics[0]);
   fight.relics.push('key:cartographer.chart');
   const first = fight.map.floors[0][0].id;
@@ -203,7 +203,7 @@ test('boss keys: one per phase, found in their own act, easing only their phase'
 });
 
 test('drilling: extra copies of a boss phase game add mult in that phase', () => {
-  const run = R.newRun({ seed: 5 });
+  const run = R.newRun({ seed: 5, world: 'vale' });
   R.takeBoon(run, run.boon.relics[0]);
   run.relics = [];
   run.deck = run.deck.filter((c) => c.kind !== 'mines.field');
@@ -218,7 +218,7 @@ test('drilling: extra copies of a boss phase game add mult in that phase', () =>
 });
 
 test('the boss: phases in order, the minefield becomes the pit and the picture', () => {
-  const run = R.newRun({ seed: 3 });
+  const run = R.newRun({ seed: 3, world: 'vale' });
   R.takeBoon(run, run.boon.relics[0]);
   run.relics = [];
   run.pos = run.map.floors[R.FLOORS - 1][0].id;
@@ -247,7 +247,7 @@ test('the boss: phases in order, the minefield becomes the pit and the picture',
 });
 
 test('shops, camps and events', () => {
-  const run = R.newRun({ seed: 21 });
+  const run = R.newRun({ seed: 21, world: 'vale' });
   R.takeBoon(run, run.boon.relics[0]);
   run.floor = 4;
   run.coins = 500;
@@ -315,7 +315,8 @@ test('whole runs play through to a win or a loss without getting stuck', () => {
 
 test('a journey: three acts, each with its own map, enemies and boss', async () => {
   const { WORLDS, EVENTS: ALL } = await import('../games/longgame/js/worlds.js');
-  assert.equal(WORLDS.length, 3);
+  assert.ok(WORLDS.length >= 5);
+  assert.deepEqual(WORLDS.slice(0, 3).map((w) => w.id), ['vale', 'library', 'foundry'], 'old saves rely on this order');
   for (const w of WORLDS) {
     assert.ok(w.name && w.intro.length && w.victory && w.boss.phases.length === 3, w.id);
     for (const e of [...Object.values(w.enemies), ...Object.values(w.elites)]) for (const t of e.traits || []) assert.ok(TRAITS[t], t);
@@ -323,7 +324,8 @@ test('a journey: three acts, each with its own map, enemies and boss', async () 
     for (const [id, e] of Object.entries(w.events)) for (const c of e.choices) if (c.check) assert.ok(KINDS[c.check.kind], `${id} check`);
   }
   assert.equal(Object.keys(ALL).length, new Set(Object.keys(ALL)).size);
-  const run = R.newRun({ seed: 8, length: 'journey' });
+  const run = R.newRun({ seed: 8, length: 'journey', world: 'vale' });
+  run.worlds = ['vale', 'library', 'foundry'];
   R.takeBoon(run, run.boon.relics[0]);
   assert.equal(R.actsOf(run), 3);
   assert.equal(R.floorsOf(run), R.ACT_FLOORS);
@@ -351,6 +353,7 @@ test('a journey: three acts, each with its own map, enemies and boss', async () 
 
 test('the Archivist carries time left over; the Great Gear punishes wasted moves', () => {
   const run = R.newRun({ seed: 13, length: 'journey' });
+  run.worlds = ['vale', 'library', 'foundry'];
   R.takeBoon(run, run.boon.relics[0]);
   run.relics = [];
   run.act = 2;
@@ -365,6 +368,7 @@ test('the Archivist carries time left over; the Great Gear punishes wasted moves
   assert.equal(b.spec.bonus, 40);
   // The Gear
   const gear = R.newRun({ seed: 14, length: 'journey' });
+  gear.worlds = ['vale', 'library', 'foundry'];
   R.takeBoon(gear, gear.boon.relics[0]);
   gear.relics = [];
   gear.act = 3;
@@ -447,4 +451,52 @@ test('starting decks, locked relics and renown', async () => {
   assert.equal(M.renownFor({ floor: 13, bosses: 1, won: true, heat: 0 }), 13 + 15 + 20);
   assert.equal(M.renownFor({ floor: 5, heat: 5 }), 10);
   assert.equal(M.nextUnlock(0).relic, M.RELIC_UNLOCKS[0].relic);
+});
+
+test('scenarios: a short run goes where you choose, or anywhere', async () => {
+  const { WORLDS } = await import('../games/longgame/js/worlds.js');
+  for (const w of WORLDS) {
+    const run = R.newRun({ seed: 3, world: w.id });
+    assert.deepEqual(run.worlds, [w.id]);
+    assert.equal(R.worldOf(run).id, w.id);
+    assert.ok(w.tier >= 1 && w.tier <= 3 && w.blurb && w.short, w.id);
+  }
+  // Left to the seed, short runs see every world.
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) seen.add(R.newRun({ seed }).worlds[0]);
+  assert.equal(seen.size, WORLDS.length);
+  // The same seed always goes to the same place (dailies, shared links).
+  assert.deepEqual(R.newRun({ seed: 77 }).worlds, R.newRun({ seed: 77 }).worlds);
+  // A journey: three different worlds, the chosen one first.
+  const j = R.newRun({ seed: 5, length: 'journey', world: 'arcade' });
+  assert.equal(j.worlds.length, 3);
+  assert.equal(j.worlds[0], 'arcade');
+  assert.equal(new Set(j.worlds).size, 3);
+  // Old saves without run.worlds keep their order.
+  const old = R.newRun({ seed: 5, length: 'journey' });
+  delete old.worlds;
+  old.act = 2;
+  assert.equal(R.worldOf(old).id, 'library');
+});
+
+test('scenarios: a boss scales to the act it is met in', () => {
+  const bossHp = (world, act, length = 'journey') => {
+    const run = R.newRun({ seed: 11, length, world });
+    R.takeBoon(run, run.boon.relics[0]);
+    if (act > 1) {
+      run.worlds = [run.worlds[1], world, run.worlds[2]].slice(0, 3);
+      run.act = act;
+    }
+    const f = R.floorsOf(run) - 1;
+    run.pos = run.map.floors[f][0].id;
+    run.floor = f;
+    R.enter(run, 'boss');
+    return run.fight.enemy;
+  };
+  const gearFirst = bossHp('foundry', 1, 'short');
+  const gearLast = bossHp('foundry', 3);
+  assert.ok(gearFirst.maxHp < gearLast.maxHp * 0.7, `${gearFirst.maxHp} vs ${gearLast.maxHp}`);
+  const valeFirst = bossHp('vale', 1, 'short');
+  assert.ok(Math.abs(gearFirst.maxHp - valeFirst.maxHp) < 160, 'act-one bosses are close in strength');
+  assert.ok(bossHp('frost', 2).maxHp > bossHp('frost', 1, 'short').maxHp);
 });

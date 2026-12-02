@@ -12,7 +12,7 @@ import { mulberry32, shuffle } from '../core/rng.js';
 import { hashSeed } from '../core/golf.js';
 import { KINDS, KIND_IDS, LEVELS, MAX_LEVEL } from './catalog.js';
 import { RELICS, RELIC, has } from './relics.js';
-import { WORLDS, EVENTS, SHARED_EVENTS } from './worlds.js';
+import { WORLDS, WORLD, EVENTS, SHARED_EVENTS } from './worlds.js';
 import { DECK } from './meta.js';
 
 export const VERSION = 1;
@@ -90,7 +90,18 @@ function nodeType({ f }, random, FLOORS) {
 export const floorsOf = (run) => run.map.floors.length;
 export const actOf = (run) => run.act || 1;
 export const actsOf = (run) => LENGTHS[run.length] || 1;
-export const worldOf = (run) => WORLDS[actOf(run) - 1];
+// The world of the current act. Older saves have no run.worlds: they went
+// Vale, Library, Foundry.
+export const worldOf = (run) => WORLD[run.worlds?.[actOf(run) - 1]] || WORLDS[actOf(run) - 1];
+
+// The worlds of a run: the chosen one first (or one picked by the seed),
+// then, for a journey, two more in a seeded order.
+export function worldsFor(seed, length = 'short', first = null) {
+  const random = mulberry32(hashSeed(`${seed}:worlds`));
+  const ids = WORLDS.map((w) => w.id);
+  const lead = WORLD[first] ? first : ids[Math.floor(random() * ids.length)];
+  return [lead, ...shuffle(ids.filter((id) => id !== lead), random)].slice(0, LENGTHS[length] || 1);
+}
 
 export const nodeById = (run, id) => (id === 'boss' ? run.map.boss : run.map.floors.flat().find((n) => n.id === id));
 
@@ -105,7 +116,7 @@ export function choices(run) {
 
 // deck: a starting deck id (meta.js); locked: relic ids not yet unlocked,
 // which never turn up in this run.
-export function newRun({ seed, heat = 0, daily = null, length = 'short', deck = 'wanderer', locked = [] }) {
+export function newRun({ seed, heat = 0, daily = null, length = 'short', deck = 'wanderer', locked = [], world = null }) {
   const start = DECK[deck] || DECK.wanderer;
   const maxHp = heat >= 2 ? 42 : START_HP;
   const run = {
@@ -123,6 +134,7 @@ export function newRun({ seed, heat = 0, daily = null, length = 'short', deck = 
     locked: locked.filter((id) => RELIC[id]),
     length: LENGTHS[length] ? length : 'short',
     act: 1,
+    worlds: worldsFor(seed, length, world),
     map: makeMap(seed, length === 'journey' ? ACT_FLOORS : FLOORS, 1),
     pos: null,
     floor: -1,
@@ -133,8 +145,12 @@ export function newRun({ seed, heat = 0, daily = null, length = 'short', deck = 
     stats: { rounds: 0, wins: 0, stars: 0, damage: 0, best: 0, fights: 0, games: [] },
   };
   // Two strangers join the starting deck, so every run meets different games.
+  // One of them, if the deck has none of the boss's games yet, is a game the
+  // first boss will ask for, so every world starts with a way in.
   const drift = rng(run, 'drifters');
-  for (const kind of shuffle(KIND_IDS.filter((k) => !start.cards.includes(k)), drift).slice(0, DRIFTERS)) addCard(run, kind, 1);
+  const bossKinds = worldOf(run).boss.phases.map((p) => p.kind).filter((k) => !start.cards.includes(k));
+  const lead = bossKinds.length === worldOf(run).boss.phases.length ? [shuffle(bossKinds, drift)[0]] : [];
+  for (const kind of [...lead, ...shuffle(KIND_IDS.filter((k) => !start.cards.includes(k) && !lead.includes(k)), drift)].slice(0, DRIFTERS)) addCard(run, kind, 1);
   // A first relic to start the build: one of three.
   const random = rng(run, 'boon');
   run.boon = { relics: shuffle(RELICS.filter((r) => r.rarity === 'common' && !run.relics.includes(r.id) && !run.locked.includes(r.id)).map((r) => r.id), random).slice(0, 3) };
@@ -177,6 +193,10 @@ export function enter(run, id) {
 const baseRank = (run) => actOf(run) + Math.floor(Math.max(0, run.floor) * 0.45);
 const ACT_HP = [1, 1.35, 1.8];
 const BOSS_RANK = [5, 6, 7];
+// A boss is written for its world's tier (1–3); met in another act, its HP
+// and attack scale to match.
+const BOSS_HP = [1, 1.25, 1.7];
+const BOSS_ATK = [1, 1.28, 1.57];
 
 function startFight(run, tier) {
   const random = rng(run, `enemy:${run.floor}`);
@@ -186,7 +206,13 @@ function startFight(run, tier) {
   let enemy;
   if (tier === 'boss') {
     const BOSS = world.boss;
-    enemy = { id: BOSS.id, name: BOSS.name, line: BOSS.line, tier, maxHp: Math.round(BOSS.hp * hpHeat * (run.heat >= 5 ? 1.2 : 1)), atk: BOSS.atk, weak: [], resist: [], traits: [] };
+    const t = (world.tier || 1) - 1;
+    const a = actOf(run) - 1;
+    // In act one, a boss whose games the starting deck lacks is a little
+    // weaker: there has been less of the road to practise on.
+    const missing = a === 0 ? BOSS.phases.filter((p) => !(DECK[run.start] || DECK.wanderer).cards.includes(p.kind)).length : 0;
+    const hp = ((BOSS.hp * BOSS_HP[a]) / BOSS_HP[t]) * (1 - 0.07 * missing);
+    enemy = { id: BOSS.id, name: BOSS.name, line: BOSS.line, tier, maxHp: Math.round(hp * hpHeat * (run.heat >= 5 ? 1.2 : 1)), atk: Math.round((BOSS.atk * BOSS_ATK[a]) / BOSS_ATK[t]), weak: [], resist: [], traits: [] };
   } else {
     const table = tier === 'elite' ? world.elites : world.enemies;
     const pool = Object.keys(table).filter((id) => id !== run.lastEnemy);

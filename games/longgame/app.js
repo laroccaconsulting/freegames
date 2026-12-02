@@ -20,7 +20,7 @@ import ACHIEVEMENTS from './achievements.js';
 import * as R from './js/run.js';
 import { KINDS, LEVELS, ATTRS, CARTRIDGES, MAX_LEVEL } from './js/catalog.js';
 import { RELIC, RELICS } from './js/relics.js';
-import { WORLDS, TRAITS, EVENTS } from './js/worlds.js';
+import { WORLDS, WORLD, TRAITS, EVENTS } from './js/worlds.js';
 import { STARTING_DECKS, DECK, RELIC_UNLOCKS, renownFor, lockedRelics, nextUnlock, deckUnlocked } from './js/meta.js';
 import { NODE_ART, NODE_NAMES, RELIC_ART, RELIC_FALLBACK } from './js/art.js';
 import { portrait } from './js/portraits.js';
@@ -278,6 +278,10 @@ function titleScreen() {
   const deckNote = el('p', { class: 'chooser-note' }, DECK[deck].desc);
   const heatText = (v) => (v ? R.HEAT.slice(1, v + 1).join(' ') : 'No heat: the road as it is.');
   const heatNote = el('p', { class: 'chooser-note' }, heatText(heat));
+  // Where the road starts: any world, or a chosen one.
+  let world = WORLD[store.get('world')] ? store.get('world') : '';
+  const worldText = (v) => (v ? WORLD[v].blurb : 'A different world each time.');
+  const worldNote = el('p', { class: 'chooser-note' }, worldText(world));
 
   // Five cards from the deck of every game, fanned under the title.
   const FAN = ['mines.field', 'mate.mate', 'snake.pit', 'words.ladder', 'sort.potions'].filter((k) => KINDS[k]);
@@ -295,7 +299,7 @@ function titleScreen() {
   );
   const sky = el('div', { class: 'title-sky' });
   mountTitlePainting(sky);
-  const begin3 = () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck }));
+  const begin3 = () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'journey', deck, world }));
   const scene = el(
     'div',
     { class: 'title-screen' },
@@ -320,12 +324,23 @@ function titleScreen() {
       el(
         'div',
         { class: 'menu-pair' },
-        button('Short Run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck })), { kind: 'alt', sub: 'One act' }),
+        button('Short Run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck, world })), { kind: 'alt', sub: 'One act' }),
         button(daily ? 'Daily Done' : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
           kind: 'alt',
           sub: daily ? (daily.won ? 'Won today' : `Reached floor ${daily.floor}`) : 'Same road for all',
           disabled: Boolean(daily),
         }),
+      ),
+      el(
+        'div',
+        { class: 'chooser worlds' },
+        el('div', { class: 'chooser-label' }, el('span', {}, 'WHERE TO')),
+        pills([['', 'Anywhere'], ...WORLDS.map((w) => [w.id, w.short])], world, (v) => {
+          world = v;
+          store.set('world', v);
+          worldNote.textContent = worldText(v);
+        }),
+        worldNote,
       ),
       decks.length > 1 &&
         el(
@@ -1006,7 +1021,7 @@ function launchCheck() {
 function interludeScreen() {
   const it = run.interlude;
   const w = R.worldOf(run);
-  const next = WORLDS[R.actOf(run)];
+  const next = R.worldOf({ ...run, act: R.actOf(run) + 1 });
   const go = (id) => {
     R.nextAct(run, id);
     if (id && run.relics.length >= 8) ach.unlock('collector');
@@ -1058,7 +1073,7 @@ function shareLine() {
   const s = R.summary(run);
   const name = run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)}` : 'a seeded run';
   const text = `The Long Game · ${name}${s.acts > 1 ? ' · journey' : ''}${run.heat ? ` · heat ${run.heat}` : ''}\n${s.won ? `👑 Beat ${R.worldOf(run).boss.name}${s.acts > 1 ? ' and won the journey' : ''}` : `🌫️ Fell in ${R.worldOf(run).name}, floor ${run.floor + 1}`}\n⚔️ ${s.rounds} rounds · ⭐ ${s.stars} · best hit ${s.best}`;
-  const url = location.origin + location.pathname + buildHash(run.daily ? { d: run.daily } : { s: run.seed, h: run.heat || '', j: run.length === 'journey' ? 1 : '' });
+  const url = location.origin + location.pathname + buildHash(run.daily ? { d: run.daily } : { s: run.seed, h: run.heat || '', j: run.length === 'journey' ? 1 : '', w: run.worlds?.[0] || '' });
   return { text, url };
 }
 
@@ -1072,7 +1087,7 @@ function endScreen() {
     {},
     plaque(
       s.won ? 'Victory' : 'The Fog Closes In',
-      el('p', { class: 'story' }, s.won ? R.worldOf(run).victory : `You fell ${s.acts > 1 ? `in act ${s.act}, ` : ''}on floor ${run.floor + 1} of ${R.worldOf(run).name}. The tale ends here, for now.`),
+      el('p', { class: 'story' }, s.won ? `${R.worldOf(run).victory}${s.acts > 1 ? ' You played the long game, and you won it.' : ''}` : `You fell ${s.acts > 1 ? `in act ${s.act}, ` : ''}on floor ${run.floor + 1} of ${R.worldOf(run).name}. The tale ends here, for now.`),
       el('div', { class: 'tiles' }, tile(s.rounds, 'ROUNDS'), tile(s.stars, 'STARS'), tile(s.best, 'BEST HIT'), tile(s.relics, 'RELICS')),
       run.renown && el('p', { class: 'good' }, `+${run.renown.earned} renown (${rec.renown} in all)`),
       s.won && run.heat < R.MAX_HEAT && rec.heat > run.heat && el('p', { class: 'good' }, `Heat ${run.heat + 1} unlocked: ${R.HEAT[run.heat + 1]}`),
@@ -1237,7 +1252,7 @@ function fromLink() {
   if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
     const d = h.d > today ? today : h.d;
     if (!records().daily[d]) confirmNew(() => begin({ seed: dailySeed('longgame', d), daily: d }));
-  } else if (/^\d+$/.test(h.s)) confirmNew(() => begin({ seed: Number(h.s), heat: Math.min(Number(h.h) || 0, records().heat), length: h.j ? 'journey' : 'short' }));
+  } else if (/^\d+$/.test(h.s)) confirmNew(() => begin({ seed: Number(h.s), heat: Math.min(Number(h.h) || 0, records().heat), length: h.j ? 'journey' : 'short', world: WORLD[h.w] ? h.w : null }));
 }
 
 render();
