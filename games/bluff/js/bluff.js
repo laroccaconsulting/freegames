@@ -1,7 +1,7 @@
 // Bluff (liar's dice): everyone shakes five dice under a cup and looks only
 // at their own. In turn, each player raises the bid ("four 5s": at least
 // four dice on the whole table show a five) or calls the last bid a bluff.
-// Ones are wild: they count as any face. On a call, every cup is lifted: if
+// Ones are wild: they count as any face, so bids are on twos to sixes. On a call, every cup is lifted: if
 // the bid was there, the caller loses a die; if not, the bidder does. The
 // loser starts the next round. Lose your last die and you're out; the last
 // player with dice wins. Pure (no DOM), seeded.
@@ -38,11 +38,11 @@ const nextAlive = (s, i) => {
   return i;
 };
 
-// Is bid b higher than bid a? More dice, or the same count of a higher face.
-// Bids on ones (wild) count double: "three 1s" is as strong as "six 5s".
-const strength = (b) => (b.f === 1 ? b.q * 2 * 10 + 6.5 : b.q * 10 + b.f);
-export const beats = (b, a) => !a || strength(b) > strength(a);
-export const validBid = (s, b) => Number.isInteger(b.q) && b.q >= 1 && b.q <= totalDice(s) && b.f >= 1 && b.f <= FACES && beats(b, s.bid);
+// Is bid b higher than bid a? More dice (of any face), or the same number
+// of dice on a higher face. Ones are wild, so nobody bids on them.
+export const LOW_FACE = 2;
+export const beats = (b, a) => !a || b.q > a.q || (b.q === a.q && b.f > a.f);
+export const validBid = (s, b) => Number.isInteger(b.q) && b.q >= 1 && b.q <= totalDice(s) && b.f >= LOW_FACE && b.f <= FACES && beats(b, s.bid);
 
 export function bid(s, b) {
   if (s.winner >= 0 || !validBid(s, b)) return false;
@@ -114,7 +114,7 @@ export function choose(s, level = 'medium', random = Math.random) {
   const options = [];
   const base = s.bid ? s.bid.q : 1;
   for (let q = Math.max(1, base); q <= Math.min(totalDice(s), base + 2); q++) {
-    for (let f = 1; f <= FACES; f++) {
+    for (let f = LOW_FACE; f <= FACES; f++) {
       const b = { q, f };
       if (!beats(b, s.bid)) continue;
       const mine = s.players[i].dice.filter((d) => d === f || (f !== 1 && d === 1)).length;
