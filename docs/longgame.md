@@ -448,3 +448,42 @@ players (per-attribute skill) to tune damage, health and prices.
   in the list? Phase 1 keeps it in the list.
 - Should achievements earned inside a The Long Game fight count for the game too?
   (Proposal: yes for skill achievements, no for daily ones.)
+
+## High Score mode
+
+A separate mode on the title screen (`js/highscore.js`, `js/charms.js`,
+screens at the end of `app.js`, saved under `hs`), built for combos rather
+than steady play:
+
+- **Stages and targets**: 8 stages, then endless. Each has a target score
+  (450 × 1.7 per stage; ×2.2 per stage after 8) and **3 plays**. A play is
+  one game from your hand of 4. Reach the target and the stage is cleared;
+  three plays short and the run ends. Games are played at rank 2 → 5
+  (`rankFor`). Long games (duels, card games of many tricks) are left out
+  (`SLOW`).
+- **Scoring**: chips × mult. Progress (10 + 40 × how far you got), stars, and
+  **tags**: Win, Three Stars, Fast (over half the time left), Clean (no
+  hints), Streak (won the play before), Near Miss (lost at 70%+). Almanac
+  tonics level a tag up for the run.
+- **Cards grow**: each three-star win polishes the card (+1 mult on it for
+  good); the Grindstone, Lapidary and Whetting Oil add more.
+- **Charms** (5 slots, ~33 of them) score left to right: flat (Tally Stick),
+  attribute sigils, growers (Snowball, Trophy Case), conditions (Third Time
+  Lucky, Loyal Hound, Rainbow Ribbon, Royal Crown), deck shape (One Trick,
+  Specialist, Minimalist, Card Collector), economy (Piggy Bank, Golden Goose,
+  Savings Bond) and the Mirror (copies the charm to its right). Order
+  matters; tap to move or sell.
+- **Tonics** (2 slots): one-use boosts (Double Shot, Strong Brew, Slow Sand,
+  Extra Ball, Fresh Hand), card work (Carbon Copy, Whetting Oil, Scissors),
+  Windfall, and the almanacs.
+- **Economy**: 4 coins a stage, +3 for a twist, +2 per spare play, interest
+  of 1 per 5 coins held (max 5; 10 with the Savings Bond). The shop offers 2
+  charms, 2 tonics, 2 cards (leaning to your attributes), one cut, and
+  rerolls (3, then +1).
+- **Twists** every third stage: The Hurry, The Hush, The Wall, The Thief,
+  The Split, The Snob.
+- **Start**: choose one of three tables: two attributes, two games each, two
+  copies of every game (8 cards).
+- `node scripts/longgame/highscore.mjs` simulates runs with modelled players:
+  wins about 19% at skill 5, 49% at skill 6, 74% at skill 7.
+- Charm, tonic, tag and twist ids are save keys: append only.

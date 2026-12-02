@@ -18,6 +18,8 @@ import { encodeSpec } from './core/challenge.js';
 import { makeAchievements } from './core/achievements.js';
 import ACHIEVEMENTS from './achievements.js';
 import * as R from './js/run.js';
+import * as H from './js/highscore.js';
+import { CHARM, TONIC, TWIST, TAGS as H_TAGS, TAG_IDS as H_TAG_IDS, CHARM_SLOTS, TONIC_SLOTS, tagValue } from './js/charms.js';
 import { KINDS, LEVELS, ATTRS, CARTRIDGES, MAX_LEVEL } from './js/catalog.js';
 import { RELIC, RELICS } from './js/relics.js';
 import { WORLDS, WORLD, TRAITS, EVENTS } from './js/worlds.js';
@@ -85,6 +87,10 @@ let result = null; // last round's result, shown until Continue
 let frame = null; // the open challenge
 let pickMode = null; // choosing from the deck: 'upgrade' | 'remove' | 'train' | 'event-remove' | 'event-copy'
 let showKey = false; // the map's key
+let hs = loadHs(); // a High Score run (js/highscore.js)
+let hsResult = null; // its last play's tally, shown until Continue
+let hsSelected = null; // the card picked in its hand
+let hsPick = null; // a tonic waiting for a card to use it on
 
 function loadRun() {
   const saved = store.get('run');
@@ -195,6 +201,13 @@ function deckGrid(cards, onpick = null, can = () => true) {
 // ---------- The frame: HUD, scene, dock ----------
 
 function hud() {
+  if (view === 'hs' && hs) {
+    $('stats').hidden = true;
+    $('relic-bar').hidden = true;
+    $('title').textContent = hs.stage ? `High Score · Stage ${hs.stage}` : 'High Score';
+    $('subtitle').textContent = hs.twist && hs.screen === 'stage' ? TWIST[hs.twist].name : hs.endless ? 'Endless' : `${H.STAGES} stages to win`;
+    return;
+  }
   const inRun = view === 'run' && run;
   $('stats').hidden = !inRun;
   $('relic-bar').hidden = !inRun || !run.relics.length;
@@ -219,7 +232,8 @@ function hud() {
 function render() {
   hud();
   let s;
-  if (view === 'title' || !run) s = titleScreen();
+  if (view === 'hs' && hs) s = hsScreen();
+  else if (view === 'title' || !run) s = titleScreen();
   else if (pickMode) s = pickScreen();
   else if (result) s = resultScreen();
   else
@@ -242,7 +256,7 @@ function render() {
   const actions = (s.actions || []).filter(Boolean);
   $('actions').replaceChildren(...actions);
   $('dock').classList.toggle('empty', !s.prompt && !actions.length);
-  document.body.dataset.screen = view === 'title' || !run ? 'title' : run.screen;
+  document.body.dataset.screen = view === 'hs' && hs ? `hs-${hsResult ? 'tally' : hs.screen}` : view === 'title' || !run ? 'title' : run.screen;
   s.after?.();
 }
 
@@ -325,13 +339,19 @@ function titleScreen() {
         'div',
         { class: 'menu-pair' },
         button('Short Run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck, world })), { kind: 'alt', sub: 'One act' }),
-        button('Boss Rush', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'rush', deck, world })), { kind: 'alt', sub: 'Three bosses, back to back' }),
+        button('Boss Rush', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'rush', deck, world })), { kind: 'alt', sub: 'Three bosses in a row' }),
       ),
-      button(daily ? 'Daily Done' : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
-        kind: 'alt',
-        sub: daily ? (daily.won ? 'Won today' : `Reached floor ${daily.floor}`) : 'Same road for all',
-        disabled: Boolean(daily),
-      }),
+      el(
+        'div',
+        { class: 'menu-pair' },
+        button('High Score', () => (hs && hs.screen !== 'over' ? ((view = 'hs'), render()) : beginHs()), { kind: 'alt', sub: hs && hs.screen !== 'over' ? `Continue · stage ${hs.stage || 1}` : 'Combos and multipliers' }),
+        button(daily ? 'Daily Done' : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
+          kind: 'alt',
+          sub: daily ? (daily.won ? 'Won today' : `Reached floor ${daily.floor}`) : 'Same road for all',
+          disabled: Boolean(daily),
+        }),
+      ),
+      hs && hs.screen !== 'over' && button('New High Score run', confirmNewHs, { kind: 'ghost small' }),
       el(
         'div',
         { class: 'chooser worlds' },
@@ -751,7 +771,7 @@ async function countUp({ r, foe, chips, mult, total, lines, after, cont }) {
 
 // ---------- The challenge frame ----------
 
-function launch(pend, { onDone = null, title = null } = {}) {
+function launch(pend, { onDone = null, title = null, sub = null } = {}) {
   if (!pend || frame) return;
   save();
   const spec = { ...pend.spec };
@@ -776,7 +796,7 @@ function launch(pend, { onDone = null, title = null } = {}) {
     },
   }, 'Give up');
   const iframe = el('iframe', { title: info.name, src: `../${info.game}/#lg=${encodeSpec(spec)}`, allow: 'autoplay' });
-  const strip = el('div', { class: 'strip' }, el('div', { class: 'strip-title' }, el('b', {}, title || info.name), el('small', {}, run.fight ? `against ${run.fight.enemy.name}` : 'a test of skill')), clock, quit, el('div', { class: 'timebar' }, bar));
+  const strip = el('div', { class: 'strip' }, el('div', { class: 'strip-title' }, el('b', {}, title || info.name), el('small', {}, sub || (run?.fight ? `against ${run.fight.enemy.name}` : 'a test of skill'))), clock, quit, el('div', { class: 'timebar' }, bar));
   const box = el('div', { class: 'frame' }, strip, el('div', { class: 'frame-body' }, iframe, el('p', { class: 'frame-loading' }, 'Setting the table…')));
   document.body.append(box);
   document.body.classList.add('framed');
@@ -1210,9 +1230,483 @@ function openSettings() {
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'), segmented('theme', [['auto', 'Auto'], ['light', 'Day'], ['dark', 'Night'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
       toggle('Relaxed timers', settings.get('gentle'), (v) => settings.set('gentle', v), 'Half as much time again on every challenge (from the next run)'),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
-      el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: openHelp }, 'How to play'), view === 'run' && el('button', { class: 'btn', onclick: () => ((view = 'title'), render(), document.querySelector('dialog[open]')?.closeWith?.(null)) }, 'Main menu')),
+      el('div', { class: 'menu-row' }, el('button', { class: 'btn', onclick: openHelp }, 'How to play'), (view === 'run' || view === 'hs') && el('button', { class: 'btn', onclick: () => ((view = 'title'), render(), document.querySelector('dialog[open]')?.closeWith?.(null)) }, 'Main menu')),
     ),
   });
+}
+
+// ---------- High Score ----------
+// A separate mode (js/highscore.js): stages with score targets, three plays
+// each, charms that combo, tonics to spend. Same table, same games.
+
+function loadHs() {
+  const saved = store.get('hs');
+  return saved && saved.v === H.HS_VERSION ? saved : null;
+}
+const saveHs = () => (hs ? store.set('hs', hs) : store.remove('hs'));
+const hsRecords = () => ({ runs: 0, best: 0, bestPlay: 0, ...store.get('hsrec', {}) });
+const big = (n) => Math.round(n).toLocaleString('en');
+
+function beginHs() {
+  hs = H.newGame({ seed: randomSeed(), gentle: settings.get('gentle') });
+  hsResult = null;
+  hsSelected = null;
+  hsPick = null;
+  view = 'hs';
+  saveHs();
+  const rec = hsRecords();
+  store.set('hsrec', { ...rec, runs: rec.runs + 1 });
+  render();
+}
+
+function confirmNewHs() {
+  if (!hs || hs.screen === 'over') return beginHs();
+  openDialog({
+    title: 'Start over?',
+    body: el('p', {}, `Your High Score run (stage ${hs.stage}) will end here.`),
+    actions: [
+      { label: 'Keep it', value: null },
+      { label: 'New run', value: 'go', primary: true },
+    ],
+  }).then((v) => v && beginHs());
+}
+
+// The end of a run: records and achievements, once.
+function finishHs() {
+  if (!hs || hs.finished) return;
+  hs.finished = true;
+  const s = H.summary(hs);
+  const rec = hsRecords();
+  store.set('hsrec', { ...rec, best: Math.max(rec.best, s.cleared), bestPlay: Math.max(rec.bestPlay, s.best) });
+  saveHs();
+}
+
+function hsHelp() {
+  openDialog({
+    title: 'High Score',
+    className: 'story',
+    body: el(
+      'div',
+      { class: 'help' },
+      el('p', {}, el('b', {}, 'Beat the target in three plays. '), 'Each stage sets a score to reach. Pick a card from your hand and play its game; the result is scored as chips × mult and added to the stage. Reach the target and the stage is cleared: spare plays pay coins, and so does interest (a coin for every five you hold).'),
+      el('p', {}, el('b', {}, 'Tags. '), ...H_TAG_IDS.map((t) => `${H_TAGS[t].name}: ${H_TAGS[t].desc} `)),
+      el('p', {}, el('b', {}, 'Charms '), `score left to right, up to ${CHARM_SLOTS}. Some grow as you play; the Mirror copies the charm to its right. Tap a charm to move or sell it.`),
+      el('p', {}, el('b', {}, 'Cards grow. '), 'A three-star win polishes the card: +1 mult on it for good. Tonics and charms can sharpen cards further, copy them, or cut the weak ones.'),
+      el('p', {}, el('b', {}, 'Every third stage has a twist. '), `Clear stage ${H.STAGES} to win, then keep going as far as your engine holds.`),
+    ),
+  });
+}
+
+function charmBadge(me, i, { inShop = false } = {}) {
+  const c = CHARM[me.id];
+  const thief = hs.twist === 'thief' && i === 0 && hs.screen === 'stage';
+  return el(
+    'button',
+    {
+      class: `charm ${c.rarity}${thief ? ' stolen' : ''}`,
+      'aria-label': c.name,
+      onclick: () => {
+        if (hs.pending) return;
+        openDialog({
+          title: c.name,
+          body: el('div', {}, el('p', {}, c.desc(me)), el('p', { class: 'chooser-note' }, `${c.rarity[0].toUpperCase()}${c.rarity.slice(1)} · sells for ${H.sellPrice(me.id)}`), thief && el('p', { class: 'bad' }, 'The Thief has it this stage.')),
+          actions: [
+            i > 0 && { label: '← Move', value: 'left' },
+            i < hs.charms.length - 1 && { label: 'Move →', value: 'right' },
+            (inShop || hs.screen === 'stage') && { label: `Sell (${H.sellPrice(me.id)})`, value: 'sell' },
+            { label: 'Close', value: null, primary: true },
+          ].filter(Boolean),
+        }).then((v) => {
+          if (v === 'left') H.moveCharm(hs, i, -1);
+          if (v === 'right') H.moveCharm(hs, i, 1);
+          if (v === 'sell') H.sellCharm(hs, i);
+          if (v) {
+            saveHs();
+            render();
+          }
+        });
+      },
+    },
+    el('span', { class: 'glyph' }, c.glyph),
+    me.n ? el('small', {}, me.n) : null,
+  );
+}
+
+function tonicBadge(id, i) {
+  const t = TONIC[id];
+  return el(
+    'button',
+    {
+      class: `tonic${hsPick === i ? ' on' : ''}`,
+      'aria-label': t.name,
+      onclick: () => {
+        if (hs.pending) return;
+        const can = H.canUse(hs, id);
+        openDialog({
+          title: t.name,
+          body: el('div', {}, el('p', {}, t.desc), !can && el('p', { class: 'chooser-note' }, 'Use it during a stage.')),
+          actions: [{ label: 'Keep', value: null }, can && { label: t.target === 'card' ? 'Use on a card…' : 'Use', value: 'use', primary: true }].filter(Boolean),
+        }).then((v) => {
+          if (v !== 'use') return;
+          if (t.target === 'card') hsPick = i;
+          else {
+            H.useTonic(hs, i);
+            sfx.coin();
+            saveHs();
+          }
+          render();
+        });
+      },
+    },
+    el('span', { class: 'glyph' }, t.glyph),
+  );
+}
+
+function charmRow({ inShop = false } = {}) {
+  const slots = [];
+  for (let i = 0; i < CHARM_SLOTS; i++) slots.push(hs.charms[i] ? charmBadge(hs.charms[i], i, { inShop }) : el('span', { class: 'charm empty' }));
+  const tonics = [];
+  for (let i = 0; i < TONIC_SLOTS; i++) tonics.push(hs.tonics[i] ? tonicBadge(hs.tonics[i], i) : el('span', { class: 'tonic empty' }));
+  return el('div', { class: 'hs-kit' }, el('div', { class: 'charm-row', 'aria-label': 'Charms' }, ...slots), el('div', { class: 'tonic-row', 'aria-label': 'Tonics' }, ...tonics));
+}
+
+function hsBoard({ score = hs.score } = {}) {
+  const twist = TWIST[hs.twist];
+  const pct = Math.min(100, (100 * score) / hs.target);
+  const bar = el('i', { style: `width: ${pct}%` });
+  const now = el('b', {}, big(score));
+  const board = el(
+    'div',
+    { class: `hs-board${twist ? ' twisted' : ''}` },
+    el(
+      'div',
+      { class: 'hs-row' },
+      el('div', { class: 'hs-target' }, el('small', {}, `STAGE ${hs.stage}${hs.endless ? ' · ENDLESS' : ''} · TARGET`), el('b', {}, big(hs.target))),
+      el('div', { class: 'hs-plays', 'aria-label': `${hs.plays} plays left` }, el('small', {}, 'PLAYS'), el('span', {}, ...Array.from({ length: Math.max(H.PLAYS, hs.plays + hs.stagePlays.length) }, (_, k) => el('i', { class: k < hs.stagePlays.length ? 'used' : '' })))),
+      el('div', { class: 'hs-coins' }, coinIcon(), el('b', {}, hs.coins)),
+    ),
+    el('div', { class: 'hs-score' }, el('div', { class: 'hs-bar' }, bar), now),
+    twist && el('p', { class: 'hs-twist' }, el('b', {}, twist.name), ` · ${twist.desc}`, hs.picky ? ` (${ATTRS[hs.picky].name})` : ''),
+  );
+  board.bar = bar;
+  board.now = now;
+  return board;
+}
+
+// A card in High Score: the game, its attribute, and what it has grown.
+function hsCard(card, { spec = null, onclick = null, cls = '' } = {}) {
+  const info = KINDS[card.kind];
+  const attr = info.attrs[0];
+  const grown = [card.chips && `+${card.chips} chips`, card.mult && `+${card.mult} mult`].filter(Boolean).join(' · ');
+  return el(
+    onclick ? 'button' : 'div',
+    { class: `gcard attr-${attr} ${cls}`, onclick, 'aria-label': info.name },
+    el('div', { class: 'gc-attr' }, ATTRS[attr].name.toUpperCase()),
+    el('div', { class: 'gc-art' }, gameIcon(info.game, '')),
+    el('div', { class: 'gc-name' }, info.name),
+    el('div', { class: 'gc-text' }, spec ? info.def.describe(spec) : info.gameName),
+    grown && el('div', { class: 'gc-grown' }, grown),
+    spec && el('div', { class: 'gc-time' }, `⧗ ${formatTime(spec.limit)}`),
+    card.mult ? el('div', { class: 'gc-mult' }, `+${card.mult}`) : null,
+  );
+}
+
+function hsDeck() {
+  openDialog({ title: `Your Deck · ${hs.deck.length}`, body: el('div', { class: 'deck-grid' }, ...hs.deck.map((c) => hsCard(c))) });
+}
+
+function hsStart() {
+  const options = hs.starts.map((s, i) =>
+    el(
+      'button',
+      { class: 'option hs-table', onclick: () => (H.chooseStart(hs, i), sfx.card(), saveHs(), render()) },
+      el('div', {}, el('b', {}, s.attrs.map((a) => ATTRS[a].name).join(' & ')), el('div', { class: 'hs-games' }, ...s.kinds.map((k) => el('span', {}, gameIcon(KINDS[k].game, ''), KINDS[k].name))), el('p', {}, 'Two copies of each game.')),
+    ),
+  );
+  return {
+    scene: el('div', {}, plaque('Choose Your Table', el('p', { class: 'story' }, 'Eight cards to start: four games, two of each. Build on them, or cut them away.'), ...options)),
+    prompt: 'Pick a starting deck',
+    actions: [button('How it scores', hsHelp, { kind: 'alt' })],
+  };
+}
+
+function hsStage() {
+  if (hs.pending) {
+    return {
+      scene: el('div', {}, hsBoard(), charmRow()),
+      prompt: 'Your last game was interrupted. It’s the same one again.',
+      actions: [button(`Play ${KINDS[hs.pending.kind].name}`, () => hsLaunch(hs.pending))],
+    };
+  }
+  const picking = hsPick != null ? TONIC[hs.tonics[hsPick]] : null;
+  const hand = el('div', { class: 'hand hs-hand' });
+  const specs = {};
+  hs.hand.forEach((uid, k) => {
+    const card = H.cardOf(hs, uid);
+    const pend = H.prepare(hs, uid);
+    hs.pending = null;
+    specs[uid] = pend.spec;
+    const c = hsCard(card, {
+      spec: pend.spec,
+      cls: `${hsSelected === uid ? 'chosen' : ''}`,
+      onclick: () => {
+        if (picking) {
+          H.useTonic(hs, hsPick, uid);
+          hsPick = null;
+          sfx.coin();
+          saveHs();
+          return render();
+        }
+        hsSelected = hsSelected === uid ? null : uid;
+        sfx.card();
+        render();
+      },
+    });
+    c.style.animationDelay = `${k * 70}ms`;
+    hand.append(c);
+  });
+  const card = hsSelected && hs.hand.includes(hsSelected) && H.cardOf(hs, hsSelected);
+  const boost = hs.boost && el('p', { class: 'hs-boost' }, 'Next play: ', [hs.boost.chipsX && 'chips doubled', hs.boost.x && '×2', hs.boost.time && 'more time'].filter(Boolean).join(', '));
+  return {
+    scene: el('div', {}, hsBoard(), charmRow(), boost, hand, hsTagTable()),
+    prompt: picking ? `${picking.name}: pick a card` : card ? [el('b', {}, KINDS[card.kind].name), ` · ${KINDS[card.kind].def.describe(specs[card.uid])}`] : 'Pick a card to play',
+    actions: picking
+      ? [button('Cancel', () => ((hsPick = null), render()), { kind: 'alt' })]
+      : [button(`Deck ${hs.deck.length}`, hsDeck, { kind: 'alt small' }), button(card ? 'Play' : 'Pick a card', () => hsLaunch(H.prepare(hs, hsSelected)), { disabled: !card })],
+    after: () => tip('hs', 'Three plays to reach the target. Charms score left to right; tap one to see it. Wins with three stars, speed and no hints score the most.'),
+  };
+}
+
+// What each tag is worth now (almanacs level them up).
+function hsTagTable() {
+  return el(
+    'div',
+    { class: 'hs-tags', 'aria-label': 'What tags score' },
+    ...H_TAG_IDS.map((t) => {
+      const lv = hs.tags[t] || 1;
+      const v = tagValue(t, lv);
+      return el('button', { class: 'hs-tag', onclick: () => toast(`${H_TAGS[t].name}: ${H_TAGS[t].desc}`, { duration: 2600 }) }, el('span', {}, H_TAGS[t].name, lv > 1 ? el('small', {}, ` lv ${lv}`) : null), el('b', { class: 'c' }, v.chips), el('i', {}, '×'), el('b', { class: 'm' }, v.mult));
+    }),
+  );
+}
+
+function hsLaunch(pend) {
+  if (!pend) return;
+  saveHs();
+  launch(pend, { onDone: hsFinishPlay, sub: `stage ${hs.stage} · play ${hs.stagePlays.length + 1} of ${hs.plays + hs.stagePlays.length}` });
+}
+
+function hsFinishPlay(outcome) {
+  const before = hs.score;
+  const r = H.resolve(hs, outcome);
+  if (!r) return;
+  hsResult = { ...r, before };
+  hsSelected = null;
+  notePlayed(r.kind, r.grade.won);
+  if (r.total >= 10000) ach.unlock('hs-big');
+  if (hs.charms.length >= CHARM_SLOTS) ach.unlock('hs-full');
+  if (r.cleared && hs.stage >= 4) ach.unlock('hs-stage-4');
+  if (r.cleared && hs.stage >= H.STAGES) ach.unlock('hs-win');
+  if (hs.screen === 'over' || hs.screen === 'won') finishHs();
+  saveHs();
+  announce(`${r.grade.won ? 'Won' : 'Lost'}. ${r.total} points.`);
+  render();
+}
+
+// The play's tally, counted up like a till, then into the stage's score.
+function hsTally() {
+  const r = hsResult;
+  const g = r.grade;
+  const board = hsBoard({ score: r.before });
+  const head = el('p', { class: `tally-head${g.won ? '' : ' lost'}` }, g.won ? `${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}  ${r.tags.map((t) => H_TAGS[t].name.toUpperCase()).join(' · ')}` : r.tags.includes('near') ? 'NEAR MISS' : 'LOST');
+  const line = (l) => el('div', { class: `l ${l.kind}` }, el('span', {}, l.label), el('b', {}, l.kind === 'chips' ? `${l.n < 0 ? '' : '+'}${l.n}` : l.kind === 'mult' ? `+${Number(l.n.toFixed(2))}` : `×${Number(l.n.toFixed(2))}`));
+  const order = [...r.lines.filter((l) => l.kind === 'chips'), ...r.lines.filter((l) => l.kind === 'mult'), ...r.lines.filter((l) => l.kind === 'x')];
+  const nodes = order.map(line);
+  const lines = el('div', { class: 'tally-lines' }, el('div', {}, ...nodes.filter((_, i) => order[i].kind === 'chips')), el('div', {}, ...nodes.filter((_, i) => order[i].kind !== 'chips')));
+  const chips = el('div', { class: 'box chips' }, el('small', {}, 'CHIPS'), el('span', {}, '0'));
+  const mult = el('div', { class: 'box mult' }, el('small', {}, 'MULT'), el('span', {}, '0'));
+  const xbox = el('span', { class: 'op' }, '×1');
+  const total = el('div', { class: 'box total' }, el('small', {}, 'SCORE'), el('span', {}, '…'));
+  const after = el(
+    'div',
+    { class: 'tally-after' },
+    r.cleared && el('p', { class: 'good' }, hs.screen === 'won' ? 'Stage cleared: the table is yours!' : 'Stage cleared!'),
+    !r.cleared && !r.over && el('p', {}, `${big(hs.target - hs.score)} to go · ${hs.plays} play${hs.plays === 1 ? '' : 's'} left`),
+    r.over && el('p', { class: 'bad' }, `Short by ${big(hs.target - hs.score)}. The run ends here.`),
+  );
+  after.style.visibility = 'hidden';
+  const tally = el('div', { class: 'tally' }, head, lines, el('div', { class: 'tally-sum' }, chips, el('span', { class: 'op' }, '×'), mult, xbox, total), after);
+  const cont = button(r.over ? 'The end' : r.cleared ? 'Collect' : 'Next play', () => {
+    hsResult = null;
+    render();
+  });
+  cont.disabled = true;
+  return {
+    scene: el('div', {}, board, tally),
+    prompt: r.cleared ? 'Target reached' : r.over ? 'Out of plays' : 'Keep going',
+    actions: [cont],
+    after: async () => {
+      const set = (box, v) => (box.lastChild.textContent = v);
+      let c = 0;
+      let m = 0;
+      let x = 1;
+      nodes.forEach((n) => (n.style.visibility = 'hidden'));
+      const step = Math.max(60, Math.min(170, 2400 / order.length));
+      for (let i = 0; i < order.length; i++) {
+        const l = order[i];
+        nodes[i].style.visibility = 'visible';
+        if (l.kind === 'chips') set(chips, (c += l.n));
+        else if (l.kind === 'mult') set(mult, Number((m += l.n).toFixed(2)));
+        else {
+          x *= l.n;
+          xbox.textContent = `×${Number(x.toFixed(2))}`;
+          xbox.classList.remove('pop');
+          void xbox.offsetWidth;
+          xbox.classList.add('pop');
+        }
+        sfx.chip(i * 2);
+        await wait(step);
+      }
+      set(chips, r.chips);
+      set(mult, Number(r.mult.toFixed(2)));
+      await wait(250);
+      set(total, big(r.total));
+      sfx.hit(Math.min(600, r.total / 20));
+      total.classList.add('pop');
+      // The stage's score climbs.
+      const from = r.before;
+      const to = hs.score;
+      const t0 = performance.now();
+      const dur = reduced.matches ? 0 : 700;
+      await new Promise((done) => {
+        const frameFn = (t) => {
+          const k = dur ? Math.min(1, (t - t0) / dur) : 1;
+          const v = from + (to - from) * k;
+          board.now.textContent = big(v);
+          board.bar.style.width = `${Math.min(100, (100 * v) / hs.target)}%`;
+          if (k < 1) requestAnimationFrame(frameFn);
+          else done();
+        };
+        requestAnimationFrame(frameFn);
+      });
+      after.style.visibility = 'visible';
+      if (r.cleared) sfx.win();
+      cont.disabled = false;
+    },
+  };
+}
+
+function hsCleared() {
+  const c = hs.clear;
+  const s = hs.screen === 'won';
+  return {
+    scene: el(
+      'div',
+      {},
+      plaque(
+        s ? 'The Table Is Yours' : `Stage ${hs.stage} Cleared`,
+        s && el('p', { class: 'story' }, `You beat all ${H.STAGES} stages. Cash out, or keep going: the targets keep climbing, and so can you.`),
+        el('div', { class: 'hs-pay' }, ...c.lines.map(([label, n]) => el('div', {}, el('span', {}, label), el('b', {}, `+${n}`))), el('div', { class: 'sum' }, el('span', {}, 'Coins'), el('b', {}, coinIcon(), hs.coins))),
+      ),
+    ),
+    prompt: s ? 'You won. Now how far can it go?' : 'Spend wisely: interest pays on what you keep',
+    actions: s
+      ? [button('Cash out', () => ((hs.screen = 'over'), (hs.cashed = true), finishHs(), saveHs(), render()), { kind: 'alt' }), button('Keep going', () => (H.keepGoing(hs), H.toShop(hs), saveHs(), render()))]
+      : [button('To the shop', () => (H.toShop(hs), saveHs(), render()))],
+  };
+}
+
+function hsShop() {
+  const sh = hs.shop;
+  const full = hs.charms.length >= CHARM_SLOTS;
+  const charmOpt = (o, i) => {
+    const c = CHARM[o.id];
+    return el(
+      'button',
+      { class: `option${o.sold ? ' taken' : ''}`, disabled: o.sold || hs.coins < c.price || full || null, onclick: () => (H.buyCharm(hs, i), sfx.coin(), saveHs(), render()) },
+      el('span', { class: `charm big ${c.rarity}` }, el('span', { class: 'glyph' }, c.glyph)),
+      el('div', {}, el('b', {}, c.name, el('span', { class: `rarity ${c.rarity === 'rare' ? 'rare' : ''}` }, c.rarity.toUpperCase())), el('p', {}, c.desc())),
+      el('span', { class: 'price' }, coinIcon(), c.price),
+    );
+  };
+  const tonicOpt = (o, i) => {
+    const t = TONIC[o.id];
+    return el(
+      'button',
+      { class: `option${o.sold ? ' taken' : ''}`, disabled: o.sold || hs.coins < t.price || hs.tonics.length >= TONIC_SLOTS || null, onclick: () => (H.buyTonic(hs, i), sfx.coin(), saveHs(), render()) },
+      el('span', { class: 'tonic big' }, el('span', { class: 'glyph' }, t.glyph)),
+      el('div', {}, el('b', {}, t.name), el('p', {}, t.desc)),
+      el('span', { class: 'price' }, coinIcon(), t.price),
+    );
+  };
+  const cardOpt = (o, i) =>
+    el(
+      'button',
+      { class: `option${o.sold ? ' taken' : ''}`, disabled: o.sold || hs.coins < H.CARD_PRICE || null, onclick: () => (H.buyCard(hs, i), sfx.card(), saveHs(), render()) },
+      el('span', { class: 'relic big' }, gameIcon(KINDS[o.kind].game)),
+      el('div', {}, el('b', {}, KINDS[o.kind].name), attrTags(KINDS[o.kind].attrs), el('p', {}, KINDS[o.kind].blurb)),
+      el('span', { class: 'price' }, coinIcon(), H.CARD_PRICE),
+    );
+  return {
+    scene: el(
+      'div',
+      {},
+      el('div', { class: 'hs-shophead' }, el('span', {}, `Next: stage ${hs.stage + 1} · target ${big(H.targetFor(hs.stage + 1))}${H.isTwist(hs.stage + 1) ? ' · a twist' : ''}`), el('span', { class: 'hs-coins' }, coinIcon(), el('b', {}, hs.coins))),
+      charmRow({ inShop: true }),
+      plaque(
+        'The Shop',
+        el('h3', {}, full ? `CHARMS (ALL ${CHARM_SLOTS} SLOTS FULL: SELL ONE FIRST)` : 'CHARMS'),
+        ...sh.charms.map(charmOpt),
+        el('h3', {}, 'TONICS'),
+        ...sh.tonics.map(tonicOpt),
+        el('h3', {}, 'CARDS'),
+        ...sh.cards.map(cardOpt),
+        el(
+          'button',
+          { class: `option${sh.cut ? ' taken' : ''}`, disabled: sh.cut || hs.coins < H.CUT_PRICE || hs.deck.length <= 3 || null, onclick: hsCut },
+          el('span', { class: 'tonic big' }, el('span', { class: 'glyph' }, '✂')),
+          el('div', {}, el('b', {}, 'Cut a card'), el('p', {}, 'Take a card out of your deck. A smaller deck draws its best cards more often.')),
+          el('span', { class: 'price' }, coinIcon(), H.CUT_PRICE),
+        ),
+      ),
+    ),
+    prompt: 'Buy, sell, reorder, then on to the next stage',
+    actions: [button(`Reroll (${H.rerollPrice(hs)})`, () => (H.reroll(hs), sfx.coin(), saveHs(), render()), { kind: 'alt', disabled: hs.coins < H.rerollPrice(hs) }), button('Next stage', () => (H.leaveShop(hs), (hsSelected = null), saveHs(), render()))],
+  };
+}
+
+function hsCut() {
+  openDialog({
+    title: 'Cut which card?',
+    body: el('div', { class: 'deck-grid' }, ...hs.deck.map((c) => hsCard(c, { onclick: () => (H.cutCard(hs, c.uid), saveHs(), document.querySelector('dialog[open]')?.closeWith?.(null), render()) }))),
+  });
+}
+
+function hsEnd() {
+  const s = H.summary(hs);
+  const rec = hsRecords();
+  const tile = (n, label) => el('div', { class: 'tile' }, el('b', {}, n), el('small', {}, label));
+  return {
+    scene: el(
+      'div',
+      {},
+      plaque(
+        s.won ? 'High Score!' : 'Game Over',
+        el('p', { class: 'story' }, s.won ? `You cleared ${s.cleared} stages${hs.endless ? ', past the end of the table' : ''}.` : `You cleared ${s.cleared} of ${H.STAGES} stages. Stage ${hs.stage} wanted ${big(hs.target)}; you made ${big(hs.score)}.`),
+        el('div', { class: 'tiles' }, tile(s.cleared, 'STAGES'), tile(big(s.best), 'BEST PLAY'), tile(s.wins, 'WINS'), tile(big(s.total), 'TOTAL')),
+        s.bestKind && el('p', {}, `Best play: ${KINDS[s.bestKind].name}.`),
+        el('div', { class: 'tiles' }, tile(rec.best, 'MOST STAGES'), tile(big(rec.bestPlay), 'RECORD PLAY'), tile(rec.runs, 'RUNS')),
+        hs.charms.length > 0 && el('div', { class: 'charm-row' }, ...hs.charms.map((me) => el('span', { class: `charm ${CHARM[me.id].rarity}`, title: CHARM[me.id].name }, el('span', { class: 'glyph' }, CHARM[me.id].glyph)))),
+      ),
+    ),
+    prompt: 'Another go?',
+    actions: [button('Main menu', () => ((hs = null), saveHs(), (view = 'title'), render()), { kind: 'alt' }), button('New run', beginHs)],
+  };
+}
+
+function hsScreen() {
+  if (hsResult) return hsTally();
+  return { start: hsStart, stage: hsStage, cleared: hsCleared, won: hsCleared, shop: hsShop, over: hsEnd }[hs.screen]();
 }
 
 // ---------- Art ----------
