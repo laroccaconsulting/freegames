@@ -12,13 +12,16 @@ const timeBack = (base, carry) => {
 export const LIBRARY = {
   id: 'library',
   name: 'The Lantern Library',
+  short: 'Library',
+  tier: 2,
+  blurb: 'Restless books and a boss who hoards time. Lore and logic.',
   focus: ['lore', 'logic'],
   intro: [
-    'Past the Vale, the road ends at a library cut into the hill. Its lanterns never go out, and nobody remembers lighting them.',
+    'The road ends at a library cut into the hill. Its lanterns never go out, and nobody remembers lighting them.',
     'The books are restless. Words wander off their pages; catalogues rearrange themselves at night. Somewhere in the stacks, the Archivist decides what is kept and what is lost.',
     'Read carefully. Everything here is listening.',
   ],
-  victory: 'The Archivist closes its ledger and, for the first time in a century, sleeps. The lanterns dim to a reading glow. A side door you hadn’t noticed opens on the sound of machinery.',
+  victory: 'The Archivist closes its ledger and, for the first time in a century, sleeps. The lanterns dim to a reading glow. A side door you hadn’t noticed opens, and the road goes on.',
   enemies: {
     bookworm: { name: 'Bookworm', hp: 70, atk: 7, weak: ['lore'], resist: [], line: 'It has eaten a dictionary and wants seconds.' },
     'silent-librarian': { name: 'Silent Librarian', hp: 74, atk: 8, weak: [], resist: [], traits: ['silence'], line: 'Shh.' },

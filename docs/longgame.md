@@ -357,13 +357,37 @@ players (per-attribute skill) to tune damage, health and prices.
   - Not a cartridge: Contraption (a long build-and-test puzzle; its own
     `js/challenge.js` is for friend links, not The Long Game).
 - **Variety**: every starting deck gets two random games on top of its five
-  (`DRIFTERS`), and card offers put games you don't carry first.
-- **Journey or short run**: a journey is three acts of 10 floors, each a
-  world with its own enemies, elites, events and boss (`js/world.js`,
-  `js/library.js`, `js/foundry.js`, assembled in `js/worlds.js`). Between
-  acts you heal fully, gain 5 max HP and take one of three rare relics.
-  Ranks start one higher each act; enemy HP grows ×1.35 and ×1.8. A short run
-  (and the daily) is the first act with 12 floors.
+  (`DRIFTERS`); if the deck has none of the first boss's games, one of the
+  two is a game that boss asks for. Card offers put games you don't carry
+  first.
+- **Worlds (scenarios)**: five worlds, each with its own enemies, elites,
+  events and boss (`js/world.js`, `js/library.js`, `js/foundry.js`,
+  `js/frost.js`, `js/arcade.js`, assembled in `js/worlds.js`). The title's
+  "Where to" pills pick the first world, or Anywhere (picked by the seed, so
+  dailies and shared links agree). `run.worlds` lists a run's worlds; old
+  saves without it go Vale, Library, Foundry (keep those three first in
+  `WORLDS`). Each world has a `tier` (1–3): its boss is written for that act
+  and scales to the act it's met in (HP ×1, 1.25, 1.7; attack ×1, 1.28,
+  1.57). In act one a boss loses 7% HP for each of its games the starting
+  deck lacks.
+- **Journey or short run**: a journey is three acts of 10 floors in three
+  different worlds, the chosen one first. Between acts you heal fully, gain
+  5 max HP and take one of three rare relics. Ranks start one higher each
+  act; enemy HP grows ×1.35 and ×1.8. A short run (and the daily) is one act
+  with 12 floors.
+- **Boss rush** (`length: 'rush'`): three bosses from three different
+  worlds (the "Where to" pick first), back to back. Before each boss: a
+  treasure (its key, or a relic) and a camp (`rushMap()`); between bosses
+  the usual interlude. A fresh deck meets them, so rush bosses are a rank
+  lower (`RUSH_RANK` 3, 4, 5) with 75% HP (`RUSH_HP`), and lose 7% HP for
+  each of their games the starting deck lacks. Simulated win rates: about
+  27% at skill 5, 61% at skill 6.
+  - **The Frost Warden** (Frost Fair, tier 1: Fortune, Craft): Matching
+    Pairs → Tower Drop → Card Peaks; win a phase and the next has a third
+    more time.
+  - **The Last Cabinet** (Midnight Arcade, tier 2: Reflex, Strategy): Brick
+    Wall → Paddle Match → Flight of Gates; lose a phase and the next has a
+    fifth less time.
   - **The Archivist** (Lantern Library: Lore, Logic): Word Ladder → Fill the
     Grid → Code Lock; time left in one phase is added to the next.
   - **The Great Gear** (Clockwork Foundry: Craft, Strategy): Rising Tide →
@@ -379,7 +403,8 @@ players (per-attribute skill) to tune damage, health and prices.
 - **Traits**: Haste, Iron Will, Silence, Fog (Minefield numbers fade).
 - **44 relics** (`js/relics.js`), 26 of them made from cartridges.
 - **The Cartographer**: a 16×16-at-most fogged minefield, then a snake pit
-  whose rocks are that field's mines, then a nonogram of the ground you
+  whose rocks are some of that field's mines (at most one per 16 squares;
+  pits never leave a dead-end pocket, and apples prefer open squares), then a nonogram of the ground you
   cleared (checked line-solvable). Then again, a rank harder.
 - **Between runs** (`js/meta.js`): renown (a point a floor, 15 a boss, 20 a
   win, +20% a heat level) unlocks seven stronger relics in a fixed order;

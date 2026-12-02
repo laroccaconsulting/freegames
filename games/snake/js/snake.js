@@ -26,12 +26,35 @@ export function newGame({ w = 17, h = 17, mode = 'classic', seed = 1, walls = []
   return s;
 }
 
+// Food goes where the snake can get in and out again: a square with at
+// least three open sides (walls, rocks and the edge in Classic count as
+// closed), falling back to two, then to anywhere free.
 function placeFood(s) {
   const random = mulberry32(s.seed + s.eaten * 7919);
-  const taken = new Set([...s.body, ...(s.walls || [])]);
+  const walls = new Set(s.walls || []);
+  const taken = new Set([...s.body, ...walls]);
+  const open = (i) => {
+    const x = i % s.w;
+    const y = Math.floor(i / s.w);
+    let n = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let nx = x + dx;
+      let ny = y + dy;
+      if (s.mode === 'wrap') {
+        nx = (nx + s.w) % s.w;
+        ny = (ny + s.h) % s.h;
+      } else if (nx < 0 || ny < 0 || nx >= s.w || ny >= s.h) continue;
+      if (!walls.has(ny * s.w + nx)) n++;
+    }
+    return n;
+  };
   const free = [];
   for (let i = 0; i < s.w * s.h; i++) if (!taken.has(i)) free.push(i);
-  return free.length ? free[Math.floor(random() * free.length)] : -1;
+  for (const need of [3, 2, 0]) {
+    const ok = free.filter((i) => open(i) >= need);
+    if (ok.length) return ok[Math.floor(random() * ok.length)];
+  }
+  return -1;
 }
 
 // Queue a turn (at most two ahead, so fast double-taps work). Reversing is ignored.

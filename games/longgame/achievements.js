@@ -19,4 +19,7 @@ export default [
   { id: 'archivist', title: 'Overdue', desc: 'Beat the Archivist.' },
   { id: 'great-gear', title: 'Gears stop turning', desc: 'Beat the Great Gear.' },
   { id: 'journey', title: 'The whole journey', desc: 'Win a journey: all three acts.' },
+  { id: 'frost-warden', title: 'The thaw', desc: 'Beat the Frost Warden.' },
+  { id: 'last-cabinet', title: 'Game over', desc: 'Beat the Last Cabinet.' },
+  { id: 'rush', title: 'Back to back', desc: 'Win a boss rush.' },
 ];

@@ -33,6 +33,8 @@ const E = {
   quill: '<path d="M54 6C36 8 22 22 16 44l-4 14 6-6c18-6 30-20 36-46z"/><path d="M16 44c8-10 18-20 30-30" class="cutline"/><path d="M8 58h22" class="stroke"/><circle cx="46" cy="46" r="10" class="ring"/><path d="M46 34v24M34 46h24" class="stroke"/>',
   'eye-book': '<path d="M4 18l28 6 28-6v34l-28 6-28-6z"/><path d="M32 24v34" class="cutline"/><path d="M12 38c6-8 14-8 20 0-6 8-14 8-20 0zM32 38c6-8 14-8 20 0-6 8-14 8-20 0z" class="cut"/><circle cx="22" cy="38" r="3"/><circle cx="42" cy="38" r="3"/><path d="M32 4v10M24 8l4 7M40 8l-4 7" class="stroke"/>',
   'gear-eye': '<path d="M28 4h8l2 6 7 3 5-4 6 6-4 5 3 7 6 2v8l-6 2-3 7 4 5-6 6-5-4-7 3-2 6h-8l-2-6-7-3-5 4-6-6 4-5-3-7-6-2v-8l6-2 3-7-4-5 6-6 5 4 7-3z"/><path d="M18 32c6-9 22-9 28 0-6 9-22 9-28 0z" class="cut"/><circle cx="32" cy="32" r="5"/>',
+  snowflake: '<path d="M32 4v56M8 18l48 28M8 46l48-28" class="stroke"/><path d="M26 8l6 6 6-6M26 56l6-6 6 6M6 26l8-2-2-8M58 38l-8 2 2 8M6 38l8 2-2 8M58 26l-8-2 2-8" class="stroke"/><circle cx="32" cy="32" r="7"/>',
+  cabinet: '<path d="M16 4h32v14l4 4v38H12V22l4-4z"/><path d="M18 10h28v6H18z" class="cut"/><path d="M18 22h28v20H18z" class="cut"/><circle cx="26" cy="51" r="3" class="cut"/><path d="M36 51h8" class="cutline"/><path d="M22 32h4M38 28v8M34 32h8" class="stroke"/>',
 };
 
 export const PORTRAIT = {
@@ -69,6 +71,28 @@ export const PORTRAIT = {
   'tin-chessmaster': 'king',
   'boiler-titan': 'boiler',
   'great-gear': 'gear-eye',
+  'snow-sprite': 'wisp',
+  'chestnut-seller': 'flame',
+  'ice-skater': 'moth',
+  'sledge-hound': 'hound',
+  'frost-moth': 'moth',
+  'carol-ghost': 'hood',
+  'snow-golem': 'golem',
+  'ice-queen': 'king',
+  'krampus-clown': 'imp',
+  'yeti-bouncer': 'lurker',
+  'frost-warden': 'snowflake',
+  'token-goblin': 'imp',
+  'neon-bat': 'wasp',
+  'claw-machine': 'valve',
+  'pinball-imp': 'die',
+  'joystick-ghost': 'wisp',
+  'scanline-wisp': 'swarm',
+  'prize-golem': 'golem',
+  'high-scorer': 'crow',
+  'change-machine': 'automaton',
+  'bumper-titan': 'boiler',
+  'last-cabinet': 'cabinet',
 };
 
 // Each world tints its foes: [deep, mid, emblem].
@@ -76,6 +100,8 @@ const TINT = {
   vale: ['#1d2a26', '#3e5a4c', '#e6d7a8'],
   library: ['#1a1f36', '#33406e', '#f0dca0'],
   foundry: ['#2c1a12', '#7a3b1e', '#ffd28a'],
+  frost: ['#14283a', '#3d6f8f', '#eaf6ff'],
+  arcade: ['#1a0f2e', '#5a1f6e', '#7dffd8'],
 };
 
 // The portrait for a foe: an SVG string (100×130, a tarot card's shape).
