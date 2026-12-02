@@ -945,6 +945,33 @@ export default {
       "goal": 30
     }
   ],
+  "gin": [
+    {
+      "id": "first-round",
+      "title": "First knock",
+      "desc": "Win a hand."
+    },
+    {
+      "id": "gin",
+      "title": "Gin!",
+      "desc": "Go gin: no deadwood at all."
+    },
+    {
+      "id": "undercut",
+      "title": "Undercut",
+      "desc": "Beat the computer’s knock."
+    },
+    {
+      "id": "match",
+      "title": "Match won",
+      "desc": "Win a match."
+    },
+    {
+      "id": "beat-hard",
+      "title": "Card shark",
+      "desc": "Win a match against the Hard computer."
+    }
+  ],
   "go": [
     {
       "id": "first-win",

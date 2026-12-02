@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Gin Rummy</title>
+    <meta name="description" content="Draw, discard and build melds; knock when your deadwood is low, or go gin. Against the computer. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gin Rummy" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title"><h1>Gin Rummy</h1><small id="subtitle"></small></div>
+      <div class="chips"><span class="chip"><small>You</small><b id="me">0</b></span><span class="chip"><small>CPU</small><b id="cpu">0</b></span></div>
+    </header>
+    <main class="stage">
+      <div class="rival" id="rival"></div>
+      <div class="middle">
+        <button class="pile stock" id="stock" aria-label="Draw from the stock"></button>
+        <button class="pile discard" id="discard" aria-label="Take the top discard"></button>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="hand" id="hand" role="group" aria-label="Your cards"></div>
+      <div class="actions"><span id="dead" class="dead"></span><button class="btn btn-primary" id="knock-btn">Knock</button></div>
+    </main>
+    <nav class="toolbar">
+      <button class="tool" id="new-btn"><span>New</span></button>
+      <button class="tool" id="menu-btn"><span>Menu</span></button>
+    </nav>
+  </body>
+</html>
