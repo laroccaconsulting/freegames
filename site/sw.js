@@ -1,7 +1,7 @@
 // Offline support for the hub page only. Each game has its own service
 // worker for its own folder, so requests outside FILES are left alone.
 // VERSION and FILES are rewritten by scripts/build-sw.mjs.
-const VERSION = 'e412dd0aeaa4';
+const VERSION = 'd28ec71d1894';
 const FILES = [
   './',
   './achievements.js',
@@ -41,6 +41,7 @@ const FILES = [
   './mancala.svg',
   './manifest.webmanifest',
   './mate.svg',
+  './merge.svg',
   './mines.svg',
   './morris.svg',
   './nonograms.svg',
@@ -62,6 +63,7 @@ const FILES = [
   './switchboard.svg',
   './trio.svg',
   './trophies.js',
+  './ultimate.svg',
   './wand.svg',
   './warehouse.svg',
   './words.svg'

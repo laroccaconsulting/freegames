@@ -1,0 +1,209 @@
+/* Colours as variables, so each theme only swaps values. */
+:root {
+  --x: #d8433b;
+  --o: #2f6fd6;
+  --grid: #b9ad94;
+  --small: #fffdf7;
+  --active: #ffe9a8;
+}
+:root[data-theme='dark'] {
+  --small: #2a2e35;
+  --grid: #4a4f5a;
+  --active: #3a3a2a;
+  --x: #ef5b50;
+  --o: #5b9bf0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --small: #2a2e35;
+    --grid: #4a4f5a;
+    --active: #3a3a2a;
+    --x: #ef5b50;
+    --o: #5b9bf0;
+  }
+}
+:root[data-theme='hallows'] {
+  --small: #2a1838;
+  --grid: #4a3266;
+  --active: #4a3020;
+  --x: #f08a24;
+  --o: #9b6cf0;
+}
+:root[data-season='christmas'][data-theme] {
+  --small: #13281f;
+  --grid: #2a4a3a;
+  --active: #3a3220;
+  --x: #ef5b50;
+  --o: #e8e4d8;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow: hidden;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.topbar .title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar h1 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.topbar small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.players {
+  display: flex;
+  gap: 6px;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.player.turn {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.player svg {
+  width: 14px;
+  height: 14px;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+}
+.status {
+  min-height: 1.4em;
+  margin: 0 0 10px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.big {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--size) * 0.025);
+  width: var(--size);
+  height: var(--size);
+  padding: calc(var(--size) * 0.02);
+  border-radius: 16px;
+  background: var(--grid);
+}
+.small {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--small);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.small.active {
+  background: var(--active);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.small.decided .sq {
+  opacity: 0.25;
+}
+.sq {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--grid) 22%, transparent);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.sq:disabled {
+  cursor: default;
+}
+.sq svg,
+.won svg,
+.player svg {
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.sq svg {
+  width: 72%;
+  height: 72%;
+}
+.sq.last {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.sq.hint {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+.won {
+  position: absolute;
+  inset: 8%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.won svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 2.4;
+}
+.x {
+  stroke: var(--x);
+}
+.o {
+  stroke: var(--o);
+}
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px 8px;
+}
+.toolbar .tool {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 70px;
+  padding: 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.toolbar .tool:disabled {
+  opacity: 0.4;
+}

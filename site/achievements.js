@@ -1284,6 +1284,39 @@ export default {
       "secret": true
     }
   ],
+  "merge": [
+    {
+      "id": "t128",
+      "title": "Getting somewhere",
+      "desc": "Make a 128 tile."
+    },
+    {
+      "id": "t512",
+      "title": "Half a thousand",
+      "desc": "Make a 512 tile."
+    },
+    {
+      "id": "t1024",
+      "title": "Kilo",
+      "desc": "Make a 1024 tile."
+    },
+    {
+      "id": "t2048",
+      "title": "The big one",
+      "desc": "Make a 2048 tile."
+    },
+    {
+      "id": "daily",
+      "title": "Daily slide",
+      "desc": "Finish the daily game."
+    },
+    {
+      "id": "games-10",
+      "title": "Slider",
+      "desc": "Finish 10 games.",
+      "goal": 10
+    }
+  ],
   "mines": [
     {
       "id": "first",
@@ -2218,6 +2251,39 @@ export default {
       "title": "Month streak",
       "desc": "Finish the daily 30 days in a row.",
       "goal": 30
+    }
+  ],
+  "ultimate": [
+    {
+      "id": "first-win",
+      "title": "Three in a row, twice",
+      "desc": "Beat the computer."
+    },
+    {
+      "id": "beat-medium",
+      "title": "Board to board",
+      "desc": "Beat the Medium computer."
+    },
+    {
+      "id": "beat-hard",
+      "title": "Ultimate",
+      "desc": "Beat the Hard computer."
+    },
+    {
+      "id": "clean",
+      "title": "Clean sweep",
+      "desc": "Win without the computer taking a single small board."
+    },
+    {
+      "id": "wins-10",
+      "title": "Nine boards, ten wins",
+      "desc": "Win 10 games against the computer.",
+      "goal": 10
+    },
+    {
+      "id": "friend",
+      "title": "Across the table",
+      "desc": "Finish a game against a friend."
     }
   ],
   "wand": [

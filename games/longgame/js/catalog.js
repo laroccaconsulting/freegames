@@ -52,8 +52,10 @@ import { cartridge as pairs } from '../../pairs/js/challenge.js';
 import { cartridge as skyguard } from '../../skyguard/js/challenge.js';
 import { cartridge as switchboard } from '../../switchboard/js/challenge.js';
 import { cartridge as crossing } from '../../crossing/js/challenge.js';
+import { cartridge as merge } from '../../merge/js/challenge.js';
+import { cartridge as ultimate } from '../../ultimate/js/challenge.js';
 
-export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand, stacker, hex, echo, bluff, warehouse, pairs, skyguard, switchboard, crossing];
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand, stacker, hex, echo, bluff, warehouse, pairs, skyguard, switchboard, crossing, merge, ultimate];
 
 // Attributes: what kind of skill a card asks for. Enemies resist or fear them.
 export const ATTRS = {
