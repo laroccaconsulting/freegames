@@ -1,0 +1,256 @@
+/* Colours as variables, so each theme only swaps values. Tiles are ivory
+   with dark pips in every look; the table is the look's felt. */
+:root {
+  --felt: #2a6b4a;
+  --felt-2: #1f553a;
+  --tile: #fbf7ec;
+  --tile-edge: #cfc6b0;
+  --pip: #1d1b16;
+  --back: #8a5a2b;
+  --glow: #ffd25a;
+}
+:root[data-theme='dark'] {
+  --felt: #1b3a2c;
+  --felt-2: #142c21;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --felt: #1b3a2c;
+    --felt-2: #142c21;
+  }
+}
+:root[data-theme='hallows'] {
+  --felt: #3a1d4a;
+  --felt-2: #2a1236;
+  --back: #f08a24;
+}
+:root[data-season='christmas'][data-theme] {
+  --felt: #5a1f1c;
+  --felt-2: #401412;
+  --back: #2f9e5b;
+  --glow: #f2c14e;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.topbar .title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.topbar h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.topbar small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+}
+.chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.chip small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.chip b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px;
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+}
+.rival {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.backs {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+.backs i {
+  width: 12px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--back);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.bone {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.table {
+  flex: 1;
+  min-height: 140px;
+  overflow: auto;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 40%, var(--felt), var(--felt-2));
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+  padding: 14px 8px;
+}
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.line-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.line-row.rev {
+  flex-direction: row-reverse;
+}
+.tile {
+  --u: 22px;
+  display: inline-flex;
+  width: calc(var(--u) * 2);
+  height: var(--u);
+  border-radius: calc(var(--u) * 0.18);
+  background: var(--tile);
+  box-shadow: inset 0 0 0 1.5px var(--tile-edge), 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.tile.double {
+  flex-direction: column;
+  width: var(--u);
+  height: calc(var(--u) * 2);
+}
+.tile svg {
+  width: 50%;
+  height: 100%;
+  fill: var(--pip);
+}
+.tile.double svg {
+  width: 100%;
+  height: 50%;
+}
+.tile .half + .half {
+  border-left: 1.5px solid var(--tile-edge);
+}
+.tile.double .half + .half {
+  border-left: 0;
+  border-top: 1.5px solid var(--tile-edge);
+}
+.tile.new {
+  box-shadow: 0 0 0 2px var(--glow), 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.status {
+  min-height: 1.3em;
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+}
+.hand button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.hand .tile {
+  --u: 30px;
+  flex-direction: column;
+  width: var(--u);
+  height: calc(var(--u) * 2);
+}
+.hand .tile svg {
+  width: 100%;
+  height: 50%;
+}
+.hand .tile .half + .half {
+  border-left: 0;
+  border-top: 1.5px solid var(--tile-edge);
+}
+.hand button.can .tile {
+  box-shadow: 0 0 0 2.5px var(--glow), 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.hand button.can {
+  transform: translateY(-4px);
+}
+.hand button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.hand button.picked .tile {
+  box-shadow: 0 0 0 3px var(--accent), 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.actions .btn[hidden] {
+  display: none;
+}
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px 8px;
+}
+.toolbar .tool {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 70px;
+  padding: 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border-radius: 10px;
+}
