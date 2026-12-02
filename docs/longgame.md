@@ -375,6 +375,13 @@ players (per-attribute skill) to tune damage, health and prices.
   5 max HP and take one of three rare relics. Ranks start one higher each
   act; enemy HP grows ×1.35 and ×1.8. A short run (and the daily) is one act
   with 12 floors.
+- **Boss rush** (`length: 'rush'`): three bosses from three different
+  worlds (the "Where to" pick first), back to back. Before each boss: a
+  treasure (its key, or a relic) and a camp (`rushMap()`); between bosses
+  the usual interlude. A fresh deck meets them, so rush bosses are a rank
+  lower (`RUSH_RANK` 3, 4, 5) with 75% HP (`RUSH_HP`), and lose 7% HP for
+  each of their games the starting deck lacks. Simulated win rates: about
+  27% at skill 5, 61% at skill 6.
   - **The Frost Warden** (Frost Fair, tier 1: Fortune, Craft): Matching
     Pairs → Tower Drop → Card Peaks; win a phase and the next has a third
     more time.

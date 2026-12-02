@@ -945,8 +945,10 @@ button.gcard {
   background: var(--good);
   border: 1px solid #fff3d6;
 }
-.gc-tag.bad {
-  background: #6b5d4c;
+.gc-tag.bad,
+.plaque .gc-tag.bad {
+  color: #fff;
+  background: #5c4f40;
 }
 .deck-grid {
   display: grid;

@@ -500,3 +500,36 @@ test('scenarios: a boss scales to the act it is met in', () => {
   assert.ok(Math.abs(gearFirst.maxHp - valeFirst.maxHp) < 160, 'act-one bosses are close in strength');
   assert.ok(bossHp('frost', 2).maxHp > bossHp('frost', 1, 'short').maxHp);
 });
+
+test('boss rush: three different bosses, each after a treasure and a camp', () => {
+  const run = R.newRun({ seed: 9, length: 'rush', world: 'frost' });
+  R.takeBoon(run, run.boon.relics[0]);
+  assert.equal(R.actsOf(run), 3);
+  assert.equal(R.worldOf(run).id, 'frost');
+  assert.equal(new Set(run.worlds).size, 3);
+  const bosses = [];
+  for (let act = 1; act <= 3; act++) {
+    assert.equal(R.floorsOf(run), R.RUSH_FLOORS);
+    assert.deepEqual(R.choices(run), ['0:1']);
+    R.enter(run, '0:1');
+    assert.equal(run.screen, 'reward');
+    assert.ok(run.reward.relics.some((id) => RELIC[id].rarity === 'key'), 'the treasure offers a key for this boss');
+    R.leave(run);
+    R.enter(run, '1:1');
+    assert.equal(run.screen, 'camp');
+    R.rest(run);
+    R.leave(run);
+    R.enter(run, 'boss');
+    bosses.push(run.fight.enemy.id);
+    run.fight.enemy.hp = 1;
+    const pend = R.prepare(run, 0);
+    R.resolve(run, win(pend.spec));
+    if (act < 3) {
+      assert.equal(run.screen, 'interlude');
+      R.nextAct(run, null);
+    }
+  }
+  assert.equal(run.screen, 'won');
+  assert.equal(new Set(bosses).size, 3);
+  assert.equal(R.summary(run).floor, 3 * (R.RUSH_FLOORS + 1));
+});

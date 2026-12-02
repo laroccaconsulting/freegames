@@ -204,7 +204,7 @@ function hud() {
     return;
   }
   const acts = R.actsOf(run);
-  const act = acts > 1 ? `Act ${['I', 'II', 'III'][R.actOf(run) - 1]} · ` : '';
+  const act = run.length === 'rush' ? `Boss ${R.actOf(run)} of ${acts} · ` : acts > 1 ? `Act ${['I', 'II', 'III'][R.actOf(run) - 1]} · ` : '';
   const where = run.floor >= R.floorsOf(run) ? 'The Boss' : run.floor >= 0 ? `Floor ${run.floor + 1}` : 'The Road';
   $('title').textContent = `${act}${where}`;
   $('subtitle').textContent = `${run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)} · ` : ''}${R.worldOf(run).name}${run.heat ? ` · heat ${run.heat}` : ''}`;
@@ -325,12 +325,13 @@ function titleScreen() {
         'div',
         { class: 'menu-pair' },
         button('Short Run', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'short', deck, world })), { kind: 'alt', sub: 'One act' }),
-        button(daily ? 'Daily Done' : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
-          kind: 'alt',
-          sub: daily ? (daily.won ? 'Won today' : `Reached floor ${daily.floor}`) : 'Same road for all',
-          disabled: Boolean(daily),
-        }),
+        button('Boss Rush', () => confirmNew(() => begin({ seed: randomSeed(), heat, length: 'rush', deck, world })), { kind: 'alt', sub: 'Three bosses, back to back' }),
       ),
+      button(daily ? 'Daily Done' : `Daily #${dailyNumber(today, LAUNCH_DAY)}`, () => confirmNew(() => begin({ seed: dailySeed('longgame', today), daily: today })), {
+        kind: 'alt',
+        sub: daily ? (daily.won ? 'Won today' : `Reached floor ${daily.floor}`) : 'Same road for all',
+        disabled: Boolean(daily),
+      }),
       el(
         'div',
         { class: 'chooser worlds' },
@@ -408,9 +409,9 @@ function begin(opts) {
 function actIntro() {
   const w = R.worldOf(run);
   openDialog({
-    title: R.actsOf(run) > 1 ? `Act ${['I', 'II', 'III'][R.actOf(run) - 1]}: ${w.name}` : w.name,
+    title: run.length === 'rush' ? `Boss ${R.actOf(run)} of ${R.actsOf(run)}: ${w.name}` : R.actsOf(run) > 1 ? `Act ${['I', 'II', 'III'][R.actOf(run) - 1]}: ${w.name}` : w.name,
     className: 'story',
-    body: el('div', {}, ...w.intro.map((p) => el('p', {}, p))),
+    body: el('div', {}, ...(run.length === 'rush' ? [w.intro[w.intro.length - 1], `${w.boss.name} is waiting. ${w.boss.rule || ''} First, a treasure and a camp.`] : w.intro).map((p) => el('p', {}, p))),
     actions: [{ label: R.actOf(run) === 1 ? 'Set out' : 'Go on', value: true, primary: true }],
   });
 }
@@ -839,7 +840,7 @@ function finishRound(outcome) {
     if (e?.tier === 'boss') {
       const rec = records();
       store.set('records', { ...rec, bosses: { ...rec.bosses, [e.id]: (rec.bosses[e.id] || 0) + 1 } });
-      ach.unlock({ cartographer: 'boss', archivist: 'archivist', 'great-gear': 'great-gear' }[e.id]);
+      ach.unlock({ cartographer: 'boss', archivist: 'archivist', 'great-gear': 'great-gear', 'frost-warden': 'frost-warden', 'last-cabinet': 'last-cabinet' }[e.id]);
       if (!run.fight.hit) ach.unlock('untouched');
     }
   }
@@ -1056,7 +1057,8 @@ function finishRun() {
   if (s.won) {
     next.wins = rec.wins + 1;
     next.heat = Math.max(rec.heat, Math.min(R.MAX_HEAT, run.heat + 1));
-    if (R.actsOf(run) > 1) ach.unlock('journey');
+    if (run.length === 'journey') ach.unlock('journey');
+    if (run.length === 'rush') ach.unlock('rush');
     if (run.heat >= 1) ach.unlock('heat-1');
     if (run.heat >= 3) ach.unlock('heat-3');
     if (run.heat >= 5) ach.unlock('heat-5');
@@ -1072,8 +1074,8 @@ function finishRun() {
 function shareLine() {
   const s = R.summary(run);
   const name = run.daily ? `Daily #${dailyNumber(run.daily, LAUNCH_DAY)}` : 'a seeded run';
-  const text = `The Long Game · ${name}${s.acts > 1 ? ' · journey' : ''}${run.heat ? ` · heat ${run.heat}` : ''}\n${s.won ? `👑 Beat ${R.worldOf(run).boss.name}${s.acts > 1 ? ' and won the journey' : ''}` : `🌫️ Fell in ${R.worldOf(run).name}, floor ${run.floor + 1}`}\n⚔️ ${s.rounds} rounds · ⭐ ${s.stars} · best hit ${s.best}`;
-  const url = location.origin + location.pathname + buildHash(run.daily ? { d: run.daily } : { s: run.seed, h: run.heat || '', j: run.length === 'journey' ? 1 : '', w: run.worlds?.[0] || '' });
+  const text = `The Long Game · ${name}${run.length === 'rush' ? ' · boss rush' : s.acts > 1 ? ' · journey' : ''}${run.heat ? ` · heat ${run.heat}` : ''}\n${s.won ? `👑 Beat ${R.worldOf(run).boss.name}${run.length === 'rush' ? ' and won the boss rush' : s.acts > 1 ? ' and won the journey' : ''}` : `🌫️ Fell in ${R.worldOf(run).name}, floor ${run.floor + 1}`}\n⚔️ ${s.rounds} rounds · ⭐ ${s.stars} · best hit ${s.best}`;
+  const url = location.origin + location.pathname + buildHash(run.daily ? { d: run.daily } : { s: run.seed, h: run.heat || '', j: run.length === 'journey' ? 1 : run.length === 'rush' ? 'r' : '', w: run.worlds?.[0] || '' });
   return { text, url };
 }
 
@@ -1178,7 +1180,7 @@ function openRecords() {
       {},
       el('div', { class: 'tiles' }, tile(rec.runs, 'RUNS'), tile(rec.wins, 'WINS'), tile(rec.best, 'BEST FLOOR'), tile(rec.renown, 'RENOWN')),
       el('div', { class: 'tiles' }, tile(rec.heat, 'HEAT'), ...WORLDS.map((w) => tile(rec.bosses[w.boss.id] || 0, w.boss.name.replace('The ', '').toUpperCase()))),
-      el('p', {}, `Best floor counts every floor climbed in a run, bosses included: ${R.FLOORS + 1} for a short run, ${3 * (R.ACT_FLOORS + 1)} for a journey.`),
+      el('p', {}, `Best floor counts every floor climbed in a run, bosses included: ${R.FLOORS + 1} for a short run, ${3 * (R.ACT_FLOORS + 1)} for a journey, ${3 * (R.RUSH_FLOORS + 1)} for a boss rush.`),
     ),
   });
 }
@@ -1252,7 +1254,7 @@ function fromLink() {
   if (h.d && /^\d{4}-\d{2}-\d{2}$/.test(h.d)) {
     const d = h.d > today ? today : h.d;
     if (!records().daily[d]) confirmNew(() => begin({ seed: dailySeed('longgame', d), daily: d }));
-  } else if (/^\d+$/.test(h.s)) confirmNew(() => begin({ seed: Number(h.s), heat: Math.min(Number(h.h) || 0, records().heat), length: h.j ? 'journey' : 'short', world: WORLD[h.w] ? h.w : null }));
+  } else if (/^\d+$/.test(h.s)) confirmNew(() => begin({ seed: Number(h.s), heat: Math.min(Number(h.h) || 0, records().heat), length: h.j === 'r' ? 'rush' : h.j ? 'journey' : 'short', world: WORLD[h.w] ? h.w : null }));
 }
 
 render();

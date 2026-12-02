@@ -1228,6 +1228,21 @@ export default {
       "id": "journey",
       "title": "The whole journey",
       "desc": "Win a journey: all three acts."
+    },
+    {
+      "id": "frost-warden",
+      "title": "The thaw",
+      "desc": "Beat the Frost Warden."
+    },
+    {
+      "id": "last-cabinet",
+      "title": "Game over",
+      "desc": "Beat the Last Cabinet."
+    },
+    {
+      "id": "rush",
+      "title": "Back to back",
+      "desc": "Win a boss rush."
     }
   ],
   "mahjong": [
