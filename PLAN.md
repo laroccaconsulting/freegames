@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 51 games, 58 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, renown,
+- **The Long Game** (`docs/longgame.md`): 51 games, 58 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,

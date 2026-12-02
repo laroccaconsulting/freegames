@@ -1243,6 +1243,26 @@ export default {
       "id": "rush",
       "title": "Back to back",
       "desc": "Win a boss rush."
+    },
+    {
+      "id": "hs-stage-4",
+      "title": "Warming up",
+      "desc": "Clear stage 4 in High Score."
+    },
+    {
+      "id": "hs-win",
+      "title": "High score",
+      "desc": "Clear all eight stages in High Score."
+    },
+    {
+      "id": "hs-big",
+      "title": "Five digits",
+      "desc": "Score 10,000 in a single High Score play."
+    },
+    {
+      "id": "hs-full",
+      "title": "Charm bracelet",
+      "desc": "Fill all five charm slots in High Score."
     }
   ],
   "mahjong": [
