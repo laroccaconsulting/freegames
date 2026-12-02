@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 49 games, 56 kinds of card (every game but Contraption), three acts, renown,
+- **The Long Game** (`docs/longgame.md`): 50 games, 57 kinds of card (every game but Contraption), three acts, renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -107,9 +107,9 @@ The short list for the next sessions. Details are in the waves below.
   first). ✅ Built: Anagrams and Cryptogram (Words), Stacker, Hex, Echo,
   Bluff (liar's dice), Warehouse (box pushing), Pairs, Skyguard,
   Switchboard (lights, exact par), Crossing, Merge (number tiles), Ultimate
-  Noughts, Dominoes, and Long Game cards for Codeword, Word Grid and Word Search.
+  Noughts, Dominoes, Go (7×7 and 9×9), and Long Game cards for Codeword, Word Grid and Word Search.
   Still to come: Slitherlink, Nurikabe and Number Link (Logic), Tangram, Twenty-One,
-  9×9 Go, Cribbage, Gin Rummy, Jigsaw
+  Cribbage, Gin Rummy, Jigsaw
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)
