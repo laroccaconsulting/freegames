@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Neon — twin-stick arena shooter, free, no ads</title>
+    <meta name="description" content="A glowing twin-stick arena shooter: fly with one thumb, aim with the other, and survive the swarm. Collect sparks to raise the multiplier. Free, no ads, works offline." />
+    <meta name="theme-color" content="#06060f" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Neon" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title"><span class="title-main">Neon</span><small class="title-sub" id="best"></small></div>
+        <div class="score">
+          <div class="chip"><small>Score</small><b id="score">0</b></div>
+          <div class="chip mult"><small>Mult</small><b id="mult">×1</b></div>
+          <div class="chip lives"><small>Lives</small><b id="lives"></b></div>
+        </div>
+      </header>
+      <main class="stage" id="stage" aria-label="Arena. Drag on the left half to fly and on the right half to aim; the guns fire by themselves.">
+        <canvas id="canvas"></canvas>
+        <div class="overlay" id="overlay"><b id="overlay-title"></b><small id="overlay-sub"></small></div>
+      </main>
+      <nav class="toolbar" aria-label="Game controls">
+        <button class="tool" id="bomb-btn"><b class="bomb-icon" aria-hidden="true">✹</b><span>Bomb · <span id="bomb-count">3</span></span></button>
+        <button class="tool" id="menu-btn"><span>Menu</span></button>
+      </nav>
+    </div>
+    <noscript><p style="padding: 24px">Neon needs JavaScript to run.</p></noscript>
+  </body>
+</html>

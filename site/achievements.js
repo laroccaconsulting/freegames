@@ -1077,6 +1077,51 @@ export default {
       "desc": "Finish a game against a friend."
     }
   ],
+  "kitchen": [
+    {
+      "id": "first-dish",
+      "title": "Order up",
+      "desc": "Cook your first dish."
+    },
+    {
+      "id": "perfect-step",
+      "title": "Perfect!",
+      "desc": "Score a perfect step."
+    },
+    {
+      "id": "gold",
+      "title": "Gold medal",
+      "desc": "Earn a gold medal on any dish."
+    },
+    {
+      "id": "score-97",
+      "title": "Chef’s kiss",
+      "desc": "Score 97 or more on a dish."
+    },
+    {
+      "id": "daily",
+      "title": "Daily special",
+      "desc": "Cook the daily special."
+    },
+    {
+      "id": "all-recipes",
+      "title": "Whole book",
+      "desc": "Cook every dish in the book.",
+      "goal": 12
+    },
+    {
+      "id": "golds-12",
+      "title": "Head chef",
+      "desc": "Earn gold on every dish.",
+      "goal": 12
+    },
+    {
+      "id": "dishes-50",
+      "title": "Busy kitchen",
+      "desc": "Cook 50 dishes.",
+      "goal": 50
+    }
+  ],
   "logic": [
     {
       "id": "mode-stars",
@@ -1354,6 +1399,57 @@ export default {
       "desc": "Win with 30 or more stones in your store."
     }
   ],
+  "marble": [
+    {
+      "id": "first",
+      "title": "Rolling",
+      "desc": "Finish a course."
+    },
+    {
+      "id": "par",
+      "title": "Under par",
+      "desc": "Finish a course at or under par."
+    },
+    {
+      "id": "no-falls",
+      "title": "Sure-footed",
+      "desc": "Finish a course without falling off."
+    },
+    {
+      "id": "all-gems",
+      "title": "Magpie",
+      "desc": "Pick up every gem on a course."
+    },
+    {
+      "id": "daily",
+      "title": "Daily roll",
+      "desc": "Finish the daily course."
+    },
+    {
+      "id": "course-10",
+      "title": "Ten courses",
+      "desc": "Finish course 10.",
+      "goal": 10
+    },
+    {
+      "id": "course-25",
+      "title": "Marble master",
+      "desc": "Finish course 25.",
+      "goal": 25
+    },
+    {
+      "id": "stars-30",
+      "title": "Star collector",
+      "desc": "Hold 30 stars across your courses.",
+      "goal": 30
+    },
+    {
+      "id": "gems-100",
+      "title": "Treasure",
+      "desc": "Pick up 100 gems.",
+      "goal": 100
+    }
+  ],
   "mate": [
     {
       "id": "first",
@@ -1532,6 +1628,60 @@ export default {
       "title": "Untouched",
       "desc": "Beat the computer without losing a piece.",
       "secret": true
+    }
+  ],
+  "neon": [
+    {
+      "id": "survive-60",
+      "title": "One minute",
+      "desc": "Last a minute in one game.",
+      "goal": 60
+    },
+    {
+      "id": "mult-10",
+      "title": "Charged",
+      "desc": "Reach a ×10 multiplier.",
+      "goal": 10
+    },
+    {
+      "id": "mult-20",
+      "title": "Overcharged",
+      "desc": "Reach the ×20 multiplier.",
+      "goal": 20
+    },
+    {
+      "id": "streams-4",
+      "title": "Four guns",
+      "desc": "Collect enough sparks for a fourth gun."
+    },
+    {
+      "id": "well",
+      "title": "Plug the hole",
+      "desc": "Destroy a gravity well."
+    },
+    {
+      "id": "no-bomb-90",
+      "title": "Steady hands",
+      "desc": "Last 90 seconds without a bomb.",
+      "goal": 90
+    },
+    {
+      "id": "score-50000",
+      "title": "Bright",
+      "desc": "Score 50,000 in one game.",
+      "goal": 50000
+    },
+    {
+      "id": "score-250000",
+      "title": "Blinding",
+      "desc": "Score 250,000 in one game.",
+      "goal": 250000
+    },
+    {
+      "id": "kills-1000",
+      "title": "Thousand lights",
+      "desc": "Destroy 1,000 enemies.",
+      "goal": 1000
     }
   ],
   "nonograms": [

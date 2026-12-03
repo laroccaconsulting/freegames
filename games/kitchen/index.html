@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Kitchen — cook it step by step, free, no ads</title>
+    <meta name="description" content="Cook pancakes, pizza, curry and cake one hand skill at a time: chop, stir, pour, crack, flip, spread, knead, slice. Medals, a recipe book and a daily special. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kitchen" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title"><span class="title-main">Kitchen</span><small class="title-sub" id="sub"></small></div>
+        <div class="score">
+          <div class="chip"><small>Score</small><b id="score">–</b></div>
+        </div>
+      </header>
+      <main class="stage" id="stage">
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <canvas id="canvas" aria-label="The kitchen counter"></canvas>
+        <p class="say" id="say" aria-live="polite"></p>
+        <div class="timer" id="timer-wrap" hidden><i id="timer"></i></div>
+        <div class="overlay" id="overlay" hidden><b id="overlay-title"></b><small id="overlay-sub"></small><em id="overlay-hint"></em></div>
+        <div class="book" id="book" hidden></div>
+        <div class="result" id="result" hidden></div>
+      </main>
+      <nav class="toolbar" aria-label="Game controls">
+        <button class="tool" id="book-btn"><span>Recipes</span></button>
+        <button class="tool" id="menu-btn"><span>Menu</span></button>
+      </nav>
+    </div>
+    <noscript><p style="padding: 24px">Kitchen needs JavaScript to run.</p></noscript>
+  </body>
+</html>
