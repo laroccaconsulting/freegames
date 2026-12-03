@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 51 games, 58 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
+- **The Long Game** (`docs/longgame.md`): 54 games, 61 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -110,6 +110,9 @@ The short list for the next sessions. Details are in the waves below.
   Noughts, Dominoes, Go (7×7 and 9×9), Gin Rummy, and Long Game cards for Codeword, Word Grid and Word Search.
   Still to come: Slitherlink, Nurikabe and Number Link (Logic), Tangram, Twenty-One,
   Cribbage, Jigsaw
+- **Road to 100 games** (see the section below): ✅ Neon (twin-stick arena),
+  Marble (rolling courses), Kitchen (cooking by hand skills). Next: the
+  "Must have" list, each with a Long Game cartridge
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
   **Gin Rummy**, **Dominoes**, Fill-in and the 5×5 mini crossword (Words)
@@ -130,6 +133,46 @@ The short list for the next sessions. Details are in the waves below.
 - Touch-ups: redraw the rough Nonograms pictures (Flower, Watermelon, Glasses,
   Bicycle, Rose, Saturn, Hedgehog; keep their numbers), Word Search custom lists
   shared by link, a chain-rule lesson in Dots and Boxes
+
+### Road to 100 games
+
+The goal is 100 games in the arcade, every one with a Long Game cartridge
+(more cards than games: variants become extra kinds). Each is an original
+take on a well-loved kind of game, never a copy of a named one (see
+"Avoid"). Built in this push: **Neon** (twin-stick arena shooter),
+**Marble** (rolling courses with jumps, ice, mud and boost pads), **Kitchen**
+(cooking: twelve dishes made of hand-skill steps).
+
+Must have (the most-played kinds we still lack):
+- **Bubble shooter**: aim and bank coloured bubbles, drop clusters (Reflex/Craft)
+- **Chess** against the computer, three levels (we only have puzzles) (Strategy)
+- **Falling blocks**: rotate and drop pieces, clear lines (named our own way) (Reflex)
+- **Tower defence**: paths, towers, upgrades, waves (Strategy)
+- **Maze chase**: eat the dots, dodge the hunters, power pellets turn the tables (Reflex)
+- **Mini golf**: drag to putt, walls, slopes, windmills, par per hole (Craft)
+- **Pinball**: flippers, bumpers, ramps, missions on one table (Reflex)
+- **Pool**: eight-ball against the computer, cue aim with a guide line (Craft/Strategy)
+- **Texas hold'em** against computer players, chips that carry over (Fortune/Strategy)
+- **Twenty-One**: blackjack rules with a basic-strategy coach (Fortune)
+- **Endless runner**: jump, slide, lane-switch, coins (Reflex)
+- **Fixed shooter**: rows of descending invaders, shields, a mothership (Reflex)
+- **Territory claim**: cut off parts of the field while a bouncer roams (Reflex/Craft)
+
+Strong next (fill in kinds and attributes):
+- Fruit slicing (swipe, combos, avoid the bombs) · Chain shooter (a rolling chain of
+  marbles toward a hole) · Piano tiles-style rhythm taps · Typing defence
+  (Lore) · Darts, bowling, archery and basketball shots (one "Sports" app
+  with modes, or separate) · Lunar lander · Artillery duel (wind, terrain,
+  angle and power) · Top-down racer · Helix drop · Air hockey · Fishing ·
+  Idle bakery (a clicker with real choices) · Platformer (generated levels)
+  · Herding critters to the exit
+- Puzzles: Spot the difference (generated scenes), Laser mirrors, Untangle
+  (planar graphs), Colour lines (five in a row), Tangram, Jigsaw, Robot
+  programming (sequence the moves), Hanoi-style towers, Rotating ring puzzles
+- Cards and board: Cribbage, Crazy Eights (not that other name), Euchre, Go
+  Fish, Rummy 500, Five in a Row (gomoku), Chinese checkers ("Star Hop"),
+  Race-home board game (pachisi style), Shogi-lite
+- Words: Hangman, the 5×5 mini crossword, Fill-in, Word chain, Spelling hive
 
 ### Wave 1 — Flagships (own domains)
 
