@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Popper — bubble shooter, free, no ads</title>
+    <meta name="description" content="Aim, bank off the walls and pop bubbles in threes; drop whole clusters for big points. Levels, endless play and a daily board. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Popper" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title"><span class="title-main">Popper</span><small class="title-sub" id="sub"></small></div>
+        <div class="score">
+          <div class="chip"><small>Score</small><b id="score">0</b></div>
+          <div class="chip"><small>Shots</small><b id="shots">0</b></div>
+        </div>
+      </header>
+      <main class="stage" id="stage">
+        <canvas id="canvas" aria-label="The bubble board. Drag to aim, let go to shoot."></canvas>
+        <div class="overlay" id="overlay" hidden><b id="overlay-title"></b><small id="overlay-sub"></small></div>
+      </main>
+      <nav class="toolbar" aria-label="Game controls">
+        <button class="tool" id="new-btn"><span>Restart</span></button>
+        <button class="tool" id="modes-btn"><span>Play</span></button>
+        <button class="tool" id="menu-btn"><span>Menu</span></button>
+      </nav>
+    </div>
+    <noscript><p style="padding: 24px">Popper needs JavaScript to run.</p></noscript>
+  </body>
+</html>

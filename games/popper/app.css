@@ -1,0 +1,224 @@
+/* Popper: glossy bubbles on a soft board. Each colour also has a mark. */
+
+:root {
+  --board: #e9f1f8;
+  --board-2: #c9dcec;
+  --ceiling: #7d8894;
+  --line: rgba(200, 50, 50, 0.55);
+  --b0: #e8434f;
+  --b1: #2f7fd6;
+  --b2: #f2b01e;
+  --b3: #2fa85a;
+  --b4: #9b4fd6;
+  --b5: #f07a2a;
+}
+:root[data-theme='dark'] {
+  --board: #1a2233;
+  --board-2: #0d121c;
+  --ceiling: #3c4654;
+  --line: rgba(255, 120, 120, 0.55);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --board: #1a2233;
+    --board-2: #0d121c;
+    --ceiling: #3c4654;
+    --line: rgba(255, 120, 120, 0.55);
+  }
+}
+:root[data-theme='hallows'] {
+  --board: #2a1838;
+  --board-2: #120a1a;
+  --ceiling: #4a2f20;
+  --line: rgba(255, 140, 40, 0.6);
+  --b0: #ff7518;
+  --b1: #8a5cd6;
+  --b2: #b6f07a;
+  --b3: #e8e0c8;
+  --b4: #d63a3a;
+  --b5: #ffd23f;
+}
+:root[data-theme='christmas'] {
+  --board: #1f3b57;
+  --board-2: #0c1a2b;
+  --ceiling: #7a1f24;
+  --line: rgba(255, 255, 255, 0.5);
+  --b0: #e8424f;
+  --b1: #4fb3ff;
+  --b2: #ffd75e;
+  --b3: #3ecf6e;
+  --b4: #f4f7fb;
+  --b5: #c08a3e;
+}
+:root[data-theme='hallows'] .hw-candle {
+  display: none;
+}
+body {
+  min-height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+#announce {
+  margin: 0;
+  top: 0;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--app-height) - var(--safe-top) - var(--safe-bottom));
+  min-height: 520px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 6px;
+}
+.title-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 12px;
+  color: var(--text);
+  min-width: 0;
+}
+.title-btn:hover {
+  background: var(--accent-soft);
+}
+.title-main {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.title-main::after {
+  content: ' ▾';
+  font-size: 0.7em;
+  color: var(--text-muted);
+}
+.title-sub {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.score {
+  display: flex;
+  gap: 8px;
+}
+.chip {
+  min-width: 64px;
+  text-align: center;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.chip small {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.chip b {
+  display: block;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#canvas {
+  border-radius: 14px;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.45);
+}
+.overlay {
+  position: absolute;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  pointer-events: none;
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay b {
+  font-size: 1.3rem;
+}
+.overlay small {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.small {
+  font-size: 0.85rem;
+}
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px 10px;
+}
+.tool {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 64px;
+  min-height: 50px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tool:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.tool:disabled {
+  opacity: 0.38;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+}
+.score {
+  gap: 6px;
+}
+.chip.lives b {
+  color: var(--danger);
+  font-size: 1rem;
+  letter-spacing: 1px;
+}
+.title .title-main::after {
+  content: none;
+}
+
+.overlay {
+  pointer-events: none;
+}

@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 54 games, 61 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
+- **The Long Game** (`docs/longgame.md`): 55 games, 62 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -111,7 +111,8 @@ The short list for the next sessions. Details are in the waves below.
   Still to come: Slitherlink, Nurikabe and Number Link (Logic), Tangram, Twenty-One,
   Cribbage, Jigsaw
 - **Road to 100 games** (see the section below): ✅ Neon (twin-stick arena),
-  Marble (rolling courses), Kitchen (cooking by hand skills). Next: the
+  Marble (rolling courses), Kitchen (cooking by hand skills), Popper
+  (bubble shooter). Next: the
   "Must have" list, each with a Long Game cartridge
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
@@ -141,10 +142,10 @@ The goal is 100 games in the arcade, every one with a Long Game cartridge
 take on a well-loved kind of game, never a copy of a named one (see
 "Avoid"). Built in this push: **Neon** (twin-stick arena shooter),
 **Marble** (rolling courses with jumps, ice, mud and boost pads), **Kitchen**
-(cooking: twelve dishes made of hand-skill steps).
+(cooking: twelve dishes made of hand-skill steps), **Popper** (bubble
+shooter: bank shots, dropping clusters, levels, endless, daily).
 
 Must have (the most-played kinds we still lack):
-- **Bubble shooter**: aim and bank coloured bubbles, drop clusters (Reflex/Craft)
 - **Chess** against the computer, three levels (we only have puzzles) (Strategy)
 - **Falling blocks**: rotate and drop pieces, clear lines (named our own way) (Reflex)
 - **Tower defence**: paths, towers, upgrades, waves (Strategy)
