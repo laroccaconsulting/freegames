@@ -63,8 +63,9 @@ import { cartridge as kitchen } from '../../kitchen/js/challenge.js';
 import { cartridge as popper } from '../../popper/js/challenge.js';
 import { cartridge as tumble } from '../../tumble/js/challenge.js';
 import { cartridge as chess } from '../../chess/js/challenge.js';
+import { cartridge as twentyone } from '../../twentyone/js/challenge.js';
 
-export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand, stacker, hex, echo, bluff, warehouse, pairs, skyguard, switchboard, crossing, merge, ultimate, dominoes, go, gin, neon, marble, kitchen, popper, tumble, chess];
+export const CARTRIDGES = [mines, nonograms, sudoku, codebreaker, snake, flood, four, words, sort, fleet, dice, mate, slide, pipes, logic, gems, clusters, blocks, trio, bricks, flap, drift, reversi, checkers, peaks, mahjong, mancala, morris, boxes, corridors, backgammon, hearts, spades, solitaire, rally, pulse, wand, stacker, hex, echo, bluff, warehouse, pairs, skyguard, switchboard, crossing, merge, ultimate, dominoes, go, gin, neon, marble, kitchen, popper, tumble, chess, twentyone];
 
 // Attributes: what kind of skill a card asks for. Enemies resist or fear them.
 export const ATTRS = {

@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 57 games, 66 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
+- **The Long Game** (`docs/longgame.md`): 58 games, 68 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -108,12 +108,12 @@ The short list for the next sessions. Details are in the waves below.
   Bluff (liar's dice), Warehouse (box pushing), Pairs, Skyguard,
   Switchboard (lights, exact par), Crossing, Merge (number tiles), Ultimate
   Noughts, Dominoes, Go (7×7 and 9×9), Gin Rummy, and Long Game cards for Codeword, Word Grid and Word Search.
-  Still to come: Slitherlink, Nurikabe and Number Link (Logic), Tangram, Twenty-One,
+  Still to come: Slitherlink, Nurikabe and Number Link (Logic), Tangram,
   Cribbage, Jigsaw
 - **Road to 100 games** (see the section below): ✅ Neon (twin-stick arena),
   Marble (rolling courses), Kitchen (cooking by hand skills), Popper
-  (bubble shooter), Tumble (falling blocks), Chess (against the computer).
-  Next: the rest of the
+  (bubble shooter), Tumble (falling blocks), Chess (against the computer),
+  Twenty-One (with a coach). Next: the rest of the
   "Must have" list, each with a Long Game cartridge
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
@@ -147,7 +147,9 @@ take on a well-loved kind of game, never a copy of a named one (see
 shooter: bank shots, dropping clusters, levels, endless, daily), **Tumble**
 (falling blocks: hold, ghost, gestures or buttons; marathon, sprint, blitz,
 dig and daily; cards Line Clear and Dig Out), **Chess** (against the
-computer at six levels, every rule; cards Odds Game and Endgame).
+computer at six levels, every rule; cards Odds Game and Endgame),
+**Twenty-One** (play chips, coach, counting trainer; cards Hot Streak and By
+the Book).
 
 Must have (the most-played kinds we still lack):
 - **Tower defence**: paths, towers, upgrades, waves (Strategy)
@@ -156,7 +158,6 @@ Must have (the most-played kinds we still lack):
 - **Pinball**: flippers, bumpers, ramps, missions on one table (Reflex)
 - **Pool**: eight-ball against the computer, cue aim with a guide line (Craft/Strategy)
 - **Texas hold'em** against computer players, chips that carry over (Fortune/Strategy)
-- **Twenty-One**: blackjack rules with a basic-strategy coach (Fortune)
 - **Endless runner**: jump, slide, lane-switch, coins (Reflex)
 - **Fixed shooter**: rows of descending invaders, shields, a mothership (Reflex)
 - **Territory claim**: cut off parts of the field while a bouncer roams (Reflex/Craft)
