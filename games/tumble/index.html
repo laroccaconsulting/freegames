@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tumble — falling blocks, free, no ads</title>
+    <meta name="description" content="Turn and drop falling shapes to fill rows. Marathon, a 40-line sprint, a two-minute blitz, dig-out puzzles and a daily game. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tumble" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title"><span class="title-main">Tumble</span><small class="title-sub" id="sub"></small></div>
+        <div class="score">
+          <div class="chip"><small>Score</small><b id="score">0</b></div>
+          <div class="chip"><small>Lines</small><b id="lines">0</b></div>
+        </div>
+      </header>
+      <main class="stage" id="stage">
+        <canvas id="canvas" aria-label="The well. Tap to turn, drag sideways to move, drag down to drop faster, flick down to drop, flick up to hold."></canvas>
+        <div class="overlay" id="overlay" hidden><b id="overlay-title"></b><small id="overlay-sub"></small></div>
+      </main>
+      <div class="pad" id="pad" aria-label="Controls">
+        <button class="key" id="k-hold" aria-label="Hold">Hold</button>
+        <button class="key" id="k-left" aria-label="Move left">◀</button>
+        <button class="key" id="k-down" aria-label="Drop faster">▼</button>
+        <button class="key" id="k-right" aria-label="Move right">▶</button>
+        <button class="key" id="k-turn" aria-label="Turn">⟳</button>
+        <button class="key key-drop" id="k-drop" aria-label="Drop">Drop</button>
+      </div>
+      <nav class="toolbar" aria-label="Game controls">
+        <button class="tool" id="new-btn"><span>Restart</span></button>
+        <button class="tool" id="modes-btn"><span>Play</span></button>
+        <button class="tool" id="menu-btn"><span>Menu</span></button>
+      </nav>
+    </div>
+    <noscript><p style="padding: 24px">Tumble needs JavaScript to run.</p></noscript>
+  </body>
+</html>

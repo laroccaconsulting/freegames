@@ -4,7 +4,7 @@ Look and feel: see [longgame-style.md](longgame-style.md) (a storybook played
 on a table; every screen is HUD, scene, and a dock with one prompt).
 
 Status: **phase 1 built** (`games/longgame/`): one world (the Fogbound Vale),
-55 games, 44 relics, events, shops, camps, elites, the Cartographer boss,
+56 games, 44 relics, events, shops, camps, elites, the Cartographer boss,
 heat 0–5 and a daily run. What's built is summarised in "Built so far"; the
 rest of this document is the long-term design.
 
@@ -318,7 +318,7 @@ players (per-attribute skill) to tune damage, health and prices.
 
 ## Built so far (phase 1)
 
-- **Games** (55 games, 62 kinds of card; each rank 1–10 is tuned in its cartridge):
+- **Games** (56 games, 64 kinds of card; each rank 1–10 is tuned in its cartridge):
   - Logic: Minesweeper (Minefield), Nonograms (Hidden Picture), Sudoku (Fill
     the Grid: a real puzzle with extra givens), Code Breaker (Code Lock:
     stars from the solver's par)
@@ -356,7 +356,8 @@ players (per-attribute skill) to tune damage, health and prices.
     Dominoes (Bone Match), Go (Territory), Gin Rummy (Knock Match), Neon
     (Neon Arena: survive a twin-stick swarm), Marble (Marble Run: a
     seeded course to roll home), Kitchen (Order Up: cook a dish to a score)
-    and Popper (Bubble Board: clear a bubble-shooter board).
+    Popper (Bubble Board: clear a bubble-shooter board) and Tumble (Line
+    Clear: clear a number of lines; Dig Out: clear rows of junk).
   - Not a cartridge: Contraption (a long build-and-test puzzle; its own
     `js/challenge.js` is for friend links, not The Long Game).
 - **Variety**: every starting deck gets two random games on top of its five
