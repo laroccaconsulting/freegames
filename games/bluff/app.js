@@ -95,6 +95,7 @@ function step() {
   render();
   if (s.winner >= 0) return finish();
   if (s.turn === 0) {
+    setQ = null;
     // Suggest the smallest raise: the same number on the next face up, or one
     // more die. Opening, suggest one of the face you hold most of.
     const low = lowFace(s);
@@ -217,7 +218,10 @@ function render() {
   $('q').textContent = pick.q;
   $('faces').replaceChildren(
     ...faceList().map((f) => {
-      const b2 = { q: pick.q, f };
+      // Tapping a face keeps your number if that bid is high enough, or
+      // raises it to the fewest dice of that face that beat the last bid.
+      const need = s.bid ? s.bid.q + (f > s.bid.f ? 0 : 1) : 1;
+      const b2 = { q: Math.max(setQ ?? need, need), f };
       return el('button', { class: pick.f === f ? 'on' : '', disabled: !validBid(s, b2) || !mine || null, onclick: () => ((pick = b2), render()), 'aria-label': f === 1 && isWild(s) ? 'skulls' : `${f}s` }, die(f));
     }),
   );
@@ -228,12 +232,16 @@ function render() {
   $('q-up').disabled = !mine || pick.q >= totalDice(s);
 }
 
+// The number you chose with − and +, kept when you tap a face.
+let setQ = null;
 $('q-down').addEventListener('click', () => {
   pick = { ...pick, q: Math.max(1, pick.q - 1) };
+  setQ = pick.q;
   render();
 });
 $('q-up').addEventListener('click', () => {
   pick = { ...pick, q: Math.min(totalDice(s), pick.q + 1) };
+  setQ = pick.q;
   render();
 });
 $('bid-btn').addEventListener('click', playerBid);
