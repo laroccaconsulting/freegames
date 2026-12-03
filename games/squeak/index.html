@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Squeak — maze chase, free, no ads</title>
+    <meta name="description" content="A mouse in a hedge maze: eat every crumb while four cats hunt you, each its own way. Big cheese turns the tables. Endless mazes and a daily maze. Free, no ads, works offline." />
+    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Squeak" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="core/base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="title"><span class="title-main">Squeak</span><small class="title-sub" id="sub"></small></div>
+        <div class="score">
+          <div class="chip"><small>Score</small><b id="score">0</b></div>
+          <div class="chip lives"><small>Lives</small><b id="lives"></b></div>
+        </div>
+      </header>
+      <main class="stage" id="stage">
+        <canvas id="canvas" aria-label="The maze. Swipe anywhere to steer the mouse."></canvas>
+        <div class="overlay" id="overlay" hidden><b id="overlay-title"></b><small id="overlay-sub"></small></div>
+      </main>
+      <div class="pad" id="pad" aria-label="Controls">
+        <button class="key" data-dir="left" aria-label="Left">◀</button>
+        <button class="key" data-dir="up" aria-label="Up">▲</button>
+        <button class="key" data-dir="down" aria-label="Down">▼</button>
+        <button class="key" data-dir="right" aria-label="Right">▶</button>
+      </div>
+      <nav class="toolbar" aria-label="Game controls">
+        <button class="tool" id="new-btn"><span>Restart</span></button>
+        <button class="tool" id="modes-btn"><span>Play</span></button>
+        <button class="tool" id="menu-btn"><span>Menu</span></button>
+      </nav>
+    </div>
+    <noscript><p style="padding: 24px">Squeak needs JavaScript to run.</p></noscript>
+  </body>
+</html>
