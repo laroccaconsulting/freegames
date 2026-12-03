@@ -1,21 +1,23 @@
 // Bluff (liar's dice): everyone shakes five dice under a cup and looks only
 // at their own. In turn, each player raises the bid ("four 5s": at least
 // four dice on the whole table show a five) or calls the last bid a bluff.
-// Ones are wild: they count as any face, so bids are on twos to sixes. On a call, every cup is lifted: if
+// With wilds on (the default), ones are skulls: they count as any face, so
+// bids are on twos to sixes. With wilds off, every face is plain and biddable.
+// On a call, every cup is lifted: if
 // the bid was there, the caller loses a die; if not, the bidder does. The
 // loser starts the next round. Lose your last die and you're out; the last
 // player with dice wins. Pure (no DOM), seeded.
 //
 // state: { players: [{ name, dice: [faces], count }], turn, bid: { q, f, by } | null,
-//          round, seed, history: [bids this round], last: reveal | null, winner }
+//          round, seed, wild, history: [bids this round], last: reveal | null, winner }
 
 import { mulberry32 } from '../core/rng.js';
 import { hashSeed } from '../core/golf.js';
 
 export const FACES = 6;
 
-export function newGame({ names = ['You', 'Wren', 'Otto'], dice = 5, seed = 1, first = 0 } = {}) {
-  const s = { players: names.map((name) => ({ name, count: dice, dice: [] })), turn: first, bid: null, round: 0, seed, history: [], last: null, winner: -1 };
+export function newGame({ names = ['You', 'Wren', 'Otto'], dice = 5, seed = 1, first = 0, wild = true } = {}) {
+  const s = { players: names.map((name) => ({ name, count: dice, dice: [] })), turn: first, bid: null, round: 0, seed, wild: !!wild, history: [], last: null, winner: -1 };
   roll(s);
   return s;
 }
@@ -39,10 +41,11 @@ const nextAlive = (s, i) => {
 };
 
 // Is bid b higher than bid a? More dice (of any face), or the same number
-// of dice on a higher face. Ones are wild, so nobody bids on them.
-export const LOW_FACE = 2;
+// of dice on a higher face. With wilds on, ones are skulls and nobody bids on them.
+export const isWild = (s) => s.wild !== false;
+export const lowFace = (s) => (isWild(s) ? 2 : 1);
 export const beats = (b, a) => !a || b.q > a.q || (b.q === a.q && b.f > a.f);
-export const validBid = (s, b) => Number.isInteger(b.q) && b.q >= 1 && b.q <= totalDice(s) && b.f >= LOW_FACE && b.f <= FACES && beats(b, s.bid);
+export const validBid = (s, b) => Number.isInteger(b.q) && b.q >= 1 && b.q <= totalDice(s) && b.f >= lowFace(s) && b.f <= FACES && beats(b, s.bid);
 
 export function bid(s, b) {
   if (s.winner >= 0 || !validBid(s, b)) return false;
@@ -52,8 +55,10 @@ export function bid(s, b) {
   return true;
 }
 
-// How many dice on the table count for face f (ones count too, unless f is 1).
-export const countFace = (s, f) => s.players.reduce((n, p) => n + p.dice.filter((d) => d === f || (f !== 1 && d === 1)).length, 0);
+// Does a die showing d count for face f? Skulls (wild ones) count for any face.
+const counts = (s, d, f) => d === f || (isWild(s) && f !== 1 && d === 1);
+// How many dice on the table count for face f.
+export const countFace = (s, f) => s.players.reduce((n, p) => n + p.dice.filter((d) => counts(s, d, f)).length, 0);
 
 // The player to move calls the last bid a bluff. Lifts the cups and settles it.
 export function call(s) {
@@ -91,9 +96,9 @@ function atLeast(q, n, p) {
 
 // How likely the bid b is to be on the table, from player i's view.
 export function plausibility(s, i, b) {
-  const mine = s.players[i].dice.filter((d) => d === b.f || (b.f !== 1 && d === 1)).length;
+  const mine = s.players[i].dice.filter((d) => counts(s, d, b.f)).length;
   const unknown = totalDice(s) - s.players[i].count;
-  const p = b.f === 1 ? 1 / 6 : 1 / 3;
+  const p = isWild(s) && b.f !== 1 ? 1 / 3 : 1 / 6;
   return atLeast(b.q - mine, unknown, p);
 }
 
@@ -114,10 +119,10 @@ export function choose(s, level = 'medium', random = Math.random) {
   const options = [];
   const base = s.bid ? s.bid.q : 1;
   for (let q = Math.max(1, base); q <= Math.min(totalDice(s), base + 2); q++) {
-    for (let f = LOW_FACE; f <= FACES; f++) {
+    for (let f = lowFace(s); f <= FACES; f++) {
       const b = { q, f };
       if (!beats(b, s.bid)) continue;
-      const mine = s.players[i].dice.filter((d) => d === f || (f !== 1 && d === 1)).length;
+      const mine = s.players[i].dice.filter((d) => counts(s, d, f)).length;
       const v = plausibility(s, i, b) + mine * 0.03 + (random() - 0.5) * L.noise - (q - base) * 0.05;
       options.push({ b, v });
     }

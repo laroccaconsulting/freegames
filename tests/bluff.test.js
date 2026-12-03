@@ -58,3 +58,27 @@ test('computer bids always follow the plain rule', () => {
     }
   }
 });
+
+test('wild skulls can be turned off: ones are then plain and biddable', () => {
+  const on = newGame({ seed: 11 });
+  const off = newGame({ seed: 11, wild: false });
+  assert.deepEqual(on.players.map((p) => p.dice), off.players.map((p) => p.dice), 'same roll');
+  const ones = off.players.flatMap((p) => p.dice).filter((d) => d === 1).length;
+  const fours = off.players.flatMap((p) => p.dice).filter((d) => d === 4).length;
+  assert.equal(countFace(off, 4), fours);
+  assert.equal(countFace(on, 4), fours + ones);
+  assert.ok(validBid(off, { q: 2, f: 1 }));
+  assert.ok(!validBid(on, { q: 2, f: 1 }));
+  bid(off, { q: 3, f: 6 });
+  assert.ok(validBid(off, { q: 4, f: 1 }), 'more dice on ones');
+  assert.ok(!validBid(off, { q: 3, f: 1 }), 'ones are the lowest face');
+  // Computers play a whole game without wilds.
+  const s = newGame({ seed: 5, names: ['A', 'B', 'C'], wild: false });
+  const r = mulberry32(5);
+  for (let t = 0; t < 3000 && s.winner < 0; t++) {
+    const m = choose(s, 'hard', r);
+    if (m.call && s.bid) call(s);
+    else assert.ok(bid(s, m.bid));
+  }
+  assert.ok(s.winner >= 0);
+});

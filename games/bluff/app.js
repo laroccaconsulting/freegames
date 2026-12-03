@@ -10,10 +10,10 @@ import { challengeHost } from './core/challenge.js';
 import { icon } from './core/icons.js';
 import { randomSeed } from './core/rng.js';
 import ACHIEVEMENTS from './achievements.js';
-import { newGame, bid, call, choose, validBid, totalDice, countFace } from './js/bluff.js';
+import { newGame, bid, call, choose, validBid, totalDice, countFace, isWild, lowFace } from './js/bluff.js';
 
 const store = makeStore('bluff');
-const settings = makeSettings(store, { theme: null, sound: true, level: 'medium', rivals: 2 });
+const settings = makeSettings(store, { theme: null, sound: true, level: 'medium', rivals: 2, wild: true });
 const ach = makeAchievements('bluff', ACHIEVEMENTS);
 const themeId = () => themeFor(settings.get('theme'), settings.get('themeAt'), 'auto');
 const pickTheme = (id) => {
@@ -56,7 +56,16 @@ const sfx = {
 
 // Pips for a die face (viewBox 0 0 24 24).
 const PIPS = { 1: [[12, 12]], 2: [[7, 7], [17, 17]], 3: [[7, 7], [12, 12], [17, 17]], 4: [[7, 7], [17, 7], [7, 17], [17, 17]], 5: [[7, 7], [17, 7], [12, 12], [7, 17], [17, 17]], 6: [[7, 6], [17, 6], [7, 12], [17, 12], [7, 18], [17, 18]] };
-const die = (f, cls = '') => el('span', { class: `die ${cls}`, html: `<svg viewBox="0 0 24 24" aria-hidden="true">${PIPS[f].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3"/>`).join('')}</svg>`, 'aria-label': `a ${f}` });
+// With wilds on, the one is a skull and crossbones.
+const SKULL =
+  '<g stroke-width="2.2" stroke-linecap="round" style="stroke:var(--pip)"><path d="M5.5 14 18.5 21.5M18.5 14 5.5 21.5"/></g>' +
+  '<path fill-rule="evenodd" d="M12 2.5a6.2 6.2 0 0 1 6.2 6.2c0 2-1 3.3-2.1 4v2.9a1 1 0 0 1-1 1H8.9a1 1 0 0 1-1-1v-2.9c-1.1-.7-2.1-2-2.1-4A6.2 6.2 0 0 1 12 2.5zM7.9 9.3a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM12.7 9.3a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM12 11.6l-1 1.7h2z"/>';
+const skulls = () => (s ? isWild(s) : settings.get('wild'));
+const die = (f, cls = '') => {
+  const skull = f === 1 && skulls();
+  const art = skull ? SKULL : PIPS[f].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3"/>`).join('');
+  return el('span', { class: `die ${skull ? 'skull ' : ''}${cls}`, html: `<svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg>`, 'aria-label': skull ? 'a skull' : `a ${f}` });
+};
 
 // ---------- Game ----------
 
@@ -71,7 +80,8 @@ function start() {
   const spec = host?.spec;
   const rivals = spec?.rivals ?? settings.get('rivals');
   level = spec?.level ?? settings.get('level');
-  s = newGame({ names: NAMES.slice(0, rivals + 1), dice: spec?.dice ?? 5, seed: spec?.seed ?? randomSeed(), first: 0 });
+  const wild = spec ? spec.wild ?? true : settings.get('wild');
+  s = newGame({ names: NAMES.slice(0, rivals + 1), dice: spec?.dice ?? 5, seed: spec?.seed ?? randomSeed(), first: 0, wild });
   busy = false;
   $('reveal').hidden = true;
   sfx.shake();
@@ -87,12 +97,13 @@ function step() {
   if (s.turn === 0) {
     // Suggest the smallest raise: the same number on the next face up, or one
     // more die. Opening, suggest one of the face you hold most of.
-    if (s.bid) pick = s.bid.f < 6 ? { q: s.bid.q, f: s.bid.f + 1 } : { q: s.bid.q + 1, f: 2 };
+    const low = lowFace(s);
+    if (s.bid) pick = s.bid.f < 6 ? { q: s.bid.q, f: s.bid.f + 1 } : { q: s.bid.q + 1, f: low };
     else {
-      const held = (f) => s.players[0].dice.filter((d) => d === f || d === 1).length;
-      pick = { q: 1, f: [2, 3, 4, 5, 6].reduce((best, f) => (held(f) > held(best) ? f : best), 2) };
+      const held = (f) => s.players[0].dice.filter((d) => d === f || (isWild(s) && d === 1)).length;
+      pick = { q: 1, f: faceList().reduce((best, f) => (held(f) > held(best) ? f : best), low) };
     }
-    if (!validBid(s, pick)) pick = { q: Math.min(totalDice(s), (s.bid?.q || 0) + 1), f: 2 };
+    if (!validBid(s, pick)) pick = { q: Math.min(totalDice(s), (s.bid?.q || 0) + 1), f: low };
     render();
     return;
   }
@@ -129,7 +140,7 @@ function doCall() {
   if (!host) {
     if (caller === 0 && !r.held) ach.unlock('caught');
     if (r.bid.by === 0 && r.held && caller !== 0) ach.unlock('honest');
-    if (r.bid.by === 0 && caller !== 0 && r.held && countFace({ players: r.dice.map((d) => ({ dice: d })) }, r.bid.f) === r.bid.q) ach.unlock('exact');
+    if (r.bid.by === 0 && caller !== 0 && r.held && countFace({ wild: s.wild, players: r.dice.map((d) => ({ dice: d })) }, r.bid.f) === r.bid.q) ach.unlock('exact');
   }
   render();
   timer = setTimeout(() => {
@@ -143,7 +154,7 @@ function doCall() {
 function showReveal(r, caller) {
   const b = r.bid;
   const rows = r.dice.map((dice, i) =>
-    el('div', { class: 'reveal-row' }, el('span', {}, s.players[i].name), ...dice.map((f) => die(f, `small ${f === b.f ? 'match' : f === 1 && b.f !== 1 ? 'wild' : ''}`))),
+    el('div', { class: 'reveal-row' }, el('span', {}, s.players[i].name), ...dice.map((f) => die(f, `small ${f === b.f ? 'match' : f === 1 && b.f !== 1 && isWild(s) ? 'wild' : ''}`))),
   );
   $('reveal').replaceChildren(...rows);
   $('reveal').hidden = false;
@@ -183,6 +194,9 @@ function finish() {
 
 // ---------- Drawing ----------
 
+// The faces you can bid on: two to six with wilds, one to six without.
+const faceList = () => Array.from({ length: 7 - lowFace(s) }, (_, k) => lowFace(s) + k);
+
 function render() {
   const rivals = s.players.slice(1).map((p, k) =>
     el('div', { class: `rival${s.turn === k + 1 && s.winner < 0 ? ' turn' : ''}${p.count === 0 ? ' out' : ''}` }, el('b', {}, p.name), el('small', {}, p.count ? `${p.count} ${p.count === 1 ? 'die' : 'dice'}` : 'out'), el('div', { class: 'cup' }, ...Array.from({ length: p.count }, () => el('i')))),
@@ -197,14 +211,14 @@ function render() {
     $('status').textContent = s.winner >= 0 ? '' : s.turn === 0 ? (b ? 'Raise the bid, or call it a bluff.' : 'You open the bidding.') : `${s.players[s.turn].name} is thinking…`;
   }
   $('my-dice').replaceChildren(...s.players[0].dice.map((f) => die(f)));
-  $('my-count').textContent = s.players[0].count ? `${totalDice(s)} dice on the table · ones are wild` : 'You’re out';
+  $('my-count').textContent = s.players[0].count ? `${totalDice(s)} dice on the table${isWild(s) ? ' · skulls are wild' : ''}` : 'You’re out';
   const mine = s.turn === 0 && !busy && s.winner < 0;
   $('controls').hidden = s.players[0].count === 0;
   $('q').textContent = pick.q;
   $('faces').replaceChildren(
-    ...[2, 3, 4, 5, 6].map((f) => {
+    ...faceList().map((f) => {
       const b2 = { q: pick.q, f };
-      return el('button', { class: pick.f === f ? 'on' : '', disabled: !validBid(s, b2) || !mine || null, onclick: () => ((pick = b2), render()), 'aria-label': `${f}s` }, die(f));
+      return el('button', { class: pick.f === f ? 'on' : '', disabled: !validBid(s, b2) || !mine || null, onclick: () => ((pick = b2), render()), 'aria-label': f === 1 && isWild(s) ? 'skulls' : `${f}s` }, die(f));
     }),
   );
   $('bid-btn').disabled = !mine || !validBid(s, pick);
@@ -225,22 +239,33 @@ $('q-up').addEventListener('click', () => {
 $('bid-btn').addEventListener('click', playerBid);
 $('call-btn').addEventListener('click', playerCall);
 
+const RULES = 'Everyone has five dice under a cup and sees only their own. Bid how many dice of a face are on the whole table. To raise, bid more dice of any face, or the same number of dice on a higher face. Or call the last bid a bluff. If the bid was there, the caller loses a die; if not, the bidder does. Keep your last die to win.';
+const WILD_RULE = 'Wild skulls: the skull counts as any face when the cups are lifted, so nobody bids on skulls; bids are on twos to sixes.';
+const WILD_OFF = 'Wild skulls are off: every face is plain, and you can bid on ones.';
+
 function openSettings() {
   const rec = store.get('record', {});
+  const wasWild = settings.get('wild');
+  const wildNote = el('p', { class: 'muted small' }, wasWild ? WILD_RULE : WILD_OFF);
   openDialog({
     title: 'Bluff',
     body: el(
       'div',
       {},
-      el('p', { class: 'muted' }, 'Everyone has five dice under a cup and sees only their own. Bid how many dice of a face are on the whole table (ones are wild: they count as any face, so bids are on twos to sixes). To raise, bid more dice of any face, or the same number of dice on a higher face. Or call the last bid a bluff. If the bid was there, the caller loses a die; if not, the bidder does. Keep your last die to win.'),
+      el('p', { class: 'muted' }, RULES),
+      wildNote,
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Rivals'), segmented('level', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], settings.get('level'), (v) => settings.set('level', v))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Table'), segmented('rivals', [[1, 'Two'], [2, 'Three'], [3, 'Four']], settings.get('rivals'), (v) => settings.set('rivals', Number(v)))),
       el('div', { class: 'field' }, el('span', { class: 'field-label' }, 'Theme'), segmented('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['hallows', 'Hallows'], ['christmas', 'Christmas']], themeId(), pickTheme)),
+      toggle('Wild skulls', settings.get('wild'), (v) => {
+        settings.set('wild', v);
+        wildNote.textContent = `${v ? WILD_RULE : WILD_OFF} Starts a new game.`;
+      }),
       toggle('Sounds', settings.get('sound'), (v) => settings.set('sound', v)),
       el('p', { class: 'muted small' }, ['easy', 'medium', 'hard'].map((l) => `${l[0].toUpperCase() + l.slice(1)} ${rec[l]?.won || 0}–${rec[l]?.lost || 0}`).join(' · ')),
     ),
     actions: [{ label: 'Close', value: null }, { label: 'New game', value: 'new', primary: true }],
-  }).then((v) => v === 'new' && start());
+  }).then((v) => (v === 'new' || settings.get('wild') !== wasWild) && start());
 }
 
 for (const [id, name] of [['new-btn', 'flag'], ['menu-btn', 'settings']]) $(id).prepend(icon(name, { size: 22 }));
