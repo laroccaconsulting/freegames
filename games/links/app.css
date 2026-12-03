@@ -1,0 +1,241 @@
+/* Little Links: a mini golf course. */
+:root {
+  --rough: #2e6b3c;
+  --green: #5fb85a;
+  --green-2: #54aa50;
+  --rail: #8a5a2b;
+  --rail-hi: #b8834a;
+  --sand: #e8d29a;
+  --water: #3f8fd1;
+  --bumper: #d8434d;
+  --ball: #ffffff;
+  --flag: #e8434f;
+}
+:root[data-theme='dark'] {
+  --rough: #183a22;
+  --green: #3d8a3d;
+  --green-2: #367d37;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --rough: #183a22;
+    --green: #3d8a3d;
+    --green-2: #367d37;
+  }
+}
+:root[data-theme='hallows'] {
+  --rough: #1f1229;
+  --green: #4a7a3a;
+  --green-2: #416d33;
+  --rail: #3a2a1a;
+  --rail-hi: #6b4a2a;
+  --water: #5a3d8a;
+  --bumper: #ff7518;
+  --flag: #ff7518;
+}
+:root[data-theme='christmas'] {
+  --rough: #e9f0f4;
+  --green: #5fae6a;
+  --green-2: #56a061;
+  --rail: #b8333d;
+  --rail-hi: #f2f2f2;
+  --water: #9fd3f0;
+  --bumper: #2f7a4a;
+  --flag: #b8333d;
+}
+:root[data-theme='hallows'] .hw-candle {
+  display: none;
+}
+body {
+  min-height: var(--app-height);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+#announce {
+  margin: 0;
+  top: 0;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--app-height) - var(--safe-top) - var(--safe-bottom));
+  min-height: 520px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 6px;
+}
+.title-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 12px;
+  color: var(--text);
+  min-width: 0;
+}
+.title-btn:hover {
+  background: var(--accent-soft);
+}
+.title-main {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.title-main::after {
+  content: ' ▾';
+  font-size: 0.7em;
+  color: var(--text-muted);
+}
+.title-sub {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.score {
+  display: flex;
+  gap: 8px;
+}
+.chip {
+  min-width: 64px;
+  text-align: center;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.chip small {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.chip b {
+  display: block;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#canvas {
+  border-radius: 14px;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.45);
+}
+.overlay {
+  position: absolute;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  pointer-events: none;
+}
+.overlay[hidden] {
+  display: none;
+}
+.overlay b {
+  font-size: 1.3rem;
+}
+.overlay small {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.small {
+  font-size: 0.85rem;
+}
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px 10px;
+}
+.tool {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 64px;
+  min-height: 50px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tool:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.tool:disabled {
+  opacity: 0.38;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+}
+.score {
+  gap: 6px;
+}
+.chip.lives b {
+  color: var(--danger);
+  font-size: 1rem;
+  letter-spacing: 1px;
+}
+.title .title-main::after {
+  content: none;
+}
+
+.overlay {
+  pointer-events: none;
+}
+
+.card-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+.card-table th,
+.card-table td {
+  padding: 4px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.card-table td:first-child,
+.card-table th:first-child {
+  text-align: left;
+}
+.card-table .under {
+  color: var(--accent);
+  font-weight: 800;
+}
+.card-table tfoot td {
+  font-weight: 800;
+}
