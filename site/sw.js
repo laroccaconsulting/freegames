@@ -1,7 +1,7 @@
 // Offline support for the hub page only. Each game has its own service
 // worker for its own folder, so requests outside FILES are left alone.
 // VERSION and FILES are rewritten by scripts/build-sw.mjs.
-const VERSION = '832d563449b3';
+const VERSION = '2b1c3444788b';
 const FILES = [
   './',
   './achievements.js',
@@ -33,6 +33,7 @@ const FILES = [
   './hallows.js',
   './hearts.svg',
   './hex.svg',
+  './holdfast.svg',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -1135,6 +1135,49 @@ export default {
       "desc": "Finish a game against a friend."
     }
   ],
+  "holdfast": [
+    {
+      "id": "first-map",
+      "title": "Held",
+      "desc": "Win a map."
+    },
+    {
+      "id": "flawless",
+      "title": "Not one through",
+      "desc": "Win a map without losing a life."
+    },
+    {
+      "id": "all-maps",
+      "title": "Warden of the realm",
+      "desc": "Win all six maps."
+    },
+    {
+      "id": "ogre",
+      "title": "Giant slayer",
+      "desc": "Bring down an ogre."
+    },
+    {
+      "id": "max-tower",
+      "title": "Fully armed",
+      "desc": "Upgrade a tower to its third level."
+    },
+    {
+      "id": "endless-25",
+      "title": "Still standing",
+      "desc": "Reach wave 25 in endless."
+    },
+    {
+      "id": "daily",
+      "title": "Daily stand",
+      "desc": "Play a daily stand to the end."
+    },
+    {
+      "id": "kills-1000",
+      "title": "A thousand fallen",
+      "desc": "Defeat 1,000 raiders.",
+      "goal": 1000
+    }
+  ],
   "kitchen": [
     {
       "id": "first-dish",
