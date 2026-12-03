@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 59 games, 70 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
+- **The Long Game** (`docs/longgame.md`): 60 games, 72 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -113,7 +113,7 @@ The short list for the next sessions. Details are in the waves below.
 - **Road to 100 games** (see the section below): ✅ Neon (twin-stick arena),
   Marble (rolling courses), Kitchen (cooking by hand skills), Popper
   (bubble shooter), Tumble (falling blocks), Chess (against the computer),
-  Twenty-One (with a coach), Squeak (maze chase). Next: the rest of the
+  Twenty-One (with a coach), Squeak (maze chase), Little Links (mini golf). Next: the rest of the
   "Must have" list, each with a Long Game cartridge
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
@@ -150,11 +150,12 @@ dig and daily; cards Line Clear and Dig Out), **Chess** (against the
 computer at six levels, every rule; cards Odds Game and Endgame),
 **Twenty-One** (play chips, coach, counting trainer; cards Hot Streak and By
 the Book), **Squeak** (maze chase: a mouse, four cats with four ways of
-hunting, big cheese; cards Crumb Run and Turn the Tables).
+hunting, big cheese; cards Crumb Run and Turn the Tables), **Little Links**
+(mini golf: twelve holes with rails, bumpers, sand, slopes, water and
+windmills; cards One Hole and Three Holes).
 
 Must have (the most-played kinds we still lack):
 - **Tower defence**: paths, towers, upgrades, waves (Strategy)
-- **Mini golf**: drag to putt, walls, slopes, windmills, par per hole (Craft)
 - **Pinball**: flippers, bumpers, ramps, missions on one table (Reflex)
 - **Pool**: eight-ball against the computer, cue aim with a guide line (Craft/Strategy)
 - **Texas hold'em** against computer players, chips that carry over (Fortune/Strategy)
