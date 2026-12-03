@@ -85,7 +85,7 @@ Themes are plug-ins (see `games/sort/js/themes.js`).
 
 The short list for the next sessions. Details are in the waves below.
 
-- **The Long Game** (`docs/longgame.md`): 56 games, 64 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
+- **The Long Game** (`docs/longgame.md`): 57 games, 66 kinds of card (every game but Contraption), five worlds to start from (Vale, Library, Foundry, Frost Fair, Midnight Arcade; pick one or go anywhere), three-act journeys, a three-boss rush, High Score (a combo mode: score targets, three plays a stage, charms, tonics, tags, growing cards), renown,
   starting decks, a Codex, a painted title scene (canvas, `js/title-paint.js`),
   a snowy Christmas table, AA contrast on every screen in every look, a
   difficulty survey (`docs/longgame-balance.md`: kinder fog minefields,
@@ -112,8 +112,8 @@ The short list for the next sessions. Details are in the waves below.
   Cribbage, Jigsaw
 - **Road to 100 games** (see the section below): ✅ Neon (twin-stick arena),
   Marble (rolling courses), Kitchen (cooking by hand skills), Popper
-  (bubble shooter), Tumble (falling blocks). Next: chess against the
-  computer, then the rest of the
+  (bubble shooter), Tumble (falling blocks), Chess (against the computer).
+  Next: the rest of the
   "Must have" list, each with a Long Game cartridge
 - New games: **Number Link**, **Slitherlink** and **Nurikabe** (Logic modes),
   box pushing and Klotski-style blocks (Slide modes), **9×9 Go**, **Cribbage**,
@@ -146,10 +146,10 @@ take on a well-loved kind of game, never a copy of a named one (see
 (cooking: twelve dishes made of hand-skill steps), **Popper** (bubble
 shooter: bank shots, dropping clusters, levels, endless, daily), **Tumble**
 (falling blocks: hold, ghost, gestures or buttons; marathon, sprint, blitz,
-dig and daily; cards Line Clear and Dig Out).
+dig and daily; cards Line Clear and Dig Out), **Chess** (against the
+computer at six levels, every rule; cards Odds Game and Endgame).
 
 Must have (the most-played kinds we still lack):
-- **Chess** against the computer, three levels (we only have puzzles) (Strategy)
 - **Tower defence**: paths, towers, upgrades, waves (Strategy)
 - **Maze chase**: eat the dots, dodge the hunters, power pellets turn the tables (Reflex)
 - **Mini golf**: drag to putt, walls, slopes, windmills, par per hole (Craft)
@@ -249,7 +249,7 @@ Collection (MIT) is a good reference for generators and rules.
 
 | Game | Notes |
 |---|---|
-| **Chess vs. computer** | Low priority: lichess already does this free and well. Stockfish is GPL. Chess *puzzles* are built: **Checkmate** ✅ — `games/mate/`: mate in 1, mate in 2 and crowded mate in 2, generated from random positions and kept only when the solver proves exactly one winning first move (no puzzle files, no licences); daily three, hints, its own drawn pieces; a Long Game cartridge (Mating Net) |
+| **Chess vs. computer** | ✅ **Chess** — `games/chess/`: our own rules and alpha-beta search (no Stockfish), six levels, Long Game cards Odds Game and Endgame. Chess *puzzles* are built too: **Checkmate** ✅ — `games/mate/`: mate in 1, mate in 2 and crowded mate in 2, generated from random positions and kept only when the solver proves exactly one winning first move (no puzzle files, no licences); daily three, hints, its own drawn pieces; a Long Game cartridge (Mating Net) |
 | **Jigsaw** | Public-domain art from Met / Rijksmuseum / Art Institute of Chicago open access |
 | **Backgammon** | ✅ Built — `games/backgammon/`. Computer at three levels, pass-and-play, hits, doubles, bear-off, gammon/backgammon scoring |
 | **Wand** | ✅ Built — `games/wand/`. Trace a glyph in the air and the spell fires; 18 glyphs, five places (a practice chamber and four sequenced puzzle rooms), spells unlocked place by place |
